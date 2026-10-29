@@ -4,8 +4,20 @@
     {
       "name": "styleguide",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "serve:styleguide"],
+      "runtimeArgs": [
+        "run",
+        "serve:styleguide"
+      ],
       "port": 4178
+    },
+    {
+      "name": "servis-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/haris/AppData/Local/Temp/claude/E--Development-Projects-uix-styleguide/aa20a2a8-f265-4bb5-abf5-cb13ebfdd325/scratchpad/demo/serve.mjs",
+        "5190"
+      ],
+      "port": 5190
     }
   ]
 }
