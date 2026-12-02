@@ -20,11 +20,39 @@ const root = join(__dir, '..');
 
 mkdirSync(join(root, 'build', 'css'), { recursive: true });
 
+/**
+ * Merges consecutive top-level `@layer <name> { ... }` blocks with the same layer name.
+ * Each component stylesheet opens its own `@layer uix.components` block for standalone use;
+ * collapsing adjacent blocks after @import inlining preserves exact source order while
+ * eliminating ~160 redundant layer wrappers from the shipped bundles.
+ */
+const mergeConsecutiveLayers = () => ({
+  postcssPlugin: 'uix-merge-consecutive-layers',
+  OnceExit(root) {
+    let prevLayer = null;
+    for (const node of [...root.nodes]) {
+      if (node.type === 'comment') continue;
+      if (node.type === 'atrule' && node.name === 'layer' && Array.isArray(node.nodes)) {
+        const name = node.params.trim();
+        if (prevLayer && prevLayer.params.trim() === name) {
+          while (node.first) prevLayer.append(node.first);
+          node.remove();
+          continue;
+        }
+        prevLayer = node;
+      } else {
+        prevLayer = null;
+      }
+    }
+  },
+});
+mergeConsecutiveLayers.postcss = true;
+
 async function bundle(srcName, outName) {
   const from = join(root, 'styles', srcName);
   const to = join(root, 'build', 'css', outName);
   const css = readFileSync(from, 'utf8');
-  const result = await postcss([postcssImport]).process(css, { from, to });
+  const result = await postcss([postcssImport, mergeConsecutiveLayers()]).process(css, { from, to });
   // Authored CSS stays readable under styles/. Published output is minified so
   // consumers do not pay for comments and formatting on the wire or in parsing.
   const built = await transform(result.css, { loader: 'css', minify: true });

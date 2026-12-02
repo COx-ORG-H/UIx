@@ -1,4 +1,7 @@
-import type { MouseEvent as ReactMouseEvent, MouseEventHandler } from 'react';
+"use client";
+
+import { useRef } from 'react';
+import type { MouseEvent as ReactMouseEvent, MouseEventHandler, PointerEvent as ReactPointerEvent } from 'react';
 
 /* Light-dismiss for a native modal <dialog> (Peek, Drawer). showModal() closes on Escape and the
  * close button, but NOT on a ::backdrop click. A backdrop click targets the <dialog> element
@@ -21,5 +24,27 @@ export function backdropDismiss(
   return (e) => {
     onClick?.(e);
     if (enabled && onClose && isBackdropClick(e)) onClose();
+  };
+}
+
+/**
+ * Tracks where a pointer press began so dragging out of a dialog (e.g. selecting text inside a
+ * Drawer or Peek) and releasing on the backdrop does not close it, while synthetic clicks without
+ * a preceding pointerdown still work.
+ */
+export function useBackdropDismiss() {
+  const pressedBackdrop = useRef<boolean | null>(null);
+  return {
+    onPointerDown: (e: ReactPointerEvent<HTMLDialogElement>) => {
+      pressedBackdrop.current = isBackdropClick(e);
+    },
+    onPointerCancel: () => {
+      pressedBackdrop.current = null;
+    },
+    isBackdropClick: (e: ReactMouseEvent<HTMLDialogElement>) => {
+      const started = pressedBackdrop.current;
+      pressedBackdrop.current = null;
+      return started !== false && isBackdropClick(e);
+    },
   };
 }

@@ -129,7 +129,7 @@ export function useTable<T extends Row>(data: readonly T[], options: UseTableOpt
   );
 
   const pageIds = useMemo(() => rows.map((r) => String(r[idField])), [rows, idField]);
-  const selectAll = selectAllState(selected, pageIds);
+  const selectAll = useMemo(() => selectAllState(selected, pageIds), [selected, pageIds]);
 
   const doToggleSort = useCallback((field: string, additive = false) => {
     setSort((keys) => toggleSort(keys, field, additive));
@@ -163,7 +163,10 @@ export function useTable<T extends Row>(data: readonly T[], options: UseTableOpt
     if (!mounted.current) return;
     setAnnouncement(fillCountLabel(words.current.labels.selected, { count: selected.size }, words.current.locale));
   }, [selected]);
-  useEffect(() => { mounted.current = true; }, []); // declared last → runs after the announcers
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []); // declared last → runs after the announcers
 
   const view: ViewState = useMemo(() => ({ sort, filters, q: query }), [sort, filters, query]);
   const viewQueryString = useMemo(() => serializeView(view), [view]);

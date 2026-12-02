@@ -32,12 +32,15 @@ export interface BarListProps extends HTMLAttributes<HTMLUListElement> {
  * is never thinner than 2 %, so a 1 next to an 82 still shows.
  */
 export function BarList({ items, max, className, ...props }: BarListProps) {
-  const top = max ?? Math.max(0, ...items.map((item) => item.value));
+  const top = typeof max === 'number' && Number.isFinite(max)
+    ? Math.max(0, max)
+    : Math.max(0, ...items.map((item) => (Number.isFinite(item.value) ? item.value : 0)));
   return (
     <ul className={cx('uix-bar-list', className)} {...props}>
       {items.map((item, index) => {
-        const share = top > 0 ? Math.max(0, Math.min(1, item.value / top)) : 0;
-        const val = item.value > 0 ? Math.max(share, 0.02) : 0;
+        const value = Number.isFinite(item.value) ? item.value : 0;
+        const share = top > 0 ? Math.max(0, Math.min(1, value / top)) : 0;
+        const val = value > 0 ? Math.max(share, 0.02) : 0;
         return (
           <li key={item.id ?? index} className="uix-bar-list__row" data-tone={item.tone && item.tone !== 'series' ? item.tone : undefined}>
             <span className="uix-bar-list__label">{item.label}</span>
@@ -175,7 +178,7 @@ export function Sparkline({
     lastIndex = i;
   });
   const lastValue = lastIndex >= 0 ? (values[lastIndex] as number) : undefined;
-  const crossed = threshold != null && lastValue !== undefined
+  const crossed = threshold != null && isValue(threshold.value) && lastValue !== undefined
     && (threshold.direction === 'above' ? lastValue > threshold.value : lastValue < threshold.value);
   const end = lastValue !== undefined ? ([x(lastIndex), y(lastValue)] as const) : undefined;
   const markEnd = end !== undefined && (highlightLast || crossed);

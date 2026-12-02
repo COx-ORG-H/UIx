@@ -75,7 +75,7 @@ async function measureAll() {
   for (const [name, input] of Object.entries(ENTRIES)) {
     const result = await build({
       ...input, bundle: true, minify: true, write: false, platform: 'browser', format: 'esm', target: 'es2020',
-      external, logLevel: 'silent', define: { 'process.env.NODE_ENV': '"production"' },
+      charset: 'utf8', external, logLevel: 'silent', define: { 'process.env.NODE_ENV': '"production"' },
     });
     out[name] = compress(result.outputFiles[0].contents);
   }

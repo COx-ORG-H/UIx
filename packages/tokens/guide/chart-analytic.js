@@ -412,7 +412,7 @@ function chartPanelsModel(spec, tokens, labelOverrides) {
     const usable = values.filter(Number.isFinite);
     const dataMax = usable.length ? Math.max(...usable) : 1;
     const dataMin = usable.length ? Math.min(...usable) : 0;
-    const max = niceCeil(dataMax * 1.08);
+    const max = dataMax > 0 ? niceCeil(dataMax * 1.08) : dataMin === 0 ? 1 : 0;
     const min = dataMin < 0 ? -niceCeil(-dataMin * 1.08) : 0;
     xAxes.push(xAxisBase(gridIndex, isLast));
     yAxes.push({
@@ -658,8 +658,15 @@ function correlationScatterModel(spec, tokens, labelOverrides) {
   const enough = n >= minPoints;
   const fit = enough && spec.trend !== "none" ? linearFit(points) : null;
   const statsText = labels.stats({ r: fit?.r ?? null, n });
-  const xs = [...points.map((p) => p.x), ...(spec.thresholds?.x ?? []).map((t) => t.value), ...spec.breakpoint ? [spec.breakpoint.x] : []];
-  const ys = [...points.map((p) => p.y), ...(spec.thresholds?.y ?? []).map((t) => t.value)];
+  const xs = [
+    ...points.map((p) => p.x),
+    ...(spec.thresholds?.x ?? []).map((t) => t.value),
+    ...spec.breakpoint ? [spec.breakpoint.x] : []
+  ].filter(Number.isFinite);
+  const ys = [
+    ...points.map((p) => p.y),
+    ...(spec.thresholds?.y ?? []).map((t) => t.value)
+  ].filter(Number.isFinite);
   const [xMin, xMax] = xs.length ? niceRange(xs) : [0, 1];
   const [yMin, yMax] = ys.length ? niceRange(ys) : [0, 1];
   const dotData = points.map((p) => ({
@@ -696,12 +703,12 @@ function correlationScatterModel(spec, tokens, labelOverrides) {
       symbol: "none",
       animation: false,
       data: [
-        ...(spec.thresholds?.x ?? []).map((t) => ({
+        ...(spec.thresholds?.x ?? []).filter((t) => Number.isFinite(t.value)).map((t) => ({
           xAxis: t.value,
           lineStyle: { color: tokens.reference, width: 1, type: "solid" },
           label: { show: true, position: "end", formatter: t.label, color: tokens.textMuted, fontFamily: tokens.fontSans, fontSize: 11 }
         })),
-        ...spec.breakpoint && enough ? [{
+        ...spec.breakpoint && enough && Number.isFinite(spec.breakpoint.x) ? [{
           xAxis: spec.breakpoint.x,
           lineStyle: { color: tokens.text, width: 1, type: "solid" },
           label: { show: true, position: "end", formatter: spec.breakpoint.label, color: tokens.text, fontFamily: tokens.fontSans, fontSize: 11, fontWeight: 600 }
@@ -911,7 +918,8 @@ function glanceLineOption(k, input, motion = GLANCE_AT_REST) {
         if (!list.length) return "";
         const point = list.find((p) => p.seriesIndex === 0) ?? list[0];
         const value = typeof point.value === "object" && point.value !== null ? point.value.value : point.value;
-        return tooltipHtml2(title(point.name), [{ color, name: point.seriesName, value: format(value) }]);
+        if (value == null || !Number.isFinite(Number(value))) return "";
+        return tooltipHtml2(title(point.name), [{ color, name: point.seriesName, value: format(Number(value)) }]);
       }
     },
     xAxis: { ...base.xAxis, data: categories, boundaryGap: false },
@@ -943,12 +951,12 @@ function pairedBarsOption(k, input, motion = GLANCE_AT_REST) {
       ...base.tooltip,
       axisPointer: { type: "shadow", shadowStyle: { color: k.forecastBand } },
       formatter: (params) => {
-        const list = Array.isArray(params) ? params : [params];
+        const list = (Array.isArray(params) ? params : [params]).filter((p) => p != null && p.value != null && Number.isFinite(Number(p.value)));
         if (!list.length) return "";
         return tooltipHtml2(title(list[0].name), list.map((p) => ({
           color: p.seriesIndex === 1 ? k.comparison : color,
           name: p.seriesName,
-          value: format(p.value)
+          value: format(Number(p.value))
         })));
       }
     },

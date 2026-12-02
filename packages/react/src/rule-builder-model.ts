@@ -170,9 +170,9 @@ export function validateRuleDefinition(value: RuleDefinition, maxDepth = 3, opti
     if (group.conditions.length === 0) report('emptyGroup', path);
     group.conditions.forEach((node, index) => {
       const nodePath = `${path}.conditions[${index}]`;
-      if (ids.has(node.id)) report('duplicateId', nodePath, { id: node.id });
       if (isRuleGroup(node)) visit(node, nodePath, depth + 1);
       else {
+        if (ids.has(node.id)) report('duplicateId', nodePath, { id: node.id });
         ids.add(node.id);
         if (!node.field) report('missingField', nodePath);
         if (!node.operator) report('missingOperator', nodePath);

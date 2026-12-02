@@ -316,6 +316,12 @@ function CommandPaletteItems({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
+  // Capture the opener before useDialogSync's layout effect calls showModal() and moves focus inside.
+  const wasOpen = useRef(false);
+  if (inDialog && open && !wasOpen.current && typeof document !== 'undefined') {
+    returnTo.current = document.activeElement as HTMLElement | null;
+  }
+  wasOpen.current = !!open;
   /** The press began on the backdrop (a text selection dragged out of the field is not a click on it). */
   const pressedBackdrop = useRef(false);
   /** Escape just stepped back a page: the dialog's own Escape handling must not also close it. */
@@ -374,7 +380,7 @@ function CommandPaletteItems({
   const active = rows.find((row) => row.id === activeId);
 
   // Keyboard moves are instant: the active row scrolls into view without animation.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!activeId) return;
     const el = listRef.current?.querySelector<HTMLElement>(`[id="${activeId}"]`);
     el?.scrollIntoView?.({ block: 'nearest' });
@@ -402,11 +408,10 @@ function CommandPaletteItems({
     return () => window.clearTimeout(t);
   }, [count, loading, failedKey, scope]);
 
-  // Opening: remember the opener, focus the field. Closing: clear the query and the pages, focus goes back.
+  // Opening: focus the field (returnTo was captured before showModal()). Closing: clear the query and the pages, focus goes back.
   useEffect(() => {
     if (!inDialog) return;
     if (open) {
-      returnTo.current = document.activeElement as HTMLElement | null;
       inputRef.current?.focus();
     } else {
       if (query) setQuery('');
@@ -468,7 +473,7 @@ function CommandPaletteItems({
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     inputProps?.onKeyDown?.(event);
-    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) return;
     const at = enabled.findIndex((row) => row.id === activeId);
     switch (event.key) {
       case 'ArrowDown': event.preventDefault(); move(at + 1); break;

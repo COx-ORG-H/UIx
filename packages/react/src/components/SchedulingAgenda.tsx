@@ -4,7 +4,7 @@
  * SchedulingCalendar when the consumer passes `agendaGroups`, and not exported. The consumer
  * builds, orders and counts the groups; this file renders them in the order given and never
  * sorts, groups or counts. */
-import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent, ReactNode } from 'react';
 import { addCalendarDays, zonedDateKey, zonedTimeOfDay } from '../calendar-model.js';
 import { itemDaySpan } from '../scheduling-calendar-model.js';
@@ -80,21 +80,23 @@ function AgendaBody({
   renderEntry, renderMarker, onSelectEntry, onSelectOverlay, onShowMore,
 }: SchedulingAgendaProps & { flat: boolean }) {
   const locale = useUixLocale();
-  const groupKeys = uniqueKeys(groups.map((group) => group.date));
-  const flatRows: FlatRow[] = [];
-  if (flat) {
+  const groupKeys = useMemo(() => uniqueKeys(groups.map((group) => group.date)), [groups]);
+  const flatRows = useMemo<FlatRow[]>(() => {
+    if (!flat) return [];
+    const out: FlatRow[] = [];
     groups.forEach((group, index) => {
       const groupKey = groupKeys[index]!;
-      flatRows.push({ kind: 'heading', key: `h-${groupKey}`, group });
+      out.push({ kind: 'heading', key: `h-${groupKey}`, group });
       // A fixed-height row holds one line: each window note gets a row of its own under the heading.
       const noteKeys = uniqueKeys((group.annotations ?? []).map((overlay) => overlay.id));
-      (group.annotations ?? []).forEach((overlay, at) => flatRows.push({ kind: 'note', key: `n-${groupKey}-${noteKeys[at]!}`, group, overlay }));
+      (group.annotations ?? []).forEach((overlay, at) => out.push({ kind: 'note', key: `n-${groupKey}-${noteKeys[at]!}`, group, overlay }));
       const rowKeys = uniqueKeys(group.rows.map((entry) => entry.id));
-      group.rows.forEach((entry, at) => flatRows.push({ kind: 'entry', key: `e-${groupKey}-${rowKeys[at]!}`, group, entry }));
-      if ((group.hiddenCount ?? 0) > 0) flatRows.push({ kind: 'hidden', key: `m-${groupKey}`, group });
-      if ((group.continuesCount ?? 0) > 0) flatRows.push({ kind: 'continues', key: `c-${groupKey}`, group });
+      group.rows.forEach((entry, at) => out.push({ kind: 'entry', key: `e-${groupKey}-${rowKeys[at]!}`, group, entry }));
+      if ((group.hiddenCount ?? 0) > 0) out.push({ kind: 'hidden', key: `m-${groupKey}`, group });
+      if ((group.continuesCount ?? 0) > 0) out.push({ kind: 'continues', key: `c-${groupKey}`, group });
     });
-  }
+    return out;
+  }, [flat, groups, groupKeys]);
   // The long form in a narrow box has taller rows. The width is measured here and the stylesheet
   // follows `data-narrow`, so the row height the window is computed from is the one drawn.
   const [narrow, setNarrow] = useState(false);
@@ -180,7 +182,7 @@ function AgendaBody({
     const box = flat ? scroller.current : null;
     if (box) { if (all.length === 0 || focusIn(box) === box) box.tabIndex = 0; else box.removeAttribute('tabindex'); }
     land();
-  });
+  }, [flat, groups, flatRows, virtual.startIndex, virtual.rows, onShowMore]); // eslint-disable-line react-hooks/exhaustive-deps
   const onFocus = (event: FocusEvent<HTMLDivElement>) => { stop.current = syncRovingStop(controls(), stop.current, event.target as HTMLElement); };
   // Leaving the agenda, or taking the pointer or the wheel to it, ends a step that was still waiting.
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {

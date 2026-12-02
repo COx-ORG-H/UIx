@@ -26,10 +26,9 @@
      tall as its reach follows the page's content. No box without a layer. A viewport AppShell
      scrolls its main instead, which gets the same room (app-shell.css). */
   :root[data-uix-sticky-bottom] body:not(:has(.uix-shell--viewport))::after { content: ''; display: block; block-size: var(--uix-sticky-bottom, 0); }
-  /* default theme follows the OS until JS sets data-theme */
-  @media (prefers-color-scheme: dark) { :root:not([data-theme]):not(.dark) { color-scheme: dark; } }
-  :root[data-theme="dark"], :root.dark { color-scheme: dark; }
-  :root[data-theme="light"] { color-scheme: light; }
+  /* color-scheme matches tokens.css: light by default, dark only when .dark or data-theme="dark" is active */
+  :root { color-scheme: light; }
+  :root:where(.dark, [data-theme="dark"]) { color-scheme: dark; }
   /* Native checkbox, radio, range and progress take the accent, not the browser's own blue.
      Inherited from the root, so a consumer's own `accent-color` still wins. */
   :root { accent-color: var(--uix-accent); }

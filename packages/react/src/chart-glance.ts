@@ -181,7 +181,8 @@ export function glanceLineOption(k: UixChartTokens, input: GlanceLineInput, moti
         if (!list.length) return '';
         const point = list.find((p: any) => p.seriesIndex === 0) ?? list[0];
         const value = typeof point.value === 'object' && point.value !== null ? point.value.value : point.value;
-        return tooltipHtml(title(point.name), [{ color, name: point.seriesName, value: format(value) }]);
+        if (value == null || !Number.isFinite(Number(value))) return '';
+        return tooltipHtml(title(point.name), [{ color, name: point.seriesName, value: format(Number(value)) }]);
       },
     },
     xAxis: { ...base.xAxis, data: categories, boundaryGap: false },
@@ -229,12 +230,12 @@ export function pairedBarsOption(k: UixChartTokens, input: PairedBarsInput, moti
       ...base.tooltip,
       axisPointer: { type: 'shadow', shadowStyle: { color: k.forecastBand } },
       formatter: (params: any) => {
-        const list = Array.isArray(params) ? params : [params];
+        const list = (Array.isArray(params) ? params : [params]).filter((p: any) => p != null && p.value != null && Number.isFinite(Number(p.value)));
         if (!list.length) return '';
         return tooltipHtml(title(list[0].name), list.map((p: any) => ({
           color: p.seriesIndex === 1 ? k.comparison : color,
           name: p.seriesName,
-          value: format(p.value),
+          value: format(Number(p.value)),
         })));
       },
     },

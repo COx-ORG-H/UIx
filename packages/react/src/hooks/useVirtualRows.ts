@@ -1,9 +1,12 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { shouldVirtualize, virtualWindow } from '../table-engine.js';
 import { stickyInsets } from '../sticky-layers.js';
+
+// useLayoutEffect warns during SSR; fall back to useEffect on the server.
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface UseVirtualRowsOptions {
   /**
@@ -83,14 +86,20 @@ export function useVirtualRows<T>(
   { rowHeight: estimate, overscan = 6, threshold = 100, estimatedViewportHeight = 0, enabled = true, measureRows }: UseVirtualRowsOptions,
 ): UseVirtualRowsResult<T> {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState({ scrollTop: 0, height: 0 });
   /** The measured row pitch, with the estimate it was measured under. */
   const [measured, setMeasured] = useState<{ height: number; estimate: number } | null>(null);
   /** Measures the mounted rows (HAR-1829); kept current for the resize observer. */
   const measureRowsRef = useRef<() => void>(() => {});
 
-  useLayoutEffect(() => {
-    const element = containerRef.current;
+  // Track late-mounted or swapped containers while keeping containerRef as a RefObject.
+  useIsomorphicLayoutEffect(() => {
+    if (containerRef.current !== container) setContainer(containerRef.current);
+  });
+
+  useIsomorphicLayoutEffect(() => {
+    const element = container;
     if (!element) return;
     let frame = 0;
     const commitMeasurement = () => {
@@ -107,14 +116,16 @@ export function useVirtualRows<T>(
     commitMeasurement();
     element.addEventListener('scroll', measure, { passive: true });
     // A resize can change the rows' height (text rewraps); a scroll cannot, so only this re-measures them.
-    const observer = new ResizeObserver(() => { measure(); measureRowsRef.current(); });
-    observer.observe(element);
+    const observer = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => { measure(); measureRowsRef.current(); })
+      : null;
+    observer?.observe(element);
     return () => {
       element.removeEventListener('scroll', measure);
-      observer.disconnect();
+      observer?.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [container]);
 
   const height = viewport.height > 0 ? viewport.height : Math.max(0, estimatedViewportHeight);
   const virtualized = enabled && height > 0 && shouldVirtualize(rows.length, threshold);
@@ -136,8 +147,8 @@ export function useVirtualRows<T>(
     const next = Math.round((total / count) * 100) / 100;
     setMeasured((current) => (current && current.estimate === estimate && current.height === next ? current : { height: next, estimate }));
   };
-  // When windowing starts and when the estimate changes: the rows are laid out by now.
-  useLayoutEffect(() => { measureRowsRef.current(); }, [virtualized, estimate, measureRows]);
+  // When windowing starts, when the estimate changes, or when a late container mounts: the rows are laid out by now.
+  useIsomorphicLayoutEffect(() => { measureRowsRef.current(); }, [virtualized, estimate, measureRows, container]);
 
   const window = useMemo(
     () => virtualized

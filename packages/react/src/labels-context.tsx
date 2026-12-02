@@ -259,19 +259,35 @@ export interface UixLabelsProviderProps {
   children?: ReactNode;
 }
 
-/** Translates kit chrome once for a subtree. Nested providers merge per component. */
+const PLURAL_KEYS = new Set(['zero', 'one', 'two', 'few', 'many', 'other']);
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  v !== null && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+const isPluralForms = (v: Record<string, unknown>): boolean =>
+  'other' in v && typeof v.other === 'string' && Object.keys(v).every((k) => PLURAL_KEYS.has(k));
+
+function mergeLabels(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, entry] of Object.entries(patch)) {
+    if (entry == null) continue;
+    const inherited = base[key];
+    // Deep-merge nested label namespaces (`slaTimer.states`, `taskTray.status`, `filterSummary.operators`, …),
+    // but replace `UixPluralForms` objects wholesale so an inner locale never inherits stale forms.
+    if (isPlainObject(inherited) && isPlainObject(entry) && !isPluralForms(entry) && !isPluralForms(inherited)) {
+      out[key] = mergeLabels(inherited, entry);
+    } else {
+      out[key] = entry;
+    }
+  }
+  return out;
+}
+
+/** Translates kit chrome once for a subtree. Nested providers merge per component and nested namespace. */
 export function UixLabelsProvider({ labels, children }: UixLabelsProviderProps) {
   const parent = useContext(UixLabelsContext);
-  const value = useMemo(() => {
-    const merged: Record<string, unknown> = { ...parent };
-    for (const [key, entry] of Object.entries(labels)) {
-      const inherited = (parent as Record<string, unknown>)[key];
-      // `locale` is a string: an inner provider replaces it, it is not spread
-      const objects = typeof inherited === 'object' && typeof entry === 'object';
-      merged[key] = inherited && entry && objects ? { ...(inherited as object), ...(entry as object) } : entry ?? inherited;
-    }
-    return merged as UixLabels;
-  }, [parent, labels]);
+  const value = useMemo(
+    () => mergeLabels(parent as Record<string, unknown>, labels as Record<string, unknown>) as UixLabels,
+    [parent, labels],
+  );
   return <UixLabelsContext.Provider value={value}>{children}</UixLabelsContext.Provider>;
 }
 

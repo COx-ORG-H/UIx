@@ -4,6 +4,7 @@ import { formatFileSize } from '../file-model.js';
 import type { FileSizeFormatter } from '../file-model.js';
 import { renderUixLink } from '../link.js';
 import type { UixRenderLink } from '../link.js';
+import { sanitizeFileHref } from '../url-policy.js';
 import { DEFAULT_ATTACHMENT_LABELS } from '../attachment-labels.js';
 import type { AttachmentLabels } from '../attachment-labels.js';
 import { AttachmentRemoveButton, AttachmentText } from './AttachmentParts.js';
@@ -58,10 +59,11 @@ export function Attachment({
   name, size, type, href, download, renderLink, meta, state, thumbnail, onRemove, status = 'ready', error, actions, locale,
   sizeBase, formatSize, labels, className, ...props
 }: AttachmentProps) {
-  const linked = href != null && status !== 'loading' && status !== 'forbidden';
+  const safeHref = sanitizeFileHref(href);
+  const linked = safeHref !== null && status !== 'loading' && status !== 'forbidden';
   const nameNode = linked
     ? renderUixLink(renderLink, {
-      href,
+      href: safeHref,
       className: 'uix-attachment__name',
       // A download link is named "Download {name}": the visible name, plus the translated
       // sentence for assistive technology in place of it.

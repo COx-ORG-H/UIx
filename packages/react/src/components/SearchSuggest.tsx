@@ -311,13 +311,12 @@ export function SearchSuggest({
         }
         return;
       case 'Enter':
-        // While a search runs the rows are the last answer's: in the search mode Enter neither picks
-        // one (not even the active one) nor submits.
-        if (loading && !freeText) { event.preventDefault(); return; }
+        // While a search runs the rows are the last answer's: Enter neither picks one (not even the
+        // active one) nor submits.
+        if (loading) { event.preventDefault(); return; }
         if (visible && active >= 0) { event.preventDefault(); choose(active); return; }
         if (freeText) {
-          // The text is the value: Enter keeps it, closes the list and never submits the form,
-          // also while suggestions load.
+          // The text is the value: Enter keeps it, closes the list and never submits the form.
           event.preventDefault();
           if (open) setOpen(false);
           return;

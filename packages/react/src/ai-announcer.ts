@@ -31,7 +31,10 @@ let timer: ReturnType<typeof setInterval> | null = null;
 const pending = new Map<Element | null, string[]>();
 let flushing = false;
 
-const regionKey = (from: Element | null) => from?.closest('dialog') ?? null;
+const regionKey = (from: Element | null) => {
+  const dialog = from?.closest('dialog') as HTMLDialogElement | null;
+  return dialog?.open ? dialog : null;
+};
 
 /** Queue `text` for its region; everything queued in this task (one React commit) is said once, joined. */
 function say(text: string, from: Element | null) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cx } from '../cx.js';
 import { fillLabel } from '../fill-label.js';
@@ -186,9 +186,20 @@ export function AuditLog({
     if (events.length > before) setAnnounced(fillLabel(countLabel(labels.loaded, events.length - before, pluralLocale), { count: events.length - before }));
   }, [events.length, loadingMore, loadMoreError, labels.loaded, pluralLocale]);
 
-  const timeZone = knownTimeZone(zoneProp);
-  const intlExact = new Intl.DateTimeFormat(locale as string | string[] | undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone });
-  const exact = formatExact ?? ((date: Date) => intlExact.format(date));
+  const timeZone = useMemo(() => knownTimeZone(zoneProp), [zoneProp]);
+  const localeKey = locale == null ? '' : typeof locale === 'string' ? locale : locale.join(',');
+  const hasFormatExact = formatExact !== undefined;
+  const intlExact = useMemo(() => {
+    if (hasFormatExact) return null;
+    const options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short', timeZone };
+    try {
+      return new Intl.DateTimeFormat(locale as string | string[] | undefined, options);
+    } catch {
+      return new Intl.DateTimeFormat(undefined, options);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasFormatExact, localeKey, timeZone]);
+  const exact = formatExact ?? ((date: Date) => intlExact!.format(date));
   const fields: Record<FieldId, FilterField | null> = {
     when: { id: 'when', label: labels.when, kind: 'date-range' },
     actor: actors?.length ? { id: 'actor', label: labels.actor, kind: 'enum', options: actors, resolveLabels: resolveActorLabels } : null,
@@ -275,13 +286,20 @@ const toDate = (at: Date | number | string) => new Date(typeof at === 'string' &
 
 declare const process: { env: { NODE_ENV?: string } } | undefined;
 const warnedZones = new Set<string>();
-/** The zone if `Intl` knows it, else undefined (the viewer's), with one warning per zone in development. */
+const validZones = new Map<string, boolean>();
+/** The zone if `Intl` knows it, else undefined (the viewer's), memoized with one dev warning per zone. */
 function knownTimeZone(zone: string | undefined): string | undefined {
   if (!zone) return undefined;
+  const cached = validZones.get(zone);
+  if (cached !== undefined) return cached ? zone : undefined;
   try {
     new Intl.DateTimeFormat(undefined, { timeZone: zone });
+    if (validZones.size >= 64) validZones.clear();
+    validZones.set(zone, true);
     return zone;
   } catch {
+    if (validZones.size >= 64) validZones.clear();
+    validZones.set(zone, false);
     if (!warnedZones.has(zone) && typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
       warnedZones.add(zone);
       console.warn(`uix AuditLog: timeZone "${zone}" is not known to this browser; showing the viewer's time zone.`);

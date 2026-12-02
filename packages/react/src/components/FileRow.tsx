@@ -9,6 +9,7 @@ import { DEFAULT_FILE_KIND_LABELS, fileKind, formatFileSize } from '../file-mode
 import type { FileKind, FileKindLabels, FileSizeFormatter } from '../file-model.js';
 import { DownloadIcon, EllipsisIcon, XIcon } from '../icons/components.js';
 import { useUixLabels } from '../labels-context.js';
+import { sanitizeFileHref } from '../url-policy.js';
 import { Button } from './Button.js';
 import { FileKindIcon } from './FileKindIcon.js';
 
@@ -134,7 +135,7 @@ export interface FileRowProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
   kindLabels?: Partial<FileKindLabels>;
 }
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
+const clamp = (value: number) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0);
 
 /**
  * One file in a list (file kit 2.57, variation H): the kind icon, the name, a meta line (kind
@@ -153,7 +154,10 @@ export function FileRow({
   const resolved = kind ?? fileKind(name, mime);
   const sizeText = (bytes: number) => (formatSize ? formatSize(bytes, locale) : formatFileSize(bytes, locale, { base: sizeBase }));
 
-  const ratio = clamp(progress ?? (loaded !== undefined && size ? loaded / size : 0));
+  const safeProgress = typeof progress === 'number' && Number.isFinite(progress) ? progress : undefined;
+  const safeLoaded = typeof loaded === 'number' && Number.isFinite(loaded) ? loaded : undefined;
+  const safeSize = typeof size === 'number' && Number.isFinite(size) && size > 0 ? size : undefined;
+  const ratio = clamp(safeProgress ?? (safeLoaded !== undefined && safeSize !== undefined ? safeLoaded / safeSize : 0));
   const percent = Math.round(ratio * 100);
 
   // Say the outcome once, when it changes; never the progress ticks.
@@ -174,7 +178,7 @@ export function FileRow({
     const parts = [labels.uploading, fillLabel(labels.percent, { percent })];
     if (size !== undefined) {
       const total = sizeText(size);
-      let done = sizeText(loaded ?? ratio * size);
+      let done = sizeText(safeLoaded ?? ratio * size);
       // "1,5 von 2,4 MB": the unit once when both sides share it
       const unit = total.slice(total.lastIndexOf(' '));
       if (unit.length > 1 && done.endsWith(unit)) done = done.slice(0, -unit.length);
@@ -206,10 +210,11 @@ export function FileRow({
   } else if (state === 'failed') {
     tools = onRetry && <Button type="button" size="xs" variant="secondary" className="uix-file-row__keep" onClick={onRetry}>{labels.retry}</Button>;
   } else if (state !== 'scanning') {
+    const safeHref = sanitizeFileHref(href);
     tools = actions ?? (
       <>
-        {href ? (
-          <a className="uix-btn uix-btn--ghost uix-btn--sm uix-btn--icon" href={href} download={download ?? true} aria-label={fillLabel(labels.download, { name })} onClick={onDownload}>
+        {safeHref ? (
+          <a className="uix-btn uix-btn--ghost uix-btn--sm uix-btn--icon" href={safeHref} download={download ?? true} aria-label={fillLabel(labels.download, { name })} onClick={onDownload}>
             <DownloadIcon size="sm" />
           </a>
         ) : onDownload && (

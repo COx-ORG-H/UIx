@@ -157,15 +157,31 @@ const BACKSLASH = String.fromCharCode(92);
 export function encodeText(text: string, options: EncodeTextOptions = {}): string {
   let out = '';
   const chars = Array.from(text);
-  let lineStart = 0;
+  let outLineStart = 0;
   let inLead = options.lineStart ?? true;
+  const isRuleLine = (from: number, marker: string): boolean => {
+    for (let k = from; k < chars.length; k += 1) {
+      const c = chars[k]!;
+      if (c === '\n') break;
+      if (c !== marker && c !== ' ' && c !== '\t') return false;
+    }
+    return true;
+  };
+  const isOnlyHashesToEol = (from: number): boolean => {
+    for (let k = from; k < chars.length; k += 1) {
+      const c = chars[k]!;
+      if (c === '\n') break;
+      if (c !== '#') return false;
+    }
+    return true;
+  };
   for (let i = 0; i < chars.length; i += 1) {
     const ch = chars[i]!;
     const prev = chars[i - 1] ?? '';
     const next = chars[i + 1] ?? '';
     if (ch === '\n') {
       out += ch;
-      lineStart = i + 1;
+      outLineStart = out.length;
       inLead = true;
       continue;
     }
@@ -176,20 +192,18 @@ export function encodeText(text: string, options: EncodeTextOptions = {}): strin
     }
     const atStart = inLead;
     inLead = false;
-    const lineRest = chars.slice(i).join('').split('\n')[0]!;
     const endOrSpace = next === '' || next === '\n' || /\s/u.test(next);
-    // Ordered-list markers as @tiptap/extension-list reads them: 12. / iv) / a. / AB)
-    const markerBefore = !atStart && LIST_MARKER.test(out.slice(out.lastIndexOf('\n') + 1));
     if (
       // `#` always: marked ends a list item at a line starting with `#`, space or not.
-      (atStart && (ch === '#' || (/[-+*]/.test(ch) && endOrSpace))) ||
-      (atStart && /[-=*_]/.test(ch) && new RegExp(`^(?:\\${ch}[ \\t]*)+$`).test(lineRest)) ||
-      (markerBefore && /[.)]/.test(ch) && endOrSpace)
+      (atStart && (ch === '#' || ((ch === '-' || ch === '+' || ch === '*') && endOrSpace))) ||
+      (atStart && (ch === '-' || ch === '=' || ch === '*' || ch === '_') && isRuleLine(i + 1, ch)) ||
+      // Ordered-list markers as @tiptap/extension-list reads them: 12. / iv) / a. / AB)
+      (!atStart && (ch === '.' || ch === ')') && endOrSpace && LIST_MARKER.test(out.slice(outLineStart)))
     ) {
       out += BACKSLASH + ch;
       continue;
     }
-    if (ch === '#' && options.headingEnd && (prev === '' || /\s/u.test(prev)) && /^#+$/.test(lineRest)) {
+    if (ch === '#' && options.headingEnd && (prev === '' || /\s/u.test(prev)) && isOnlyHashesToEol(i + 1)) {
       out += BACKSLASH + ch;
       continue;
     }

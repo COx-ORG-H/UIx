@@ -74,6 +74,11 @@ const GEOMETRY_PROPS = new Set([
   'grid-auto-rows', 'background-image', 'backdrop-filter', 'filter',
   'border-inline', 'border-block', 'border-inline-start', 'border-inline-end',
   'border-block-start', 'border-block-end',
+  'border-inline-start-width', 'border-inline-end-width',
+  'border-block-start-width', 'border-block-end-width',
+  'inset-inline', 'inset-block',
+  'inset-inline-start', 'inset-inline-end',
+  'inset-block-start', 'inset-block-end',
 ]);
 // px in these is a contract value -> must tokenize (space / radius / type scales):
 const TOKENIZE_PX_PROPS = new Set([

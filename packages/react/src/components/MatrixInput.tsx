@@ -192,7 +192,19 @@ export function MatrixInput({
     if (focused && gridRef.current?.contains(focused)) showHelp(focused);
   });
 
-  const anyHelp = !!getCell && rows.some((row) => columns.some((column) => getCell(row.id, column.id)?.help));
+  let anyHelp = false;
+  const cellStates = getCell ? new Map<string, Map<string, MatrixCellState | undefined>>() : null;
+  if (getCell && cellStates) {
+    for (const row of rows) {
+      const rowMap = new Map<string, MatrixCellState | undefined>();
+      for (const column of columns) {
+        const state = getCell(row.id, column.id);
+        rowMap.set(column.id, state);
+        if (state?.help) anyHelp = true;
+      }
+      cellStates.set(row.id, rowMap);
+    }
+  }
 
   return (
     <div {...props} className={matrixClass(className, 'input')}>
@@ -208,7 +220,7 @@ export function MatrixInput({
         onFocus={onFocus}
         gridProps={{ onPointerOver, onPointerLeave, onBlur }}
         renderCell={(row, column, rowIndex, columnIndex) => {
-          const state = getCell?.(row.id, column.id);
+          const state = cellStates?.get(row.id)?.get(column.id);
           const current = value[row.id]?.[column.id] ?? '';
           return (
             <Cell

@@ -26,6 +26,29 @@
     --uix-scrim: color-mix(in srgb, var(--uix-scrim-strong) 86%, transparent);
   }
 
+  /* OS-level preferences when no JS preference overrides them to "standard" */
+  @media (prefers-contrast: more) {
+    :root:not([data-contrast="standard"]) {
+      --uix-text-hushed: color-mix(in srgb, var(--uix-text) 86%, transparent);
+      --uix-text-muted: color-mix(in srgb, var(--uix-text) 74%, var(--uix-surface));
+      --uix-border: color-mix(in srgb, var(--uix-text) 45%, var(--uix-surface));
+      --uix-border-strong: color-mix(in srgb, var(--uix-text) 60%, var(--uix-surface));
+      --uix-choice-border: var(--uix-border-strong);
+      --uix-control-border: var(--uix-border);
+      --uix-control-border-hover: var(--uix-border-strong);
+      --uix-scrim-blur: 0px;
+      --uix-arrive-blur: 0px;
+      --uix-scrim: color-mix(in srgb, var(--uix-scrim-strong) 86%, transparent);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root:not([data-transparency="standard"]) {
+      --uix-scrim-blur: 0px;
+      --uix-arrive-blur: 0px;
+      --uix-scrim: color-mix(in srgb, var(--uix-scrim-strong) 86%, transparent);
+    }
+  }
+
   /* every --uix-text-* size is in rem, so the root size scales the whole type ramp */
   :root[data-text-scale="sm"] { font-size: 93.75%; }
   :root[data-text-scale="lg"] { font-size: 112.5%; }

@@ -1,6 +1,6 @@
 /* uix slider (native range, styled) — depends only on --uix-* tokens. */
 @layer uix.components {
-  .uix-slider { -webkit-appearance: none; appearance: none; width: 220px; height: 20px; background: transparent; cursor: pointer; }
+  .uix-slider { -webkit-appearance: none; appearance: none; width: 220px; height: var(--uix-space-6); background: transparent; cursor: pointer; }
   .uix-slider::-webkit-slider-runnable-track { height: 6px; border-radius: var(--uix-radius-pill); background: var(--uix-bg-active); }
   .uix-slider::-moz-range-track { height: 6px; border-radius: var(--uix-radius-pill); background: var(--uix-bg-active); }
   .uix-slider::-moz-range-progress { height: 6px; border-radius: var(--uix-radius-pill); background: var(--uix-accent); }

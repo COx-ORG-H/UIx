@@ -35,7 +35,7 @@ export function useMatrixGrid(rows: number, columns: number): MatrixGrid {
 
   useIsomorphicLayoutEffect(() => {
     stop.current = syncRovingStop(cells(), stop.current);
-  });
+  }, [rows, columns]);
 
   const onGridFocus = useCallback((event: FocusEvent<HTMLElement>) => {
     const cell = (event.target as Element).closest<HTMLElement>(CELL);

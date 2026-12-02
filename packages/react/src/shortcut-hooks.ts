@@ -4,33 +4,41 @@
  * CommandPalette): which registry is in force here and what keys a command has now. Kept apart from
  * components/Shortcuts.tsx so Kbd.tsx can read the registry without importing the sheet. */
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
-import { DEFAULT_SHORTCUT_PREFERENCES } from './shortcut-model.js';
-import type { KeySequence } from './shortcut-model.js';
+import type { KeySequence, ShortcutPreferenceValues } from './shortcut-model.js';
 import type { KeyShortcut } from './components/Kbd.js';
-import { defaultShortcutRegistry } from './shortcut-registry.js';
 import type { ShortcutRegistry, ShortcutRegistrySnapshot, ShortcutScopeRef } from './shortcut-registry.js';
+import { getDocumentShortcutRegistry, subscribeDocumentShortcutRegistry } from './shortcut-registry-slot.js';
 
 /** The `ShortcutProvider`'s registry; `null` outside one. Internal. */
 export const ShortcutRegistryContext = createContext<ShortcutRegistry | null>(null);
 /** The nearest `ShortcutScope`; `null` outside one (global). Internal. */
 export const ShortcutScopeContext = createContext<ShortcutScopeRef | null>(null);
 
-const EMPTY: ShortcutRegistrySnapshot = { version: -1, preferences: DEFAULT_SHORTCUT_PREFERENCES, pending: null };
+// Inlined so display hooks do not pull `shortcut-model.ts` into Button/Tooltip/Kbd bundles.
+const EMPTY_PREFERENCES: ShortcutPreferenceValues = { characterKeys: 'on', overrides: {} };
+const EMPTY: ShortcutRegistrySnapshot = { version: -1, preferences: EMPTY_PREFERENCES, pending: null };
 const noSubscription = () => () => {};
 const emptySnapshot = () => EMPTY;
+const subscribeDefaultRegistry = (onChange: () => void) =>
+  typeof document === 'undefined' ? () => {} : subscribeDocumentShortcutRegistry(document, onChange);
+const readDefaultRegistry = () =>
+  typeof document === 'undefined' ? null : getDocumentShortcutRegistry(document);
+const noRegistry = () => null;
 
 /**
- * The provider's registry, else the document's default one; `null` on the server. With
- * `needed = false` (a hint with literal keys) no default registry is made. Internal.
+ * The provider's registry, else the document's default one if created (waking up once one is
+ * registered); `null` on the server or before any shortcut is registered. With `needed = false`
+ * (a hint with literal keys) no slot subscription is attached. Internal.
  */
 export function useShortcutRegistryInstance(needed = true): ShortcutRegistry | null {
   const own = useContext(ShortcutRegistryContext);
-  const wanted = needed && !own && typeof document !== 'undefined';
-  // Outside a provider: the document's default registry, made on first use (none on a server).
-  const [fallback] = useState(() => (wanted ? defaultShortcutRegistry(document) : null));
-  if (own) return own;
-  if (!wanted) return null;
-  return fallback ?? defaultShortcutRegistry(document);
+  const watch = needed && !own && typeof document !== 'undefined';
+  const fallback = useSyncExternalStore(
+    watch ? subscribeDefaultRegistry : noSubscription,
+    watch ? readDefaultRegistry : noRegistry,
+    noRegistry,
+  );
+  return own ?? fallback;
 }
 
 /** Re-render on every registry change. The server and the hydrating render see an empty registry. Internal. */

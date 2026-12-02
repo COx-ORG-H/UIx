@@ -310,7 +310,8 @@ export function openingTagEnd(src, start) {
   for (let i = start + 1; i < src.length; i += 1) {
     const c = src[i];
     if (quote) {
-      if (c === quote && src[i - 1] !== '\\') quote = null;
+      if (c === '\\') { i += 1; continue; }
+      if (c === quote) quote = null;
       continue;
     }
     if (c === '"' || c === "'" || c === '`') quote = c;
@@ -383,7 +384,8 @@ export function attributeExpression(tag, open) {
   for (let i = open; i < tag.length; i += 1) {
     const c = tag[i];
     if (quote) {
-      if (c === quote && tag[i - 1] !== '\\') quote = null;
+      if (c === '\\') { i += 1; continue; }
+      if (c === quote) quote = null;
       continue;
     }
     if (c === '"' || c === "'" || c === '`') quote = c;
@@ -391,6 +393,53 @@ export function attributeExpression(tag, open) {
     else if (c === '}' && --depth === 0) return tag.slice(open + 1, i).trim();
   }
   return null;
+}
+
+const JSX_PREFIX_KEYWORDS = new Set([
+  'return', 'yield', 'await', 'else', 'case', 'default', 'throw', 'typeof', 'void', 'delete', 'in', 'of', 'new', 'do',
+]);
+
+/** True when `<` at `index` in blanked `code` starts a TypeScript generic argument (e.g. `useState<input>()`). */
+function isTsGeneric(code, index) {
+  const prev = code[index - 1];
+  if (!prev || !/[\w$\])]/.test(prev)) return false;
+  if (/[\w$]/.test(prev)) {
+    let w = index - 1;
+    while (w >= 0 && /[\w$]/.test(code[w])) w -= 1;
+    if (JSX_PREFIX_KEYWORDS.has(code.slice(w + 1, index))) return false;
+  }
+  return true;
+}
+
+/** 1-based line numbers inside a `<code>` or `<pre>` element (including multi-line opening tags). */
+function codeElementLines(code, src, lineOf) {
+  const exempt = new Set();
+  const markRange = (fromLine, toLine) => {
+    for (let l = fromLine; l <= toLine; l += 1) exempt.add(l);
+  };
+  const stack = [];
+  for (const m of code.matchAll(/<(\/?)(code|pre)(?=[\s/>])/g)) {
+    const closing = m[1] === '/';
+    const tag = m[2];
+    if (closing) {
+      let idx = stack.length - 1;
+      while (idx >= 0 && stack[idx].tag !== tag) idx -= 1;
+      if (idx >= 0) {
+        const open = stack.splice(idx, 1)[0];
+        markRange(open.line, lineOf(m.index));
+      }
+      continue;
+    }
+    if (isTsGeneric(code, m.index)) continue;
+    const end = openingTagEnd(src, m.index);
+    const startLine = lineOf(m.index);
+    const endLine = lineOf(Math.max(m.index, end - 1));
+    markRange(startLine, endLine);
+    if (!/\/\s*>$/.test(code.slice(m.index, end))) {
+      stack.push({ tag, line: startLine });
+    }
+  }
+  return exempt;
 }
 
 // ── rule helpers ──────────────────────────────────────────────────────────────
@@ -594,8 +643,16 @@ export function scanSource(rel, src, options = {}) {
     }
   }
 
+  const lexed = kind === 'jsx' ? lexSource(src) : null;
+  const codeLines = lexed ? codeElementLines(lexed.code, src, lineOf) : null;
+
   cleanLines.forEach((text, i) => {
-    if (BREAK_ANYWHERE_RE.test(text) && !CODE_TOKEN_RE.test(text) && !hasIgnore(lines, i, RULE_BREAK_ANYWHERE)) {
+    if (
+      BREAK_ANYWHERE_RE.test(text) &&
+      !CODE_TOKEN_RE.test(text) &&
+      !codeLines?.has(i + 1) &&
+      !hasIgnore(lines, i, RULE_BREAK_ANYWHERE)
+    ) {
       push(RULE_BREAK_ANYWHERE, i + 1, 'A mid-word break (break-all / overflow-wrap: anywhere / wrap-anywhere) splits labels inside words.');
     }
     if (
@@ -611,13 +668,14 @@ export function scanSource(rel, src, options = {}) {
 
   if (kind !== 'jsx') return out.sort((a, b) => a.line - b.line || COUNTED_RULES.indexOf(a.rule) - COUNTED_RULES.indexOf(b.rule));
 
-  const { code, strings } = lexSource(src);
+  const { code, strings } = lexed;
 
   // Only compare unambiguous literals on controls with direct, plain JSX text.
   // Spreads and aria-labelledby can change the computed name; expressions, markup
   // and entities can change the visible text. Leave those to runtime a11y tests.
   const controls = /<(button|a|Button|ButtonLink|Chip|MenuItem|RowAction|Tab|SegmentedItem)(?=[\s/>])/g;
   for (const m of code.matchAll(controls)) {
+    if (isTsGeneric(code, m.index)) continue;
     const end = openingTagEnd(src, m.index);
     const tag = clean.slice(m.index, end);
     if (/\{\s*\.\.\./.test(tag) || /\baria-labelledby\s*=/.test(tag) || /\baria-hidden(?:\s|=|>)/.test(tag) || /\bhidden(?:\s|=|>)/.test(tag) || /\/\s*>$/.test(tag)) continue;
@@ -672,13 +730,16 @@ export function scanSource(rel, src, options = {}) {
 
   // kit controls drawn by hand.
   for (const m of code.matchAll(/<button(?=[\s/>])/g)) {
+    if (isTsGeneric(code, m.index)) continue;
     if (isHiddenSubmitter(attributeText(src, m.index + m[0].length))) continue;
     push(RULE_RAW_BUTTON, lineOf(m.index), 'A raw <button> where the kit has Button, ButtonLink, Chip, MenuItem or RowAction.');
   }
   for (const m of code.matchAll(/<table(?=[\s/>])/g)) {
+    if (isTsGeneric(code, m.index)) continue;
     push(RULE_RAW_TABLE, lineOf(m.index), 'A raw <table> where the kit has DataWorkspace and Table.');
   }
   for (const m of code.matchAll(/<(input|select|textarea)(?=[\s/>])/g)) {
+    if (isTsGeneric(code, m.index)) continue;
     if (m[1] === 'input' && isHiddenInput(attributeText(src, m.index + m[0].length))) continue;
     push(RULE_RAW_FORM_CONTROL, lineOf(m.index), `A raw <${m[1]}> where the kit has the form control.`);
   }

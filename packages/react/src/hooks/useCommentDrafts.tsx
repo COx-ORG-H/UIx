@@ -55,6 +55,17 @@ export interface CommentDraftsApi {
 }
 
 const blank = (text: string | undefined) => !text || text.trim() === '';
+const hasOwn = (record: Readonly<Record<string, string>>, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(record, key);
+const readDraft = (record: Readonly<Record<string, string>>, key: string): string | undefined =>
+  hasOwn(record, key) ? record[key] : undefined;
+const copyDrafts = (source?: Readonly<Record<string, string>>): Record<string, string> => {
+  const out: Record<string, string> = Object.create(null);
+  if (source) {
+    for (const key of Object.keys(source)) out[key] = source[key]!;
+  }
+  return out;
+};
 
 /**
  * One draft per thread, kept while the person moves between threads, folds replies or switches
@@ -64,7 +75,7 @@ const blank = (text: string | undefined) => !text || text.trim() === '';
 export function useCommentDrafts({ initial, labels: labelsProp }: UseCommentDraftsOptions = {}): CommentDraftsApi {
   const labels = useCommentLabels(labelsProp);
   const locale = useUixLocale();
-  const [drafts, setDraftsState] = useState<Readonly<Record<string, string>>>(() => ({ ...initial }));
+  const [drafts, setDraftsState] = useState<Readonly<Record<string, string>>>(() => copyDrafts(initial));
   // The latest drafts at once, so `set(id, text)` then `discard(id)` in one handler sees the text.
   const draftsRef = useRef(drafts);
   const setDrafts = useCallback((update: (current: Readonly<Record<string, string>>) => Readonly<Record<string, string>>) => {
@@ -80,25 +91,30 @@ export function useCommentDrafts({ initial, labels: labelsProp }: UseCommentDraf
     setAskingState(next);
   }, []);
 
-  const unsent = useMemo(() => Object.keys(drafts).filter((id) => !blank(drafts[id])), [drafts]);
+  const unsent = useMemo(() => Object.keys(drafts).filter((id) => !blank(readDraft(drafts, id))), [drafts]);
 
   // New functions whenever a draft changes, so a memoised child given `get` or `has` re-renders.
-  const get = useCallback((threadId: string) => drafts[threadId] ?? '', [drafts]);
-  const has = useCallback((threadId: string) => !blank(drafts[threadId]), [drafts]);
+  const get = useCallback((threadId: string) => readDraft(drafts, threadId) ?? '', [drafts]);
+  const has = useCallback((threadId: string) => !blank(readDraft(drafts, threadId)), [drafts]);
   const set = useCallback((threadId: string, text: string) => {
-    setDrafts((current) => (current[threadId] === text ? current : { ...current, [threadId]: text }));
+    setDrafts((current) => {
+      if (hasOwn(current, threadId) && current[threadId] === text) return current;
+      const next = copyDrafts(current);
+      next[threadId] = text;
+      return next;
+    });
   }, [setDrafts]);
   const clear = useCallback((threadId: string) => {
     setDrafts((current) => {
-      if (!(threadId in current)) return current;
-      const next = { ...current };
+      if (!hasOwn(current, threadId)) return current;
+      const next = copyDrafts(current);
       delete next[threadId];
       return next;
     });
   }, [setDrafts]);
 
   const discard = useCallback((threadId: string, options: CommentDiscardOptions = {}) => {
-    if (blank(draftsRef.current[threadId])) {
+    if (blank(readDraft(draftsRef.current, threadId))) {
       clear(threadId);
       options.onDiscard?.();
       return true;

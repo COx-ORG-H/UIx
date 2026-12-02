@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
-import { relationshipNeighbors } from '../relationship-graph-model.js';
+"use client";
+
+import { useId, useMemo, useState } from 'react';
 import type { RelationshipGraphEdge, RelationshipGraphNode } from '../relationship-graph-model.js';
 import type { RelationshipGraphLabels } from './RelationshipGraph.js';
 
@@ -20,11 +21,29 @@ export function EquivalentRelationshipList({
 }) {
   const id = useId();
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const labelById = new Map(nodes.map((node) => [node.id, node.label]));
+  const labelById = useMemo(() => new Map(nodes.map((node) => [node.id, node.label])), [nodes]);
+  const neighborsById = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const edge of edges) {
+      let from = map.get(edge.source);
+      if (!from) { from = new Set(); map.set(edge.source, from); }
+      from.add(edge.target);
+      if (edge.target !== edge.source) {
+        let to = map.get(edge.target);
+        if (!to) { to = new Set(); map.set(edge.target, to); }
+        to.add(edge.source);
+      }
+    }
+    const out = new Map<string, string[]>();
+    for (const [nodeId, set] of map) {
+      out.set(nodeId, Array.from(set, (neighbor) => labelById.get(neighbor) ?? neighbor));
+    }
+    return out;
+  }, [edges, labelById]);
   return <div className="uix-relationship-graph__list" role="region" aria-label={labels.list}>
     <h3>{labels.listHeading}</h3>
     <ul>{nodes.map((node, index) => {
-      const neighbors = relationshipNeighbors(node.id, edges).map((neighbor) => labelById.get(neighbor) ?? neighbor);
+      const neighbors = neighborsById.get(node.id) ?? [];
       const all = open.has(node.id);
       const shown = all ? neighbors : neighbors.slice(0, LISTED_NEIGHBOURS);
       const headingId = `${id}-${index}`;

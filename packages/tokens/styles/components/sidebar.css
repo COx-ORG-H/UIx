@@ -115,7 +115,7 @@
   .uix-favourites__row { position: relative; display: flex; align-items: center; }
   .uix-favourites__link { min-width: 0; flex: 1; }
   .uix-favourites__menu-trigger {
-    margin-inline-start: auto; display: inline-flex; height: 20px; width: 20px; flex-shrink: 0;
+    margin-inline-start: auto; display: inline-flex; height: var(--uix-space-6); width: var(--uix-space-6); flex-shrink: 0;
     align-items: center; justify-content: center; border: 0; border-radius: calc(var(--uix-radius-xs) / 2);
     background: transparent; cursor: pointer; color: var(--uix-text-muted);
     transition: opacity var(--uix-dur-fast) var(--uix-ease-out);
@@ -147,6 +147,7 @@
   .uix-navgroup { }
   .uix-navgroup__trigger .uix-navgroup__chevron { margin-inline-start: auto; transition: transform var(--uix-dur-fast) var(--uix-ease-out); }
   .uix-navgroup__trigger[aria-expanded="false"] .uix-navgroup__chevron { transform: rotate(-90deg); }
+  .uix-navgroup__trigger[aria-expanded="false"]:dir(rtl) .uix-navgroup__chevron { transform: rotate(90deg); }
   .uix-navgroup__chevron { width: var(--uix-icon-sm); height: var(--uix-icon-sm); }
   /* A group is opened and closed many times a day, so it barely moves (the frequency rule, Foundations
      → Motion): its height changes at once (no height animation, so nothing below it slides), the

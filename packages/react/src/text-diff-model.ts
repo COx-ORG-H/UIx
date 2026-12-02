@@ -91,9 +91,19 @@ function normalize(ops: TextDiffOp[]): TextDiffOp[] {
     ins = [];
   };
   for (const op of ops) {
-    if (op.type === 'delete') del = del.concat(op.tokens);
-    else if (op.type === 'insert') ins = ins.concat(op.tokens);
-    else { flush(); const last = out[out.length - 1]; if (last?.type === 'equal') last.tokens.push(...op.tokens); else out.push({ type: 'equal', tokens: [...op.tokens] }); }
+    if (op.type === 'delete') {
+      for (let i = 0; i < op.tokens.length; i += 1) del.push(op.tokens[i]!);
+    } else if (op.type === 'insert') {
+      for (let i = 0; i < op.tokens.length; i += 1) ins.push(op.tokens[i]!);
+    } else {
+      flush();
+      const last = out[out.length - 1];
+      if (last?.type === 'equal') {
+        for (let i = 0; i < op.tokens.length; i += 1) last.tokens.push(op.tokens[i]!);
+      } else {
+        out.push({ type: 'equal', tokens: op.tokens.slice() });
+      }
+    }
   }
   flush();
   return out;
@@ -200,9 +210,47 @@ function compareLines(before: string, after: string): { similarity: number; left
   return { similarity: same / visible, left, right };
 }
 
+interface LineBag {
+  length: number;
+  visible: number;
+  tokens: Map<string, number>;
+}
+
+/** Pre-tokenize one line into a frequency bag of non-whitespace word tokens for O(words) similarity. */
+function buildLineBag(line: string): LineBag {
+  const tokens = new Map<string, number>();
+  let visible = 0;
+  if (line.length > 0 && line.length <= 4000) {
+    for (const token of tokenizeText(line, 'word')) {
+      if (/^\s+$/.test(token)) continue;
+      visible += token.length;
+      tokens.set(token, (tokens.get(token) ?? 0) + 1);
+    }
+  }
+  return { length: line.length, visible, tokens };
+}
+
+/** Fast O(words) character-weighted token-bag similarity (upper bound on Myers shared/visible). */
+function bagSimilarity(a: LineBag, b: LineBag): number {
+  if (a.length === 0 && b.length === 0) return 1;
+  if (a.length + b.length > 4000) return 0;
+  const denom = Math.max(a.visible, b.visible);
+  if (denom === 0) return 0;
+  const small = a.tokens.size <= b.tokens.size ? a.tokens : b.tokens;
+  const big = small === a.tokens ? b.tokens : a.tokens;
+  let shared = 0;
+  for (const [tok, countA] of small) {
+    const countB = big.get(tok);
+    if (countB !== undefined) shared += (countA < countB ? countA : countB) * tok.length;
+  }
+  return shared / denom;
+}
+
 /**
  * Pairs removed and added lines of one change block by similarity, keeping order (a small
  * alignment DP), so a renumbered or lightly edited line sits opposite its new version.
+ * Uses an O(words) token-bag pre-pass for the DP and runs word-level Myers `compareLines`
+ * only on the winning aligned pairs.
  */
 function alignBlock(deleted: string[], inserted: string[]): Array<[number | null, number | null, ReturnType<typeof compareLines> | null]> {
   const n = deleted.length;
@@ -213,20 +261,41 @@ function alignBlock(deleted: string[], inserted: string[]): Array<[number | null
     inserted.forEach((_, j) => out.push([null, j, null]));
     return out;
   }
-  const cmp = deleted.map((d) => inserted.map((i) => compareLines(d, i)));
+  const delBags = deleted.map(buildLineBag);
+  const insBags = inserted.map(buildLineBag);
+  const sims = Array.from({ length: n }, (_, i) => {
+    const row = new Float64Array(m);
+    const da = delBags[i]!;
+    for (let j = 0; j < m; j += 1) row[j] = bagSimilarity(da, insBags[j]!);
+    return row;
+  });
   const score = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
   for (let i = n - 1; i >= 0; i -= 1) {
+    const simRow = sims[i]!;
+    const scoreRow = score[i]!;
+    const nextRow = score[i + 1]!;
     for (let j = m - 1; j >= 0; j -= 1) {
-      const sim = cmp[i][j].similarity;
-      score[i][j] = Math.max(score[i + 1][j], score[i][j + 1], sim >= SIMILAR ? sim + score[i + 1][j + 1] : 0);
+      const sim = simRow[j]!;
+      scoreRow[j] = Math.max(nextRow[j]!, scoreRow[j + 1]!, sim >= SIMILAR ? sim + nextRow[j + 1]! : 0);
     }
   }
   let i = 0;
   let j = 0;
   while (i < n || j < m) {
-    if (i < n && j < m && cmp[i][j].similarity >= SIMILAR && score[i][j] === cmp[i][j].similarity + score[i + 1][j + 1]) { out.push([i, j, cmp[i][j]]); i += 1; j += 1; }
-    else if (i < n && (j >= m || score[i][j] === score[i + 1][j])) { out.push([i, null, null]); i += 1; }
-    else { out.push([null, j, null]); j += 1; }
+    const sim = i < n && j < m ? sims[i]![j]! : 0;
+    if (i < n && j < m && sim >= SIMILAR && score[i]![j] === sim + score[i + 1]![j + 1]!) {
+      const pair = compareLines(deleted[i]!, inserted[j]!);
+      if (pair.similarity >= SIMILAR) out.push([i, j, pair]);
+      else { out.push([i, null, null]); out.push([null, j, null]); }
+      i += 1;
+      j += 1;
+    } else if (i < n && (j >= m || score[i]![j] === score[i + 1]![j])) {
+      out.push([i, null, null]);
+      i += 1;
+    } else {
+      out.push([null, j, null]);
+      j += 1;
+    }
   }
   return out;
 }

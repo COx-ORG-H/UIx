@@ -142,12 +142,29 @@ export function errorTitle(title: string, prefix: string = `${DEFAULT_ERROR_SUMM
 }
 
 /**
- * How many mounted callers hold the prefix, so two summaries on one page add it once and the last
- * one out removes it; and whether the prefix is ours to remove (a title that already said "Error: "
- * before any summary showed keeps it).
+ * Active `useErrorTitle` callers in mount order and whichever prefix we currently added to
+ * `document.title` (`null` when the title already carried it before we mounted). Tracking the
+ * stack keeps two summaries with different prefixes from stacking ("Greška: Error: Page") and
+ * restores the original title once the last summary unmounts.
  */
-let titleHolders = 0;
-let titleOwned = false;
+const titleEntries: { prefix: string }[] = [];
+let appliedPrefix: string | null = null;
+
+function syncErrorTitle() {
+  if (typeof document === 'undefined') return;
+  if (appliedPrefix !== null) {
+    if (document.title.startsWith(appliedPrefix)) {
+      document.title = document.title.slice(appliedPrefix.length);
+    }
+    appliedPrefix = null;
+  }
+  const active = titleEntries[titleEntries.length - 1];
+  if (!active) return;
+  if (!document.title.startsWith(active.prefix)) {
+    document.title = `${active.prefix}${document.title}`;
+    appliedPrefix = active.prefix;
+  }
+}
 
 /**
  * While `active`, the page title starts with `prefix` ("Error: "), GOV.UK's signal that the page
@@ -157,16 +174,13 @@ let titleOwned = false;
 export function useErrorTitle(active: boolean, prefix: string = `${DEFAULT_ERROR_SUMMARY_LABELS.errorPrefix} `): void {
   useEffect(() => {
     if (!active || typeof document === 'undefined') return;
-    titleHolders += 1;
-    if (!document.title.startsWith(prefix)) {
-      document.title = `${prefix}${document.title}`;
-      titleOwned = true;
-    }
+    const entry = { prefix };
+    titleEntries.push(entry);
+    syncErrorTitle();
     return () => {
-      titleHolders -= 1;
-      if (titleHolders > 0) return;
-      if (titleOwned && document.title.startsWith(prefix)) document.title = document.title.slice(prefix.length);
-      titleOwned = false;
+      const idx = titleEntries.lastIndexOf(entry);
+      if (idx >= 0) titleEntries.splice(idx, 1);
+      syncErrorTitle();
     };
   }, [active, prefix]);
 }

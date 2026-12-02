@@ -1,5 +1,27 @@
 # @tensor_1/react
 
+## 2.77.0
+
+### Minor Changes
+
+- 576b701: Comprehensive UX, speed, security, accessibility, and reliability improvements across `@tensor_1/react` and `@tensor_1/tokens`:
+
+  - **Security & input safety:** Validate `href` in `ChartPanels`, `CorrelationScatter`, `Attachment`, and `FileRow`; unify `url-policy` normalization (`\t\n\r`) across `Markdown`, `AiLabel`, and `RichTextEditor`; guard `useCommentDrafts` against prototype-key collisions; eliminate polynomial ReDoS in `markdown-model` (`HEADING_RE`, `DELIMITER_ROW_RE`).
+  - **Bundle & runtime speed:** Decouple `shortcut-hooks` from `shortcut-registry` (−30% / −12 kB min on `Button`, `Tooltip`, `StatusPill`, `Modal`, `Drawer`, `Select`); emit UTF-8 in `tsup` (−60% on `locales/sr-Cyrl`); eliminate $O(N^2)$ `RichTextEditor` per-keystroke copy, `EmojiPicker` synchronous `getImageData()` readbacks + per-keystroke re-folding (fixing German `ä→ae` search), `TextDiff` 2,500× Myers alignment stall, `DashboardCanvas` drag reflows, `RelationshipGraphLayered` `getBBox` layout thrash + hover rebuilds, `OverflowRow`/`ColumnResizer`/`DataWorkspace`/`SchedulingTimeline`/`SchedulingAgenda` per-frame churn, and optimize `table-engine` `multiSort` & `applyFilters`.
+  - **Correctness & leaks:** Fix `timelineTicks` producing zero ticks in fractional UTC offsets (`+05:30`, `+05:45`, `+09:30`, `-03:30`); add cycle guards to `Tree` and `OrgChart`; fix `Select` `keydown` leak, `relative-time-clock` stale remounts, `sla-clock` listener leak, `toast-store` undo leak, `task-store` cancel/abort races, `QrScanner` hidden-tab camera leak, `ChartCore` `{ notMerge: true }` ghost grids/series, `table-engine` `asNum(null)` coercion, 3-way `diff-model` conflicts, `TagInput` crash, `PromptDialog`/`Popconfirm`/`SessionTimeout` `pending` guards, `CommandPalette`/`Lightbox` `returnTo` capture, `BuilderCanvas` Firefox DnD, and `UixLabelsProvider` deep-merge for nested label maps.
+  - **UX, accessibility & tokens CSS:** Ship `forced-colors.css` in `@tensor_1/tokens/styles` (and export `./forced-colors`, `./base`, `./components/*.css`); fix checkbox WHCM `::before` and WHCM focus/selected gaps; eliminate reduced-motion exit teleports across overlays; upgrade sub-24px hit targets to `var(--uix-space-6)`; add IME composition guards and `Drawer`/`Peek` drag-select backdrop protection; fix `DateRangePicker` disabled focus trap, `announcePolite` open-dialog & coalescing behavior, `MetricInput` `readOnly` arrows & unit wiring, BCS locale plurals/orthography, Docs Explorer a11y/perf, and merge consecutive CSS `@layer` blocks.
+
+- 0894f78: A glance chart sits in a dashboard widget as cleanly as in a `ChartCard`, and a long bar-list label keeps its bar (TENSOR HAR-4808, Home canvas v50).
+
+  - **No box in a box.** `GlanceLineChart` and `PairedBarChart` render with the new `uix-chart--glance` class. Inside a `DashboardGridItem` such a chart draws no frame, padding or shadow of its own, as it already did inside a `ChartCard`: the grid item is the card it answers in. Analysis charts (`Chart`) keep their frame.
+  - **`BarList` rows line up.** The rows share one set of columns (CSS subgrid), so every bar starts at the same place, and the label column fits the longest label up to 40 % of the list. An 80-character label now wraps inside that column instead of pushing its bar out of the row.
+
+- d17721e: Daily controls move fast again: **the more often something is seen, the less it moves.** Daily controls settle in about 150 ms or less, and anything started from the keyboard is instant (Menu, Select, `useHoverGlide`, `NavGroup`, Checkbox, Radio, Tooltip, Peek, `Arrive`, animated icons). Adds `--uix-dur-glide-hover` and `--uix-dur-check`; drops unused `--uix-ease-bounce`, `--uix-dur-bounce`, `--uix-ease-tooltip`, `--uix-dur-tooltip`, `--uix-dur-swap-in`, `--uix-swap-shift`, and `--uix-swap-blur`.
+
+### Patch Changes
+
+- 46912ac: Menu and Select rows come with the list: from the pointer they no longer arrive 33 ms apart with a slide and a blur. `--uix-stagger-rows` is kept for compatibility but no longer used.
+
 ## 2.76.0
 
 ### Minor Changes

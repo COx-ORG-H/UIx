@@ -73,10 +73,19 @@ const BACK = Object.fromEntries([...Object.entries(SINGLE), ...Object.entries(DI
 
 /** Serbian Cyrillic into Latin, letter by letter (always safe). */
 export function cyrillicToLatin(text) {
-  return [...text].map((ch) => {
+  const chars = [...text];
+  const isLetter = (c) => c != null && /\p{L}/u.test(c);
+  return chars.map((ch, idx) => {
     const latin = BACK[ch.toLowerCase()];
     if (!latin) return ch;
-    return isUpper(ch) ? latin[0].toUpperCase() + latin.slice(1) : latin;
+    if (!isUpper(ch)) return latin;
+    if (latin.length > 1) {
+      const next = chars[idx + 1];
+      const prev = chars[idx - 1];
+      const allCaps = (isLetter(next) && isUpper(next)) || (!isLetter(next) && isLetter(prev) && isUpper(prev));
+      if (allCaps) return latin.toUpperCase();
+    }
+    return latin[0].toUpperCase() + latin.slice(1);
   }).join('');
 }
 
@@ -123,7 +132,13 @@ export function generateCyrillicPack(source) {
   while (i < source.length) {
     const ch = source[i];
     if (ch === '/' && source[i + 1] === '/') { const end = source.indexOf('\n', i); out += source.slice(i, end < 0 ? undefined : end); i = end < 0 ? source.length : end; continue; }
-    if (ch === '/' && source[i + 1] === '*') { const end = source.indexOf('*/', i) + 2; out += source.slice(i, end); i = end; continue; }
+    if (ch === '/' && source[i + 1] === '*') {
+      const close = source.indexOf('*/', i + 2);
+      const end = close < 0 ? source.length : close + 2;
+      out += source.slice(i, end);
+      i = end;
+      continue;
+    }
     if (ch === "'" || ch === '"' || ch === '`') { literal(ch); continue; }
     out += ch;
     i += 1;

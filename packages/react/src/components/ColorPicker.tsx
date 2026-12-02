@@ -75,7 +75,7 @@ export function ColorPicker({
   const ratio = contrastRatio(normalized, foreground) ?? 0;
   const passes = ratio >= minimumContrast;
 
-  useEffect(() => setHexText(normalized), [normalized]);
+  useEffect(() => setHexText(normalized), [normalized, open]);
   useEffect(() => {
     if (!open) return;
     const dialog = dialogRef.current;
@@ -92,7 +92,8 @@ export function ColorPicker({
     requestAnimationFrame(() => triggerRef.current?.focus());
   };
   const onDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); return; }
     if (event.key !== 'Tab') return;
     const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),[tabindex="0"]') ?? []);
     if (!focusable.length) return;
@@ -140,7 +141,7 @@ export function ColorPicker({
         </label>
         <label className="uix-color-picker__hex">{labels.hex}
           <span className="uix-color-picker__hex-row">
-            <input className="uix-input" value={hexText} onChange={(event) => setHexText(event.currentTarget.value)} onBlur={commitHex} onKeyDown={(event) => { if (event.key === 'Enter') commitHex(); }} aria-invalid={!normalizeHex(hexText)} />
+            <input className="uix-input" value={hexText} onChange={(event) => setHexText(event.currentTarget.value)} onBlur={commitHex} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === 'Enter') { event.preventDefault(); commitHex(); } }} aria-invalid={!normalizeHex(hexText)} />
             <button type="button" className="uix-btn uix-btn--secondary uix-btn--sm" onClick={commitHex} disabled={!normalizeHex(hexText)}>{labels.set}</button>
           </span>
         </label>

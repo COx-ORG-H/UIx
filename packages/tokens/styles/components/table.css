@@ -123,6 +123,9 @@
   @media (prefers-reduced-motion: reduce) {
     .uix-table tbody tr { transition: none; }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-motion="reduce"] .uix-table tbody tr { transition: none; }
+  }
   /* forced colours keep a gradient image: a frozen cell is plain Canvas there, like its row */
   @media (forced-colors: active) {
     .uix-table--pinned-col tbody tr td:first-child, .uix-table--pinned-actions tbody tr td:last-child { background: Canvas; }
@@ -232,6 +235,7 @@
   .uix-kv__k { color: var(--uix-text-muted); margin-bottom: var(--uix-space-1); }
   .uix-kv__v { color: var(--uix-text); }
   @media (prefers-reduced-motion: reduce) { .uix-table__expand svg { transition: none; } }
+  @media (prefers-reduced-motion: no-preference) { :root[data-motion="reduce"] .uix-table__expand svg { transition: none; } }
 
   /* ── inline cell edit ──────────────────────────────────────────────────────────── */
   .uix-cell-edit { display: inline-flex; align-items: center; gap: var(--uix-space-2); cursor: text; border-radius: var(--uix-radius-sm); padding: var(--uix-space-1) var(--uix-space-2); margin: calc(-1 * var(--uix-space-1)) calc(-1 * var(--uix-space-2)); transition: background-color var(--uix-dur-fast) var(--uix-ease-out); }
@@ -241,6 +245,8 @@
     .uix-cell-edit__pencil { opacity: 0; }
     .uix-table tbody tr:hover .uix-cell-edit__pencil { opacity: 1; }
   }
+  .uix-table tbody tr:focus-within .uix-cell-edit__pencil,
+  .uix-cell-edit:focus-within .uix-cell-edit__pencil { opacity: 1; }
   .uix-cell-edit[data-editing] { background: var(--uix-surface); box-shadow: 0 0 0 2px var(--uix-ring); cursor: default; }
   .uix-cell-edit__ok { color: var(--uix-success); width: 14px; height: 14px; opacity: 0; transition: opacity var(--uix-dur-fast) var(--uix-ease-out); }
   .uix-cell-edit[data-saved] .uix-cell-edit__ok { opacity: 1; }

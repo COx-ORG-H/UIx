@@ -107,8 +107,15 @@ export function correlationScatterModel(
   const fit = enough && spec.trend !== 'none' ? linearFit(points) : null;
   const statsText = labels.stats({ r: fit?.r ?? null, n });
 
-  const xs = [...points.map((p) => p.x), ...(spec.thresholds?.x ?? []).map((t) => t.value), ...(spec.breakpoint ? [spec.breakpoint.x] : [])];
-  const ys = [...points.map((p) => p.y), ...(spec.thresholds?.y ?? []).map((t) => t.value)];
+  const xs = [
+    ...points.map((p) => p.x),
+    ...(spec.thresholds?.x ?? []).map((t) => t.value),
+    ...(spec.breakpoint ? [spec.breakpoint.x] : []),
+  ].filter(Number.isFinite);
+  const ys = [
+    ...points.map((p) => p.y),
+    ...(spec.thresholds?.y ?? []).map((t) => t.value),
+  ].filter(Number.isFinite);
   const [xMin, xMax] = xs.length ? niceRange(xs) : [0, 1];
   const [yMin, yMax] = ys.length ? niceRange(ys) : [0, 1];
 
@@ -150,12 +157,12 @@ export function correlationScatterModel(
       symbol: 'none',
       animation: false,
       data: [
-        ...(spec.thresholds?.x ?? []).map((t) => ({
+        ...(spec.thresholds?.x ?? []).filter((t) => Number.isFinite(t.value)).map((t) => ({
           xAxis: t.value,
           lineStyle: { color: tokens.reference, width: 1, type: 'solid' },
           label: { show: true, position: 'end', formatter: t.label, color: tokens.textMuted, fontFamily: tokens.fontSans, fontSize: 11 },
         })),
-        ...(spec.breakpoint && enough
+        ...(spec.breakpoint && enough && Number.isFinite(spec.breakpoint.x)
           ? [{
               xAxis: spec.breakpoint.x,
               lineStyle: { color: tokens.text, width: 1, type: 'solid' },

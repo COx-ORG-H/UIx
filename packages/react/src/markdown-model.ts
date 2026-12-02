@@ -94,10 +94,11 @@ const NAMED_ENTITIES: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®', hellip: '…', mdash: '—', ndash: '–',
 };
 const ENTITY_RE = /^&(?:#(\d{1,7})|#[xX]([\da-fA-F]{1,6})|([a-zA-Z][a-zA-Z\d]{1,31}));/;
+const ENTITY_STICKY = /&(?:#(\d{1,7})|#[xX]([\da-fA-F]{1,6})|([a-zA-Z][a-zA-Z\d]{1,31}));/y;
 const ENTITY_GLOBAL = /&(?:#\d{1,7}|#[xX][\da-fA-F]{1,6}|[a-zA-Z][a-zA-Z\d]{1,31});/g;
-const BARE_URL_RE = /^https?:\/\/[^\s<>()]+/;
-const BR_RE = /^<br\s*\/?>/i;
-const AUTOLINK_RE = /^<((?:https?:|mailto:)[^\s<>]*)>/i;
+const BARE_URL_STICKY = /https?:\/\/[^\s<>()]+/y;
+const BR_STICKY = /<br\s*\/?>/iy;
+const AUTOLINK_STICKY = /<((?:https?:|mailto:)[^\s<>]*)>/iy;
 
 const decodeEntity = (match: RegExpExecArray): string | null => {
   const [, dec, hex, name] = match;
@@ -203,7 +204,6 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
   let i = 0;
   while (i < text.length) {
     const ch = text[i]!;
-    const rest = text.slice(i);
 
     if (ch === '\\' && ASCII_PUNCT.test(text[i + 1] ?? '')) {
       pushText(out, text[i + 1]!);
@@ -230,7 +230,7 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
       continue;
     }
     if (ch === '@' && text[i + 1] === '[') {
-      const mention = readMention(rest);
+      const mention = readMention(text.slice(i, i + 544));
       if (mention) {
         out.push({ type: 'mention', id: mention.id, label: mention.label });
         i += mention.length;
@@ -263,13 +263,15 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
     }
     if (ch === '<') {
       // `<br>` is the one tag read (a line break; GFM table cells have no other way to hold one).
-      const br = BR_RE.exec(rest);
+      BR_STICKY.lastIndex = i;
+      const br = BR_STICKY.exec(text);
       if (br) {
         out.push({ type: 'br' });
         i += br[0].length;
         continue;
       }
-      const auto = AUTOLINK_RE.exec(rest);
+      AUTOLINK_STICKY.lastIndex = i;
+      const auto = AUTOLINK_STICKY.exec(text);
       if (auto) {
         out.push({ type: 'link', href: auto[1]!, children: [{ type: 'text', value: auto[1]!.replace(/^mailto:/i, '') }], bare: true });
         i += auto[0].length;
@@ -277,7 +279,8 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
       }
     }
     if (ch === '&') {
-      const entity = ENTITY_RE.exec(rest);
+      ENTITY_STICKY.lastIndex = i;
+      const entity = ENTITY_STICKY.exec(text);
       const decoded = entity ? decodeEntity(entity) : null;
       if (entity && decoded !== null) {
         pushText(out, decoded);
@@ -307,13 +310,15 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
           continue;
         }
       }
-      const run = new RegExp(`^\\${ch}+`).exec(rest)![0];
-      pushText(out, run);
-      i += run.length;
+      let end = i + 1;
+      while (text[end] === ch) end += 1;
+      pushText(out, text.slice(i, end));
+      i = end;
       continue;
     }
-    if (ch === 'h' && !WORD.test(text[i - 1] ?? '')) {
-      const bare = BARE_URL_RE.exec(rest);
+    if (ch === 'h' && text[i + 1] === 't' && text[i + 2] === 't' && text[i + 3] === 'p' && !WORD.test(text[i - 1] ?? '')) {
+      BARE_URL_STICKY.lastIndex = i;
+      const bare = BARE_URL_STICKY.exec(text);
       if (bare) {
         const url = bare[0].replace(/[.,;:!?'"]+$/, '');
         out.push({ type: 'link', href: url, children: [{ type: 'text', value: url }], bare: true });
@@ -384,12 +389,90 @@ export function findMentions(markdown: string): Array<{ id: string; label: strin
 // ── blocks ─────────────────────────────────────────────────────────────────────
 
 const FENCE_RE = /^(`{3,}|~{3,})\s*([^`\s]*)/;
-const HEADING_RE = /^(#{1,6})\s+(.*?)(?:\s+#+)?$/;
+const HEADING_RE = /^(#{1,6})\s+(.*)$/;
 const RULE_RE = /^(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$/;
 const BULLET_RE = /^(\s*)([-*+])\s+(.*)$/;
 const ORDERED_RE = /^(\s*)(\d{1,9})[.)]\s+(.*)$/;
 const TASK_RE = /^\[([ xX])\]\s+(.*)$/;
-const DELIMITER_ROW_RE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+const DELIMITER_CELL_RE = /^:?-+:?$/;
+
+/** Strip optional ATX closing hash sequence (`... ###`) procedurally in linear time. */
+const stripClosingHashes = (text: string): string => {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '#') end -= 1;
+  if (end === text.length) return text;
+  let ws = end;
+  while (ws > 0 && /\s/.test(text[ws - 1]!)) ws -= 1;
+  return ws < end ? text.slice(0, ws) : text;
+};
+
+/** Non-ambiguous linear-time check for a GFM table delimiter row. */
+const isDelimiterRow = (line: string): boolean => {
+  const trimmed = line.trim();
+  if (!trimmed.includes('-')) return false;
+  let start = 0;
+  let end = trimmed.length;
+  if (trimmed[start] === '|') start += 1;
+  if (end > start && trimmed[end - 1] === '|') end -= 1;
+  if (start >= end) return false;
+  for (const part of trimmed.slice(start, end).split('|')) {
+    if (!DELIMITER_CELL_RE.test(part.trim())) return false;
+  }
+  return true;
+};
+
+const PARSE_CACHE_MAX = 64;
+const parseCache = new Map<string, MarkdownBlock[]>();
+
+const freezeInline = (node: MarkdownInline): void => {
+  if ('children' in node) {
+    for (const child of node.children) freezeInline(child);
+    Object.freeze(node.children);
+  }
+  Object.freeze(node);
+};
+
+const freezeList = (list: MarkdownList): void => {
+  for (const item of list.items) {
+    for (const child of item.children) freezeInline(child);
+    Object.freeze(item.children);
+    for (const sub of item.lists) freezeList(sub);
+    Object.freeze(item.lists);
+    Object.freeze(item);
+  }
+  Object.freeze(list.items);
+  Object.freeze(list);
+};
+
+const freezeBlocks = (blocks: MarkdownBlock[]): MarkdownBlock[] => {
+  for (const block of blocks) {
+    if (block.type === 'list') freezeList(block);
+    else if (block.type === 'table') {
+      Object.freeze(block.align);
+      for (const cell of block.head) {
+        for (const n of cell) freezeInline(n);
+        Object.freeze(cell);
+      }
+      Object.freeze(block.head);
+      for (const row of block.rows) {
+        for (const cell of row) {
+          for (const n of cell) freezeInline(n);
+          Object.freeze(cell);
+        }
+        Object.freeze(row);
+      }
+      Object.freeze(block.rows);
+      Object.freeze(block);
+    } else if ('children' in block) {
+      for (const child of block.children) freezeInline(child);
+      Object.freeze(block.children);
+      Object.freeze(block);
+    } else {
+      Object.freeze(block);
+    }
+  }
+  return Object.freeze(blocks) as unknown as MarkdownBlock[];
+};
 
 const indentOf = (s: string): number => s.replace(/\t/g, '    ').length;
 
@@ -473,6 +556,12 @@ const buildList = (lines: ListLine[]): MarkdownList[] => {
 
 /** Markdown source to blocks. Empty or whitespace-only input yields no blocks. */
 export function parseMarkdown(source: string): MarkdownBlock[] {
+  const cached = parseCache.get(source);
+  if (cached !== undefined) {
+    parseCache.delete(source);
+    parseCache.set(source, cached);
+    return cached;
+  }
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
   const blocks: MarkdownBlock[] = [];
   let paragraph: string[] = [];
@@ -509,7 +598,7 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
     const heading = HEADING_RE.exec(trimmed);
     if (heading) {
       flush();
-      blocks.push({ type: 'heading', level: heading[1]!.length, children: parseInline(heading[2]!) });
+      blocks.push({ type: 'heading', level: heading[1]!.length, children: parseInline(stripClosingHashes(heading[2]!)) });
       i += 1;
       continue;
     }
@@ -532,7 +621,7 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
       continue;
     }
 
-    if (trimmed.includes('|') && i + 1 < lines.length && DELIMITER_ROW_RE.test(lines[i + 1]!) && lines[i + 1]!.includes('-')) {
+    if (trimmed.includes('|') && i + 1 < lines.length && isDelimiterRow(lines[i + 1]!)) {
       const head = splitTableRow(line);
       const delimiters = splitTableRow(lines[i + 1]!);
       if (delimiters.length === head.length) {
@@ -576,5 +665,11 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
     i += 1;
   }
   flush();
-  return blocks;
+  const frozen = freezeBlocks(blocks);
+  if (parseCache.size >= PARSE_CACHE_MAX) {
+    const oldest = parseCache.keys().next().value;
+    if (oldest !== undefined) parseCache.delete(oldest);
+  }
+  parseCache.set(source, frozen);
+  return frozen;
 }

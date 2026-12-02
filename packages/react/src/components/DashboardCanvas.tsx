@@ -295,9 +295,11 @@ export function DashboardCanvas<T extends DashboardCanvasItem>({
   const onHandlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>, item: T, kind: 'move' | 'resize') => {
     if (event.button !== 0 || dragRef.current || !gridRef.current) return;
     const { colPitch, rowPitch } = measure(gridRef.current);
+    if (!(colPitch > 0) || !(rowPitch > 0)) return;
     const origin: DashboardCanvasPlacement = { col: item.col, row: item.row, w: item.w, h: item.h };
     let moved = false;
     let last: DashboardCanvasPlacement = origin;
+    let lastTarget: DashboardCanvasPlacement | null = null;
     const targetFor = (move: PointerEvent): DashboardCanvasPlacement => {
       const dc = Math.round((move.clientX - drag.startX) / colPitch);
       const dr = Math.round((move.clientY - drag.startY) / rowPitch);
@@ -308,10 +310,17 @@ export function DashboardCanvas<T extends DashboardCanvasItem>({
     const onMove = (move: PointerEvent) => {
       if (move.pointerId !== drag.pointerId) return;
       if (!moved && Math.hypot(move.clientX - drag.startX, move.clientY - drag.startY) < DRAG_THRESHOLD) return;
-      if (!moved) setSteps(null);
-      moved = true;
-      const placed = placeCanvasItem(live.current.layout, item.id, targetFor(move)).find((candidate) => candidate.id === item.id);
+      const justStarted = !moved;
+      if (justStarted) {
+        setSteps(null);
+        moved = true;
+      }
+      const target = targetFor(move);
+      if (!justStarted && lastTarget && target.col === lastTarget.col && target.row === lastTarget.row && target.w === lastTarget.w && target.h === lastTarget.h) return;
+      lastTarget = target;
+      const placed = placeCanvasItem(live.current.layout, item.id, target).find((candidate) => candidate.id === item.id);
       if (!placed) return;
+      if (!justStarted && placed.col === last.col && placed.row === last.row && placed.w === last.w && placed.h === last.h) return;
       last = { col: placed.col, row: placed.row, w: placed.w, h: placed.h };
       setPreview({ id: item.id, kind, placement: last });
     };
@@ -335,9 +344,17 @@ export function DashboardCanvas<T extends DashboardCanvasItem>({
     };
     const onUp = (up: PointerEvent) => { if (up.pointerId === drag.pointerId) finish(true); };
     const onCancel = (cancel: PointerEvent) => { if (cancel.pointerId === drag.pointerId) finish(false); };
+    const onKeyDown = (key: KeyboardEvent) => {
+      if (key.key !== 'Escape') return;
+      key.preventDefault();
+      key.stopPropagation();
+      finish(false);
+      setAnnouncement(live.current.labels.cancelled);
+    };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('keydown', onKeyDown, true);
     const drag: Drag = {
       id: item.id,
       kind,
@@ -351,6 +368,7 @@ export function DashboardCanvas<T extends DashboardCanvasItem>({
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onCancel);
+        window.removeEventListener('keydown', onKeyDown, true);
       },
     };
     dragRef.current = drag;

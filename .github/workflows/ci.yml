@@ -28,10 +28,11 @@ jobs:
     # Public OSS repo -> free GitHub-hosted runner. Swap for the COx self-hosted
     # label (ADR-0006/0008) if the org pool is preferred.
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -101,10 +102,11 @@ jobs:
     # (re)generated — this job, the update-visual-goldens workflow, or `docker run` locally.
     # Committed goldens are the *-linux.png files; bootstrap them once via update-visual-goldens.
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     container:
       image: mcr.microsoft.com/playwright:v1.61.0-jammy
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install (workspace)
         run: npm ci
@@ -140,10 +142,11 @@ jobs:
     # three engines and their system libraries, so no browser download or apt step can flake here.
     # The job keeps its name: branch protection may list it.
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     container:
       image: mcr.microsoft.com/playwright:v1.61.0-jammy
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install (workspace)
         run: npm ci
@@ -176,9 +179,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -190,8 +193,21 @@ jobs:
       - name: Build styleguide CSS (tokens)
         run: npm run build
 
+      - name: Resolve Playwright version
+        id: playwright-version
+        shell: bash
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
       # No --with-deps (see the a11y job): the runner image ships Chromium's libraries.
       - name: Install Playwright chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium
 
       - name: Perf gate arithmetic
@@ -221,6 +237,7 @@ jobs:
     # run in shard 1 only. The `a11y` job below is the required check: it passes when all pass.
     name: a11y (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -228,11 +245,11 @@ jobs:
     steps:
       # depth 2: on a pull_request the checkout is GitHub's merge commit, and HEAD^1 (master's tip)
       # is what "the specs this PR adds or changes" is measured against (the repeat step below)
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 2
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -245,10 +262,23 @@ jobs:
       - name: Build styleguide CSS (tokens)
         run: npm run build
 
+      - name: Resolve Playwright version
+        id: playwright-version
+        shell: bash
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
       # No --with-deps: it runs apt-get update, which fails whenever a third-party apt source
       # baked into the runner image (Google Chrome) is mid-publish (Hash Sum mismatch, 2026-09-09
       # x3). The ubuntu-latest image already ships Chromium's system libraries.
       - name: Install Playwright chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -312,6 +342,7 @@ jobs:
     needs: a11y-shard
     if: ${{ always() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: All accessibility shards passed
         run: test "${{ needs.a11y-shard.result }}" = "success"
@@ -323,10 +354,11 @@ jobs:
     # default font size (the key components). Its own job beside a11y, so the a11y job's time does
     # not grow. Screenshots are compared within one run, never with goldens, so no pinned container.
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -338,7 +370,20 @@ jobs:
       - name: Build styleguide CSS (tokens)
         run: npm run build
 
+      - name: Resolve Playwright version
+        id: playwright-version
+        shell: bash
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
       - name: Install Playwright chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium
 
       - name: Forced colours, text spacing and default font size lanes
@@ -351,3 +396,63 @@ jobs:
           name: a11y-lanes-report
           path: playwright-report/
           retention-days: 7
+
+  docs:
+    # Verify the live React demos build cleanly and the assembled documentation site passes
+    # docs-artifact.test.mjs before changes reach master and trigger docs-pages.yml.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install (workspace)
+        run: npm ci
+
+      - name: Build styleguide CSS (tokens)
+        run: npm run build
+
+      - name: Build live documentation demos
+        run: node packages/tokens/docs/live/build.mjs
+
+      - name: Assemble documentation site for verification
+        shell: bash
+        run: |
+          mkdir -p _site/react
+          rsync -a packages/tokens/ _site/ \
+            --exclude node_modules \
+            --exclude tokens \
+            --exclude styles \
+            --exclude scripts \
+            --exclude tests \
+            --exclude package.json \
+            --exclude package-lock.json \
+            --exclude README.md \
+            --exclude CHANGELOG.md \
+            --exclude '*.tokens.json'
+          cp packages/tokens/package.json _site/package.json
+          cp -R packages/react/etc _site/react/etc
+          touch _site/.nojekyll
+
+      - name: Resolve Playwright version
+        id: playwright-version
+        shell: bash
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+
+      - name: Verify documentation artifact and live demos
+        run: UIX_DOCS_SITE_DIR=_site node --test tests/docs/docs-artifact.test.mjs

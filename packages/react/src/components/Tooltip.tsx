@@ -72,7 +72,10 @@ const triggerAnchor = (ref: { current: HTMLElement | null }) => {
   return get;
 };
 
-export function Tooltip({ label, content, placement = 'top', shortcut, shortcutId, className, children, ...props }: TooltipProps) {
+export function Tooltip({
+  label, content, placement = 'top', shortcut, shortcutId, className, children,
+  onMouseEnter, onMouseLeave, onFocus, onBlur, ...props
+}: TooltipProps) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
   const closeTimer = useRef<number | null>(null);
@@ -207,11 +210,11 @@ export function Tooltip({ label, content, placement = 'top', shortcut, shortcutI
       className={cx('uix-tooltip', className)}
       aria-describedby={single || !hasText ? undefined : description}
       tabIndex={single || !hasText ? undefined : 0}
-      onMouseEnter={() => show('pointer')}
-      onMouseLeave={scheduleHide}
-      onFocus={() => show('focus')}
-      onBlur={() => hide(true)}
       {...props}
+      onMouseEnter={(e) => { onMouseEnter?.(e); show('pointer'); }}
+      onMouseLeave={(e) => { onMouseLeave?.(e); scheduleHide(); }}
+      onFocus={(e) => { onFocus?.(e); show('focus'); }}
+      onBlur={(e) => { onBlur?.(e); hide(true); }}
     >
       {child}
       <span

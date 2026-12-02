@@ -1,7 +1,7 @@
 /* uix switch — depends only on --uix-* tokens. */
 @layer uix.components {
-  /* the label is the hidden input's containing block, so it scrolls with it (HAR-2708) */
-  .uix-switch { position: relative; display: inline-flex; align-items: center; gap: var(--uix-space-2); cursor: pointer; color: var(--uix-text); font-size: var(--uix-text-body); }
+  /* the label is the hidden input's containing block, so it scrolls with it (HAR-2708); 24px min target (WCAG 2.5.8) */
+  .uix-switch { position: relative; display: inline-flex; align-items: center; gap: var(--uix-space-2); min-inline-size: var(--uix-space-6); min-block-size: var(--uix-space-6); cursor: pointer; color: var(--uix-text); font-size: var(--uix-text-body); }
   .uix-switch > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .uix-switch__track {
     width: 36px; height: 20px; flex: none; border-radius: var(--uix-radius-pill);
@@ -10,7 +10,7 @@
     transition: background-color var(--uix-dur) var(--uix-ease-out);
   }
   .uix-switch__track::after {
-    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 50%;
     background: var(--uix-text-reverse); box-shadow: var(--uix-shadow-sm);
     transition: transform var(--uix-dur) var(--uix-ease-out);
   }
@@ -18,6 +18,7 @@
   .uix-switch > input:not(:checked) + .uix-switch__track { box-shadow: inset 0 0 0 1px var(--uix-text-muted); }
   .uix-switch > input:checked + .uix-switch__track { background: var(--uix-accent); }
   .uix-switch > input:checked + .uix-switch__track::after { transform: translateX(16px); }
+  .uix-switch:dir(rtl) > input:checked + .uix-switch__track::after { transform: translateX(-16px); }
   .uix-switch > input:focus-visible + .uix-switch__track { outline: 2px solid var(--uix-ring); outline-offset: 2px; }
   .uix-switch > input:disabled + .uix-switch__track { opacity: .5; }
   /* EXPERIMENT (touch press, not adopted): under a finger the thumb stretches 1.18× into the track
@@ -29,5 +30,9 @@
       transform: translateX(1.44px) scaleX(1.18); transition-duration: var(--uix-dur-exit-fast); transition-timing-function: var(--uix-ease-out);
     }
     :where(:root:not([data-motion="reduce"])) .uix-switch:active > input:checked:not(:disabled) + .uix-switch__track::after { transform: translateX(14.56px) scaleX(1.18); }
+    :where(:root:not([data-motion="reduce"])) .uix-switch:dir(rtl):active > input:not(:disabled) + .uix-switch__track::after {
+      transform: translateX(-1.44px) scaleX(1.18); transition-duration: var(--uix-dur-exit-fast); transition-timing-function: var(--uix-ease-out);
+    }
+    :where(:root:not([data-motion="reduce"])) .uix-switch:dir(rtl):active > input:checked:not(:disabled) + .uix-switch__track::after { transform: translateX(-14.56px) scaleX(1.18); }
   }
 }

@@ -8,7 +8,7 @@
  * a repeated hour and every other zone question go through `calendar-model.ts`. The row
  * geometry of the component is in `scheduling-timeline-rows.ts`.
  */
-import { addCalendarDays, enumerateDateKeys, packLanes, zonedDateKey, zonedDayBounds, zonedDaySpan, zonedHourSlots, zonedTimeOfDay } from './calendar-model.js';
+import { addCalendarDays, cachedDateTimeFormat, enumerateDateKeys, packLanes, zonedDateKey, zonedDayBounds, zonedDaySpan, zonedHourSlots, zonedTimeOfDay } from './calendar-model.js';
 import type { ZonedHourSlot } from './calendar-model.js';
 
 /** The unit of one tick of the axis. */
@@ -89,19 +89,28 @@ const toMs = (value: string | number): number => {
 export const defaultTimelineStep = (scale: TimelineScale): number =>
   scale === 'hour' ? 15 * 60_000 : scale === 'day' ? HOUR : DAY;
 
+const partsFormat = (timeZone: string) => cachedDateTimeFormat('en-US', {
+  timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', weekday: 'short',
+});
+
 /** Wall-clock parts of an instant in a time zone. */
 function zonedParts(ms: number, timeZone: string) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', weekday: 'short',
-  }).formatToParts(new Date(ms));
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  return { year: +get('year'), month: +get('month'), day: +get('day'), hour: +get('hour'), minute: +get('minute'), weekday: get('weekday') };
+  const parts = partsFormat(timeZone).formatToParts(new Date(ms));
+  let year = 0, month = 0, day = 0, hour = 0, minute = 0, weekday = '';
+  for (const p of parts) {
+    if (p.type === 'year') year = +p.value;
+    else if (p.type === 'month') month = +p.value;
+    else if (p.type === 'day') day = +p.value;
+    else if (p.type === 'hour') hour = +p.value;
+    else if (p.type === 'minute') minute = +p.value;
+    else if (p.type === 'weekday') weekday = p.value;
+  }
+  return { year, month, day, hour, minute, weekday };
 }
 
 /**
  * Ticks for the range at the scale's unit (hour, day, week starting `weekStartsOn`, month),
- * aligned to wall-clock boundaries in `timeZone`. Bounded to 500 ticks; a month axis over a
- * year walks ~8,800 hours, so keep ranges to what fits on screen.
+ * aligned to wall-clock boundaries in `timeZone`. Bounded to 500 ticks.
  */
 export function timelineTicks(range: TimelineRange, scale: TimelineScale, timeZone: string, weekStartsOn = 1): TimelineTick[] {
   const start = toMs(range.start);
@@ -109,26 +118,44 @@ export function timelineTicks(range: TimelineRange, scale: TimelineScale, timeZo
   if (end <= start) return [];
   const span = end - start;
   const ticks: TimelineTick[] = [];
-  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  if (scale !== 'hour') {
+    // Walk local calendar days directly via zonedDayBounds so fractional UTC offsets
+    // (+05:30, +05:45, +09:30, -03:30) produce exact local-midnight ticks without
+    // stepping hour-by-hour across the range.
+    const firstDate = zonedDateKey(new Date(start), timeZone);
+    const lastDate = zonedDateKey(new Date(end), timeZone);
+    const dayLimit = scale === 'day' ? 505 : scale === 'week' ? 3510 : 16_000;
+    const { dates } = enumerateDateKeys({ start: firstDate, end: addCalendarDays(lastDate, 1) }, { limit: dayLimit });
+    for (const date of dates) {
+      if (ticks.length >= 500) break;
+      const year = Number(date.slice(0, 4));
+      const month = Number(date.slice(5, 7));
+      const day = Number(date.slice(8, 10));
+      const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+      const newWeek = weekday === weekStartsOn;
+      const newMonth = day === 1;
+      const isTick = scale === 'day' ? true : scale === 'week' ? newWeek : newMonth;
+      if (!isTick) continue;
+      const at = zonedDayBounds(date, timeZone).start.getTime();
+      if (at < start || at > end) continue;
+      const major = scale === 'day' ? newWeek : scale === 'week' ? newMonth : month === 1;
+      ticks.push({ at, offset: ((at - start) / span) * 100, major });
+    }
+    return ticks;
+  }
   // Walk in quarter-hour steps on an hour axis (zones such as Asia/Kolkata put the hour at
-  // :30 UTC) and hour steps otherwise, keeping the instants that start a unit in the zone.
-  // Walking wall-clock parts, not adding fixed durations, keeps DST days right.
-  const step = scale === 'hour' ? 15 * 60_000 : HOUR;
+  // :30 UTC, Asia/Kathmandu at :45 UTC), keeping the instants that start an hour in the zone.
+  const step = 15 * 60_000;
   let prev = zonedParts(start - step, timeZone);
   for (let at = Math.ceil(start / step) * step; at <= end && ticks.length < 500; at += step) {
     const p = zonedParts(at, timeZone);
     const newHour = p.minute === 0 && (p.hour !== prev.hour || prev.minute !== 0);
     const newDay = p.day !== prev.day && p.minute === 0;
-    const newMonth = newDay && p.day === 1;
-    const newWeek = newDay && weekdays.indexOf(p.weekday) === weekStartsOn;
-    const isTick = scale === 'hour' ? newHour : scale === 'day' ? newDay : scale === 'week' ? newWeek : newMonth;
-    if (isTick) {
-      const major = scale === 'hour' ? newDay : scale === 'day' ? newWeek : scale === 'week' ? newMonth : p.month === 1;
-      ticks.push({ at, offset: ((at - start) / span) * 100, major });
+    if (newHour) {
+      ticks.push({ at, offset: ((at - start) / span) * 100, major: newDay });
     }
     prev = p;
   }
-  if (scale !== 'hour') return ticks;
   // An hour that occurs twice (the clocks went back) says which one it is.
   const repeated = new Map(rangeHourSlots(start, end, timeZone).flat().filter((slot) => slot.offsetLabel !== null).map((slot) => [slot.instant.getTime(), slot.offsetLabel!]));
   return repeated.size === 0 ? ticks : ticks.map((tick) => (repeated.has(tick.at) ? { ...tick, offsetLabel: repeated.get(tick.at)! } : tick));
@@ -213,9 +240,27 @@ export function layoutLane<T extends TimelineSpan>(items: readonly T[], range: T
   const flag = options.flagOverlaps !== false;
   const minSpan = Math.max(0, options.minSpan ?? 0);
   const rangeStart = toMs(range.start);
-  const visible = [...items]
-    .sort((a, b) => toMs(a.start) - toMs(b.start) || toMs(a.end) - toMs(b.end))
-    .flatMap((item) => { const pos = placeSpan(item, range); const start = toMs(item.start); const givenEnd = toMs(item.end); return pos ? [{ item, pos, start, givenEnd, end: Math.max(givenEnd, start) }] : []; });
+  const rangeEnd = toMs(range.end);
+  if (rangeEnd <= rangeStart) return [];
+  const total = rangeEnd - rangeStart;
+  const visible = items
+    .map((item) => {
+      const start = toMs(item.start);
+      const givenEnd = toMs(item.end);
+      const end = Math.max(givenEnd, start);
+      if (end < rangeStart || start > rangeEnd) return null;
+      const left = ((Math.max(start, rangeStart) - rangeStart) / total) * 100;
+      const right = ((Math.min(end, rangeEnd) - rangeStart) / total) * 100;
+      return {
+        item,
+        pos: { left, width: Math.max(right - left, 0), clippedStart: start < rangeStart, clippedEnd: end > rangeEnd },
+        start,
+        givenEnd,
+        end,
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  visible.sort((a, b) => a.start - b.start || a.givenEnd - b.givenEnd);
   // The packer wants unique ids and an end that is not before the start. The position in the
   // sorted list is the id, so a repeated or inverted span from a consumer cannot make it throw.
   // A bar cut off by the start of the range is drawn from there, so its minimum counts from there.

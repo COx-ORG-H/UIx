@@ -24,10 +24,15 @@ for (const { name, file, limit } of BUDGETS) {
     write: false,
     platform: 'browser',
     format: 'esm',
+    charset: 'utf8',
+    define: { 'process.env.NODE_ENV': '"production"' },
     external: ['react', 'react-dom', 'react/jsx-runtime'],
   });
   const size = brotliCompressSync(result.outputFiles[0].contents, {
-    params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
+    params: {
+      [constants.BROTLI_PARAM_QUALITY]: 11,
+      [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT,
+    },
   }).length;
   const line = `${name} is ${(size / 1000).toFixed(2)} kB Brotli; limit is ${limit / 1000} kB`;
   if (size > limit) {

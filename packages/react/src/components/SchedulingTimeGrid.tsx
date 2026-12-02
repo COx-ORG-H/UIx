@@ -101,7 +101,9 @@ interface GridItemProps {
   column: number;
   /** The start part of this continuation is on a day that is not on screen, so this part stands for the item. */
   alone: boolean;
-  name: string;
+  /** Base accessible name (without calling `renderEntry`) so memo invalidates when labels/times change. */
+  baseName: string;
+  entryName: SchedulingTimeGridProps['entryName'];
   status: string;
   movable: boolean;
   hintId?: string;
@@ -114,7 +116,7 @@ interface GridItemProps {
 }
 
 /** One item part in a day column. The start part (or the whole item) is the button; a continuation beside its start part is decoration. */
-const GridItem = memo(function GridItem({ entry, segment, column, alone, name, status, movable, hintId, timeZone, continuesFrom, markers, renderEntry, renderMarker, handlers }: GridItemProps) {
+const GridItem = memo(function GridItem({ entry, segment, column, alone, baseName, entryName, status, movable, hintId, timeZone, continuesFrom, markers, renderEntry, renderMarker, handlers }: GridItemProps) {
   const lines = linesFor(segment);
   const continuation = segment.part === 'continuation';
   const style = vars({
@@ -125,6 +127,9 @@ const GridItem = memo(function GridItem({ entry, segment, column, alone, name, s
   });
   // A part that stands alone for an item begun on an earlier day says "from HH:MM" where the others say the start time.
   const custom = renderEntry?.(entry, { availableLines: lines });
+  const name = custom !== undefined && custom !== null
+    ? entryName(entry, typeof custom === 'string' ? custom : entry.title)
+    : baseName;
   const text = custom
     ?? <>{!continuation && <><span className="uix-scheduling-calendar__time">{zonedTimeOfDay(entry.start, timeZone)}</span>{' '}</>}<span className="uix-scheduling-calendar__title">{entry.title}</span></>;
   // An item too short for one line shows its markers only: its own words are in the markup with
@@ -161,7 +166,7 @@ const GridItem = memo(function GridItem({ entry, segment, column, alone, name, s
     onKeyDown={movable ? (event) => handlers.keyDown(event, entry) : undefined}
     onBlur={movable ? () => handlers.blur(entry) : undefined}
   >{body}</button>;
-}, (previous, next) => previous.entry === next.entry && previous.column === next.column && previous.alone === next.alone && previous.name === next.name && previous.status === next.status
+}, (previous, next) => previous.entry === next.entry && previous.column === next.column && previous.alone === next.alone && previous.baseName === next.baseName && previous.status === next.status
   && previous.movable === next.movable && previous.hintId === next.hintId && previous.timeZone === next.timeZone && previous.continuesFrom === next.continuesFrom
   && previous.renderEntry === next.renderEntry && previous.segment.part === next.segment.part && previous.segment.offsetHours === next.segment.offsetHours
   && previous.segment.lengthHours === next.segment.lengthHours && previous.segment.lane === next.segment.lane && previous.segment.laneCount === next.segment.laneCount);
@@ -228,8 +233,7 @@ export function SchedulingTimeGrid({
   const strip = useMemo(() => layoutDaySpans(drawable, days, { timeZone, laneCap: Math.max(0, windowLaneCap) }), [drawable, days, timeZone, windowLaneCap]);
   const shades = useMemo(() => layoutDaySpans(drawable.filter((overlay) => overlay.global), days, { timeZone }).placed, [drawable, days, timeZone]);
   /** The words an item shows as its title (the string `renderEntry` returns, else `HH:MM title`), said by its name (WCAG 2.5.3). */
-  const shownTitle = (entry: SchedulingCalendarEntry, withTime: boolean, context: TimeGridEntryContext): string => {
-    const custom = renderEntry?.(entry, context);
+  const shownTitle = (entry: SchedulingCalendarEntry, withTime: boolean, custom: ReactNode): string => {
     if (custom !== undefined && custom !== null) return typeof custom === 'string' ? custom : entry.title;
     return withTime ? `${zonedTimeOfDay(entry.start, timeZone)} ${entry.title}` : entry.title;
   };
@@ -511,7 +515,18 @@ export function SchedulingTimeGrid({
     root.addEventListener('scroll', onScroll, { passive: true });
     return () => { root.removeEventListener('wheel', byUser); root.removeEventListener('touchmove', byUser); root.removeEventListener('scroll', onScroll); };
   }, []);
-  const topHiddenOn = (date: string) => top.hidden.filter((id) => { const entry = entryById.get(id); return entry ? layoutDaySpans([entry], [date], { timeZone }).placed.length > 0 : false; });
+  const topHiddenByDay = useMemo(() => {
+    const map = new Map<string, string[]>();
+    if (top.hidden.length === 0) return map;
+    const hiddenEntries = top.hidden.map((id) => entryById.get(id)).filter((entry): entry is SchedulingCalendarEntry => entry !== undefined);
+    for (const date of days) {
+      const placed = layoutDaySpans(hiddenEntries, [date], { timeZone }).placed;
+      if (placed.length === 0) continue;
+      const present = new Set(placed.map((span) => span.id));
+      map.set(date, top.hidden.filter((id) => present.has(id)));
+    }
+    return map;
+  }, [top.hidden, entryById, days, timeZone]);
   const windowLanes = lanesIn(strip.placed);
   const topLanes = lanesIn(top.placed);
   const moreWindows = strip.hidden.length;
@@ -542,7 +557,7 @@ export function SchedulingTimeGrid({
       <div className="uix-scheduling-calendar__tg-zone">{fillLabel(labels.timeZone, { timeZone })}</div>
       {days.map((date, index) => {
         const info = dayInfo?.[date];
-        const hiddenIds = dayInfo ? [] : [...columns[index]!.hidden, ...topHiddenOn(date)];
+        const hiddenIds = dayInfo ? [] : [...columns[index]!.hidden, ...(topHiddenByDay.get(date) ?? [])];
         const more = info ? info.overflowCount + hiddenByWidth[index]! : hiddenIds.length;
         const moreText = fillCountLabel(labels.moreEntries, { count: more }, locale);
         const moreName = fillCountLabel(labels.moreEntriesLabel, { count: more, date: dateText(date, 'day') }, locale);
@@ -586,16 +601,17 @@ export function SchedulingTimeGrid({
         if (!entry) return null;
         const canDrag = movable(entry);
         const markers = entryMarkers(entry);
+        const custom = renderEntry?.(entry, { availableLines: 1 });
         return <button key={placed.id} type="button" tabIndex={-1} className="uix-scheduling-calendar__entry uix-scheduling-calendar__tg-span" data-item-id={entry.id}
           data-highlight={entry.emphasis === 'highlight' || undefined} data-dim={entry.emphasis === 'dim' || undefined} data-band={entry.band ?? 'none'} data-status={entryStatus(entry)} data-state={entry.state}
           data-movable={canDrag || undefined} data-continues-before={placed.continuesBefore || undefined} data-continues-after={placed.continuesAfter || undefined}
           style={{ gridColumn: gridColumns(placed), ...vars({ '--uix-scheduling-calendar-lane': placed.lane }) }}
-          aria-label={entryName(entry, shownTitle(entry, !placed.continuesBefore && !entry.allDay, { availableLines: 1 }))} aria-describedby={canDrag ? hintId : undefined}
+          aria-label={entryName(entry, shownTitle(entry, !placed.continuesBefore && !entry.allDay, custom))} aria-describedby={canDrag ? hintId : undefined}
           onClick={() => handlers.click(entry)}
           onKeyDown={canDrag ? (event) => handlers.keyDown(event, entry) : undefined}
           onBlur={canDrag ? () => handlers.blur(entry) : undefined}
           onPointerDown={canDrag ? (event) => handlers.pointerDown(event, entry, placed.startCol, true) : undefined}>
-          <span className="uix-scheduling-calendar__entry-text">{renderEntry?.(entry, { availableLines: 1 }) ?? <>{!placed.continuesBefore && !entry.allDay && <><span className="uix-scheduling-calendar__time">{zonedTimeOfDay(entry.start, timeZone)}</span>{' '}</>}<span className="uix-scheduling-calendar__title">{entry.title}</span></>}</span>
+          <span className="uix-scheduling-calendar__entry-text">{custom ?? <>{!placed.continuesBefore && !entry.allDay && <><span className="uix-scheduling-calendar__time">{zonedTimeOfDay(entry.start, timeZone)}</span>{' '}</>}<span className="uix-scheduling-calendar__title">{entry.title}</span></>}</span>
           {markers.length > 0 && <span className="uix-scheduling-calendar__markers">{markers.map((marker) => <span key={marker.id}>{renderMarker(marker)}</span>)}</span>}
         </button>;
       })}
@@ -628,7 +644,8 @@ export function SchedulingTimeGrid({
           const entry = entryById.get(segment.id)!;
           // A continuation in the first column has its start part on a day that is not on screen: it stands for the whole item.
           const alone = segment.part === 'continuation' && index === 0;
-          return <GridItem key={`${segment.id}-${segment.part}`} entry={entry} segment={segment} column={index} alone={alone} name={entryName(entry, shownTitle(entry, segment.part !== 'continuation', { availableLines: linesFor(segment) }))} status={entryStatus(entry)} movable={movable(entry)}
+          const baseTitle = segment.part !== 'continuation' ? `${zonedTimeOfDay(entry.start, timeZone)} ${entry.title}` : entry.title;
+          return <GridItem key={`${segment.id}-${segment.part}`} entry={entry} segment={segment} column={index} alone={alone} baseName={entryName(entry, baseTitle)} entryName={entryName} status={entryStatus(entry)} movable={movable(entry)}
             hintId={hintId} timeZone={timeZone} continuesFrom={fillLabel(labels.continuesFrom, { time: zonedTimeOfDay(entry.start, timeZone) })} markers={entryMarkers(entry)}
             renderEntry={renderEntry} renderMarker={renderMarker} handlers={handlers} />;
         })}

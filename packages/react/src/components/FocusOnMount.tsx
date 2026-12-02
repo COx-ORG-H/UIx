@@ -13,5 +13,5 @@ export function FocusOnMount({ as, enabled = true, children, ...props }: { as: k
   useEffect(() => {
     if (enabled) ref.current?.focus({ preventScroll: false });
   }, [enabled]);
-  return createElement(as, { ...props, ref, tabIndex: -1 }, children);
+  return createElement(as, { ...props, tabIndex: props.tabIndex ?? -1, ref }, children);
 }

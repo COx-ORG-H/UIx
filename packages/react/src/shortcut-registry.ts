@@ -7,6 +7,7 @@ import {
   isModifierKeyEvent, isTypingTarget, matchesChord, parseShortcutPreferences,
 } from './shortcut-model.js';
 import type { KeySequence, ShortcutBinding, ShortcutConflict, ShortcutPreferenceValues } from './shortcut-model.js';
+import { getDocumentShortcutRegistry, setDocumentShortcutRegistry } from './shortcut-registry-slot.js';
 
 /** How long the next key of a sequence (G then I) may take. No source names a value; GitHub's is 1.5 s. */
 export const DEFAULT_SEQUENCE_TIMEOUT_MS = 1500;
@@ -435,8 +436,6 @@ export function readShortcutPreferences(storageKey: string, defaults: ShortcutPr
   return parseShortcutPreferences(raw, defaults);
 }
 
-const defaults = new WeakMap<Document, ShortcutRegistry>();
-
 /**
  * The document's default registry, used by `useShortcut` and friends outside a `ShortcutProvider`:
  * created on first use, with the preferences under `SHORTCUT_PREFERENCES_STORAGE_KEY` (kept in step
@@ -444,7 +443,7 @@ const defaults = new WeakMap<Document, ShortcutRegistry>();
  * then on. Internal.
  */
 export function defaultShortcutRegistry(doc: Document): ShortcutRegistry {
-  const existing = defaults.get(doc);
+  const existing = getDocumentShortcutRegistry(doc);
   if (existing) return existing;
   const key = SHORTCUT_PREFERENCES_STORAGE_KEY;
   const registry = new ShortcutRegistry({ preferences: readShortcutPreferences(key) });
@@ -458,6 +457,6 @@ export function defaultShortcutRegistry(doc: Document): ShortcutRegistry {
     if (event.key === key) registry.configure({ preferences: readShortcutPreferences(key) });
   });
   registry.attach(doc);
-  defaults.set(doc, registry);
+  setDocumentShortcutRegistry(doc, registry);
   return registry;
 }

@@ -29,14 +29,18 @@ const devWarn = (message: string) => {
   console.warn(message);
 };
 
+// eslint-disable-next-line no-control-regex
+const UNSAFE_BASE_CHARS = /[\x00-\x1f\x7f\\\s?#]/;
+
 /**
  * The usable base path, or `undefined` for unset/rejected values. Accepts "/path" and
  * "./path"; rejects schemes ("https:", "data:", "javascript:"), protocol-relative
- * "//host", backslashes and whitespace. Trailing slashes are removed.
+ * "//host", backslashes, whitespace, control characters, query strings and fragments.
+ * Trailing slashes are removed.
  */
 export function normalizeEmojiImageBaseUrl(value: string | undefined): string | undefined {
   if (value === undefined || value === '') return undefined;
-  const sameOrigin = /^(?:\/(?![/\\])|\.\/)/.test(value) && !/[\\\s]/.test(value) && !/^[^/?#]*:/.test(value);
+  const sameOrigin = /^(?:\/(?![/\\])|\.\/)/.test(value) && !UNSAFE_BASE_CHARS.test(value) && !/^[^/]*:/.test(value);
   if (!sameOrigin) {
     devWarn(`uix: emojiImageBaseUrl "${value}" was ignored — only same-origin paths starting with "/" or "./" are allowed.`);
     return undefined;
@@ -104,14 +108,20 @@ export function resetEmojiSupportCache(): void {
   context = undefined;
 }
 
+let cachedEmojiPattern: RegExp | undefined;
+
 /**
  * Emoji sequences in text: RGI emoji where the engine supports the `v` flag, otherwise
  * pictographs with their modifiers, ZWJ joins and flag pairs.
  */
 export function emojiPattern(): RegExp {
-  try {
-    return new RegExp('\\p{RGI_Emoji}', 'gv');
-  } catch {
-    return /\p{Regional_Indicator}{2}|(?:\p{Extended_Pictographic}|[#*0-9]️?⃣)(?:️|\p{Emoji_Modifier})*(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})*)*/gu;
+  if (!cachedEmojiPattern) {
+    try {
+      cachedEmojiPattern = new RegExp('\\p{RGI_Emoji}', 'gv');
+    } catch {
+      cachedEmojiPattern = /\p{Regional_Indicator}{2}|(?:\p{Extended_Pictographic}|[#*0-9]️?⃣)(?:️|\p{Emoji_Modifier})*(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})*)*/gu;
+    }
   }
+  cachedEmojiPattern.lastIndex = 0;
+  return cachedEmojiPattern;
 }

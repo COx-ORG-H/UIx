@@ -94,7 +94,27 @@ export function SortableList<T>({
   // items, so an order the consumer refuses never stays on screen (PR #168 review).
   const [draft, setDraft] = useState<readonly string[] | null>(null);
   useEffect(() => setDraft(null), [orderKey]);
-  const order = draft && sameOrder([...draft].sort(), [...ids].sort()) ? draft : ids;
+  const sameMembers = (a: readonly string[], b: readonly string[]) => {
+    if (a.length !== b.length) return false;
+    const expected = new Set(b);
+    if (expected.size !== b.length) {
+      const counts = new Map<string, number>();
+      for (const id of b) counts.set(id, (counts.get(id) ?? 0) + 1);
+      for (const id of a) {
+        const left = counts.get(id);
+        if (!left) return false;
+        counts.set(id, left - 1);
+      }
+      return true;
+    }
+    const seen = new Set<string>();
+    for (const id of a) {
+      if (!expected.has(id) || seen.has(id)) return false;
+      seen.add(id);
+    }
+    return true;
+  };
+  const order = draft && sameMembers(draft, ids) ? draft : ids;
   const byId = new Map(items.map((item) => [getId(item), item] as const));
   const nameOf = (id: string) => { const item = byId.get(id); return item !== undefined && getLabel ? getLabel(item) : id; };
 

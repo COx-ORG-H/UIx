@@ -514,14 +514,14 @@ export function SchedulingCalendar({
   // the plural forms follow the labels' language: the provider's locale, then this component's
   const pluralLocale = useUixLocale() ?? locale;
   const uixLabels = useUixLabels();
-  const overrides = { ...uixLabels.schedulingCalendar, ...labelOverrides };
-  const labels = {
+  const overrides = useMemo(() => ({ ...uixLabels.schedulingCalendar, ...labelOverrides }), [uixLabels.schedulingCalendar, labelOverrides]);
+  const labels = useMemo(() => ({
     ...DEFAULT_SCHEDULING_CALENDAR_LABELS,
     ...overrides,
     states: { ...DEFAULT_SCHEDULING_CALENDAR_LABELS.states, ...uixLabels.schedulingCalendar?.states, ...labelOverrides?.states },
     statuses: { ...DEFAULT_SCHEDULING_CALENDAR_LABELS.statuses, ...uixLabels.schedulingCalendar?.statuses, ...labelOverrides?.statuses },
     availability: { ...DEFAULT_SCHEDULING_CALENDAR_LABELS.availability, ...uixLabels.schedulingCalendar?.availability, ...labelOverrides?.availability },
-  } as Required<SchedulingCalendarLabels> & { statuses: Record<SchedulingStatus, string>; availability: Record<SchedulingAvailabilityKind, string> };
+  }) as Required<SchedulingCalendarLabels> & { statuses: Record<SchedulingStatus, string>; availability: Record<SchedulingAvailabilityKind, string> }, [overrides, uixLabels.schedulingCalendar, labelOverrides]);
   const stateLabel = labels.states;
   const viewLabel = { month: labels.viewMonth, week: labels.viewWeek, day: labels.viewDay, agenda: labels.viewAgenda } as const;
   const [internalView, setInternalView] = useState<SchedulingCalendarView>('month');
@@ -702,8 +702,25 @@ export function SchedulingCalendar({
     flatAgendaStop.current = syncRovingStop(flatAgendaRows(), flatAgendaStop.current, next);
     next.focus();
   };
-  /** Every entry on a day, single-day or not, in the order the consumer gave them. */
-  const entriesOn = (date: string) => coverage.filter((covered) => date >= covered.start && date < covered.end).map((covered) => covered.entry);
+  /** Every entry on a visible day, single-day or not, in the order the consumer gave them. */
+  const coverageByDay = useMemo(() => {
+    const map = new Map<string, SchedulingCalendarEntry[]>();
+    if (days.length === 0) return map;
+    const first = days[0]!;
+    const last = days[days.length - 1]!;
+    const afterLast = addCalendarDays(last, 1);
+    for (const covered of coverage) {
+      if (covered.end <= first || covered.start > last) continue;
+      const from = covered.start < first ? first : covered.start;
+      const to = covered.end > afterLast ? afterLast : covered.end;
+      for (let d = from; d < to; d = addCalendarDays(d, 1)) {
+        const list = map.get(d);
+        if (list) list.push(covered.entry); else map.set(d, [covered.entry]);
+      }
+    }
+    return map;
+  }, [coverage, days]);
+  const entriesOn = (date: string) => coverageByDay.get(date) ?? EMPTY_ENTRIES;
   const toggleMore = (date: string, all: SchedulingCalendarEntry[]) => {
     if (onShowMore) { onShowMore(date, all); return; }
     setExpandedDates((current) => { const next = new Set(current); if (next.has(date)) next.delete(date); else next.add(date); return next; });
@@ -725,12 +742,11 @@ export function SchedulingCalendar({
     ?? fillLabel(labels.overlay, { title: [overlay.kindLabel, overlay.label, overlay.scopeLabel].filter(Boolean).join(', '), start: formatInstant(overlay.start), end: formatInstant(overlay.end) });
   const emphasisOf = (entry: SchedulingCalendarEntry) => ({ 'data-highlight': entry.emphasis === 'highlight' || undefined, 'data-dim': entry.emphasis === 'dim' || undefined });
   /** The words a chip shows as its title: the string `renderEntry` returns, else `HH:MM title` (or the title alone). */
-  const shownTitle = (entry: SchedulingCalendarEntry, withTime: boolean): string => {
-    const custom = renderEntry?.(entry);
+  const shownTitle = (entry: SchedulingCalendarEntry, withTime: boolean, custom: ReactNode): string => {
     if (custom !== undefined && custom !== null) return typeof custom === 'string' ? custom : entry.title;
     return withTime ? `${zonedTimeOfDay(entry.start, timeZone)} ${entry.title}` : entry.title;
   };
-  const entryProps = (entry: SchedulingCalendarEntry, withTime = true) => ({
+  const entryProps = (entry: SchedulingCalendarEntry, withTime = true, custom?: ReactNode) => ({
     type: 'button' as const,
     // Reached from its day with Enter, never with Tab.
     tabIndex: -1,
@@ -740,12 +756,12 @@ export function SchedulingCalendar({
     'data-state': entry.state,
     ...emphasisOf(entry),
     onClick: () => onSelectEntry?.(entry),
-    'aria-label': entryName(entry, shownTitle(entry, withTime)),
+    'aria-label': entryName(entry, shownTitle(entry, withTime, custom)),
   });
-  const entryContent = (entry: SchedulingCalendarEntry, withTime = true) => {
+  const entryContent = (entry: SchedulingCalendarEntry, withTime = true, custom?: ReactNode) => {
     const markers = markersOf(entry);
     return <>
-      <span className="uix-scheduling-calendar__entry-text">{renderEntry?.(entry) ?? <>{withTime && <><span className="uix-scheduling-calendar__time">{zonedTimeOfDay(entry.start, timeZone)}</span>{' '}</>}<span className="uix-scheduling-calendar__title">{entry.title}</span></>}</span>
+      <span className="uix-scheduling-calendar__entry-text">{custom ?? <>{withTime && <><span className="uix-scheduling-calendar__time">{zonedTimeOfDay(entry.start, timeZone)}</span>{' '}</>}<span className="uix-scheduling-calendar__title">{entry.title}</span></>}</span>
       {markers.length > 0 && <span className="uix-scheduling-calendar__markers">{markers.map((marker) => <Marker key={marker.id} marker={marker} />)}</span>}
     </>;
   };
@@ -784,7 +800,10 @@ export function SchedulingCalendar({
         {dateButton}
       </div> : dateButton}
       <div className="uix-scheduling-calendar__entries">
-        {shown.map((entry) => <button key={entry.id} className="uix-scheduling-calendar__entry" {...entryProps(entry)}>{entryContent(entry)}</button>)}
+        {shown.map((entry) => {
+          const custom = renderEntry?.(entry);
+          return <button key={entry.id} className="uix-scheduling-calendar__entry" {...entryProps(entry, true, custom)}>{entryContent(entry, true, custom)}</button>;
+        })}
         {countsOnly ? null : controlled
           ? hiddenCount > 0 && (onShowMore
             ? <button type="button" tabIndex={-1} className="uix-scheduling-calendar__more" aria-label={moreName} onClick={() => onShowMore(date, onDay)}>{moreText}</button>
@@ -826,7 +845,8 @@ export function SchedulingCalendar({
         }
         const entry = entryById.get(placed.id);
         if (!entry || countsOnly) return null;
-        return <button key={`span-${placed.id}`} className="uix-scheduling-calendar__entry uix-scheduling-calendar__span" {...entryProps(entry, !placed.continuesBefore)} {...continues} style={laneStyle(placed, windowLanes)}>{entryContent(entry, !placed.continuesBefore)}</button>;
+        const custom = renderEntry?.(entry);
+        return <button key={`span-${placed.id}`} className="uix-scheduling-calendar__entry uix-scheduling-calendar__span" {...entryProps(entry, !placed.continuesBefore, custom)} {...continues} style={laneStyle(placed, windowLanes)}>{entryContent(entry, !placed.continuesBefore, custom)}</button>;
       })}
       {hidden > 0 && (onShowMore
         ? <button type="button" tabIndex={-1} className="uix-scheduling-calendar__rowmore" data-more-date={rowDays.includes(firstHiddenDay) ? firstHiddenDay : rowDays[0]} aria-label={moreName} onClick={() => onShowMore(firstHiddenDay, picksGiven ? dayEntries[firstHiddenDay] ?? EMPTY_ENTRIES : entriesOn(firstHiddenDay))}>{moreText}</button>
@@ -862,7 +882,7 @@ export function SchedulingCalendar({
         entryName={entryName} entryStatus={statusOf} entryStatusText={stateText} entryMarkers={markersOf} overlayName={overlayName}
         renderEntry={renderEntry} renderMarker={renderMarker} onSelectEntry={onSelectEntry} onSelectOverlay={onSelectOverlay} onShowMore={onShowMore}
       />
-      : view === 'agenda' ? <div ref={flatAgendaRef} className="uix-scheduling-calendar__agenda" role="region" aria-label={labels.agenda} onKeyDown={onFlatAgendaKeyDown} onFocus={onFlatAgendaFocus}>{visibleEntries.length === 0 ? <p>{labels.agendaEmpty}</p> : <ol>{[...visibleEntries].sort((a, b) => a.start.localeCompare(b.start)).map((entry) => {
+      : view === 'agenda' ? <div ref={flatAgendaRef} className="uix-scheduling-calendar__agenda" role="region" aria-label={labels.agenda} onKeyDown={onFlatAgendaKeyDown} onFocus={onFlatAgendaFocus}>{visibleEntries.length === 0 ? <p>{labels.agendaEmpty}</p> : <ol>{visibleEntries.map((entry) => ({ entry, startMs: Date.parse(entry.start) })).sort((a, b) => (Number.isNaN(a.startMs) || Number.isNaN(b.startMs) ? a.entry.start.localeCompare(b.entry.start) : a.startMs - b.startMs)).map(({ entry }) => {
         const markers = markersOf(entry);
         return <li key={entry.id}><button type="button" data-item-id={entry.id} data-highlight={entry.emphasis === 'highlight' || undefined} data-dim={entry.emphasis === 'dim' || undefined} data-band={entry.band ?? 'none'} data-status={statusOf(entry)} data-state={entry.state} onClick={() => onSelectEntry?.(entry)}><span><strong>{renderEntry?.(entry) ?? entry.title}</strong><span>{formatInstant(entry.start)} – {formatInstant(entry.end)}</span>{entry.meta && <span>{entry.meta}</span>}</span>{markers.length > 0 && <span className="uix-scheduling-calendar__markers">{markers.map((marker) => <Marker key={marker.id} marker={marker} />)}</span>}{entry.state ? <StatusPill tone={stateTone(entry.state)}>{stateLabel[entry.state]}</StatusPill> : <span className="uix-scheduling-calendar__status">{stateText(entry)}</span>}</button></li>;
       })}</ol>}</div>

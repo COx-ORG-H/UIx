@@ -11,6 +11,9 @@ import { Button } from './Button.js';
 import { Input } from './Input.js';
 import { Textarea } from './Textarea.js';
 
+// useLayoutEffect warns during SSR; fall back to useEffect on the server.
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
+
 /** Every word `InlineEdit` renders or announces. `{label}` is the field's name. */
 export interface InlineEditLabels {
   /** Added to the view button's name after the value: "…, Edit {label}"; the icon trigger's whole name. */
@@ -201,14 +204,29 @@ export function InlineEdit<T = string>({
   const session = useRef(0);
   /** A pointer press inside the editor is under way (Safari and macOS Firefox blur with no relatedTarget). */
   const pressInside = useRef(false);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const releaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const releaseListener = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
   // Set on mount too: StrictMode runs the cleanup once before the real mount.
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (blurTimer.current != null) { clearTimeout(blurTimer.current); blurTimer.current = null; }
+      if (releaseTimer.current != null) { clearTimeout(releaseTimer.current); releaseTimer.current = null; }
+      if (releaseListener.current) {
+        window.removeEventListener('pointerup', releaseListener.current, true);
+        window.removeEventListener('pointercancel', releaseListener.current, true);
+        releaseListener.current = null;
+      }
+    };
+  }, []);
 
   // A new value from the parent supersedes the one shown since the save (layout: no frame of the old
   // one). Compared with `equals`: an object value rebuilt on every parent render is not a new value.
   const lastValue = useRef(value);
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (equals(lastValue.current, value)) return;
     lastValue.current = value;
     setAccepted(null);
@@ -254,12 +272,13 @@ export function InlineEdit<T = string>({
 
   // Opened from outside (`editing` set by the parent): start from the saved value.
   const wasEditing = useRef(isEditing);
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (isEditing && !wasEditing.current && editingProp !== undefined) resetForOpen();
     wasEditing.current = isEditing;
   });
 
   function resetForOpen() {
+    session.current += 1;
     setDraft(shown);
     setError(undefined);
     setStatus('');
@@ -267,7 +286,6 @@ export function InlineEdit<T = string>({
     lastSent.current = null;
   }
   const start = () => {
-    session.current += 1;
     resetForOpen();
     setEditing(true);
   };
@@ -346,6 +364,7 @@ export function InlineEdit<T = string>({
   };
 
   const onEditorKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') {
       // An Escape that closes an open list inside the editor (a Combobox, a Select) is the list's.
       if (event.defaultPrevented || (event.target as HTMLElement).closest?.('[aria-expanded="true"]')) return;
@@ -372,17 +391,37 @@ export function InlineEdit<T = string>({
     // wait a task (the click runs first) and save only if focus really left and Cancel did not run.
     if (pressInside.current) return;
     if (next) { send(draft, false); return; }
+    if (blurTimer.current != null) clearTimeout(blurTimer.current);
     const draftNow = draft;
-    setTimeout(() => {
-      if (!editingRef.current || pressInside.current) return;
+    blurTimer.current = setTimeout(() => {
+      blurTimer.current = null;
+      if (!mounted.current || !editingRef.current || pressInside.current) return;
       if (editorRef.current?.contains(document.activeElement)) return;
       send(draftNow, false);
     }, 0);
   };
   const onEditorPointerDown = () => {
+    if (releaseListener.current) {
+      window.removeEventListener('pointerup', releaseListener.current, true);
+      window.removeEventListener('pointercancel', releaseListener.current, true);
+      releaseListener.current = null;
+    }
+    if (releaseTimer.current != null) { clearTimeout(releaseTimer.current); releaseTimer.current = null; }
     pressInside.current = true;
     // Released after the click that follows the press has run.
-    const release = () => { setTimeout(() => { pressInside.current = false; }, 0); window.removeEventListener('pointerup', release, true); window.removeEventListener('pointercancel', release, true); };
+    const release = () => {
+      if (releaseListener.current === release) {
+        window.removeEventListener('pointerup', release, true);
+        window.removeEventListener('pointercancel', release, true);
+        releaseListener.current = null;
+      }
+      if (releaseTimer.current != null) clearTimeout(releaseTimer.current);
+      releaseTimer.current = setTimeout(() => {
+        releaseTimer.current = null;
+        pressInside.current = false;
+      }, 0);
+    };
+    releaseListener.current = release;
     window.addEventListener('pointerup', release, true);
     window.addEventListener('pointercancel', release, true);
   };

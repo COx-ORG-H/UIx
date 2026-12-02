@@ -210,8 +210,16 @@ export function MatchReview({
   const [internalSelection, setInternalSelection] = useState<Set<string>>(new Set());
   const [announcement, setAnnouncement] = useState('');
   const [bulkPending, setBulkPending] = useState(false);
-  const selection = selectedIds ?? internalSelection;
+  const rawSelection = selectedIds ?? internalSelection;
   const pending = useMemo(() => candidates.filter((candidate) => candidate.status !== 'resolved'), [candidates]);
+  const pendingIds = useMemo(() => new Set(pending.map((candidate) => candidate.id)), [pending]);
+  const selection = useMemo(() => {
+    const next = new Set<string>();
+    for (const id of rawSelection) {
+      if (pendingIds.has(id)) next.add(id);
+    }
+    return next;
+  }, [rawSelection, pendingIds]);
 
   const setSelection = (next: Set<string>) => {
     if (selectedIds === undefined) setInternalSelection(next);
@@ -293,7 +301,7 @@ export function MatchReview({
           <tbody>{candidates.map((candidate) => {
             const resolved = candidate.status === 'resolved';
             return <tr key={candidate.id} data-status={candidate.status ?? 'pending'}>
-              <td><input type="checkbox" checked={selection.has(candidate.id)} onChange={() => toggle(candidate.id)} aria-label={fillLabel(labels.selectCandidate, { id: candidate.id })} /></td>
+              <td><input type="checkbox" checked={selection.has(candidate.id)} disabled={resolved} onChange={() => toggle(candidate.id)} aria-label={fillLabel(labels.selectCandidate, { id: candidate.id })} /></td>
               <td><span className="uix-match-review__confidence">{candidate.confidence == null ? labels.notScored : `${Math.round(candidate.confidence * 100)}%`}</span></td>
               {fields.map((field) => <td key={field.id}>{field.render?.(candidate.record[field.id], candidate.record) ?? valueText(candidate.record[field.id])}</td>)}
               <td><StatusPill tone={resolved ? 'success' : 'warning'}>{resolved ? (candidate.decision ? decisionLabel[candidate.decision] : labels.resolved) : labels.pending}</StatusPill></td>
@@ -327,16 +335,31 @@ function AdoptCandidate({ candidate, incoming, fields, labels, heading, provenan
   const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
   const resolved = candidate.status === 'resolved';
   const headingText = typeof heading === 'string' ? heading : fillLabel(labels.candidate, { id: candidate.id });
+  const differingIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const field of fields) {
+      if (!sameValue(incoming[field.id], candidate.record[field.id])) ids.add(field.id);
+    }
+    return ids;
+  }, [fields, incoming, candidate.record]);
+  const effectiveChosen = useMemo(() => {
+    const next = new Set<string>();
+    for (const fieldId of chosen) {
+      if (differingIds.has(fieldId)) next.add(fieldId);
+    }
+    return next;
+  }, [chosen, differingIds]);
   const toggle = (fieldId: string, on: boolean) => {
     if (pending) return;
-    const next = new Set(chosen);
+    const next = new Set(effectiveChosen);
     if (on) next.add(fieldId); else next.delete(fieldId);
     setChosen(next);
     setMessage(null);
   };
   const adopt = async () => {
-    if (!onAdopt || chosen.size === 0 || pending) return;
-    const fieldIds = fields.map((f) => f.id).filter((f) => chosen.has(f));
+    if (!onAdopt || effectiveChosen.size === 0 || pending) return;
+    const fieldIds = fields.map((f) => f.id).filter((f) => effectiveChosen.has(f));
+    if (fieldIds.length === 0) return;
     setPending(true);
     setMessage(null);
     try {
@@ -366,16 +389,16 @@ function AdoptCandidate({ candidate, incoming, fields, labels, heading, provenan
             <th role="columnheader" scope="col">{labels.field}</th><th role="columnheader" scope="col">{labels.currentValue}</th><th role="columnheader" scope="col">{labels.candidateValue}</th><th role="columnheader" scope="col">{labels.adopt}</th>
           </tr></thead>
           <tbody role="rowgroup">{fields.map((field) => {
-            const same = sameValue(incoming[field.id], candidate.record[field.id]);
+            const same = !differingIds.has(field.id);
             return (
-              <tr role="row" key={field.id} data-differs={same ? undefined : ''} data-chosen={chosen.has(field.id) || undefined}>
+              <tr role="row" key={field.id} data-differs={same ? undefined : ''} data-chosen={effectiveChosen.has(field.id) || undefined}>
                 <th role="rowheader" scope="row">{field.label}</th>
                 <td role="cell" data-label={labels.currentValue}>{show(field, incoming)}</td>
                 <td role="cell" data-label={labels.candidateValue}>{show(field, candidate.record)}</td>
                 <td role="cell">{same
                   ? <span className="uix-match-review__same">{labels.same}</span>
                   : <input
-                      type="checkbox" className="uix-match-review__adopt" checked={chosen.has(field.id)} disabled={resolved}
+                      type="checkbox" className="uix-match-review__adopt" checked={effectiveChosen.has(field.id)} disabled={resolved}
                       aria-label={fillLabel(labels.adoptField, { field: field.label, candidate: headingText })}
                       onChange={(event) => toggle(field.id, event.currentTarget.checked)}
                     />}</td>
@@ -396,7 +419,7 @@ function AdoptCandidate({ candidate, incoming, fields, labels, heading, provenan
       {/* The live region stays mounted whether or not the candidate is resolved: a consumer that
           resolves the candidate in onAdopt would otherwise unmount it before "adopted" is read. */}
       <div className="uix-match-review__candidate-actions">
-        {!resolved && onAdopt && <Button size="sm" variant="primary" disabled={chosen.size === 0} loading={pending} onClick={() => void adopt()}>{fillLabel(countLabel(labels.adoptSelectedMany, chosen.size, locale, labels.adoptSelectedOne), { count: chosen.size })}</Button>}
+        {!resolved && onAdopt && <Button size="sm" variant="primary" disabled={effectiveChosen.size === 0} loading={pending} onClick={() => void adopt()}>{fillLabel(countLabel(labels.adoptSelectedMany, effectiveChosen.size, locale, labels.adoptSelectedOne), { count: effectiveChosen.size })}</Button>}
         {!resolved && <Button size="sm" variant="ghost" onClick={() => { if (!pending) onDecision(candidate.id, 'dismiss'); }}>{labels.dismiss}</Button>}
         <span className={cx('uix-match-review__result', message?.failed && 'uix-match-review__result--failed')} role="status">{message?.text}</span>
       </div>

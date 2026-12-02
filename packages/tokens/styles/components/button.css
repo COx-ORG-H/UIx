@@ -137,9 +137,9 @@
 
   /* attached group */
   .uix-btn-group { display: inline-flex; }
-  .uix-btn-group .uix-btn { border-radius: 0; border-right-width: 0; }
-  .uix-btn-group .uix-btn:first-child { border-top-left-radius: var(--uix-radius-md); border-bottom-left-radius: var(--uix-radius-md); }
-  .uix-btn-group .uix-btn:last-child { border-radius: 0 var(--uix-radius-md) var(--uix-radius-md) 0; border-right-width: 1px; }
+  .uix-btn-group .uix-btn { border-radius: 0; border-inline-end-width: 0; }
+  .uix-btn-group .uix-btn:first-child { border-start-start-radius: var(--uix-radius-md); border-end-start-radius: var(--uix-radius-md); }
+  .uix-btn-group .uix-btn:last-child { border-start-end-radius: var(--uix-radius-md); border-end-end-radius: var(--uix-radius-md); border-inline-end-width: 1px; }
 }
 
 /* the in-app reduced-motion preference (HAR-1372, <html data-motion="reduce">): the same pulse */

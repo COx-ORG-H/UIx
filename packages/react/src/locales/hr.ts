@@ -771,14 +771,18 @@ export const hr: UixLabelPack = {
     },
     selectionPage: {
       one: 'Odabran je {count} redak na ovoj stranici.',
-      few: 'Odabrana su sva {count} retka na ovoj stranici.',
+      few: 'Odabrana su {count} retka na ovoj stranici.',
       other: 'Odabrano je svih {count} redaka na ovoj stranici.',
     },
-    selectAllMatching: { one: 'Odaberi {count} rezultat', few: 'Odaberi sva {count} rezultata', other: 'Odaberi svih {count} rezultata' },
-    selectionAll: { one: 'Odabran je {count} redak.', few: 'Odabrana su sva {count} retka.', other: 'Odabrano je svih {count} redaka.' },
+    selectAllMatching: {
+      one: 'Odaberi sve ({count} rezultat)',
+      few: 'Odaberi sve ({count} rezultata)',
+      other: 'Odaberi sve ({count} rezultata)',
+    },
+    selectionAll: { one: 'Odabran je {count} redak.', few: 'Odabrana su {count} retka.', other: 'Odabrano je svih {count} redaka.' },
     selectionAllMatching: {
       one: 'Odabran je {count} redak koji odgovara: {query}.',
-      few: 'Odabrana su sva {count} retka koja odgovaraju: {query}.',
+      few: 'Odabrana su {count} retka koja odgovaraju: {query}.',
       other: 'Odabrano je svih {count} redaka koji odgovaraju: {query}.',
     },
     selectionExcept: {
@@ -958,7 +962,7 @@ export const hr: UixLabelPack = {
     addGroup: 'Dodaj grupu',
     addAction: 'Dodaj radnju',
     issueDuplicateId: 'Dvostruki ID „{id}“.',
-    issueMaxDepth: 'Ugniježđivanje prelazi najveću dopuštenu dubinu ({max}).',
+    issueMaxDepth: 'Ugnježđivanje prelazi najveću dopuštenu dubinu ({max}).',
     issueEmptyGroup: 'Dodajte barem jedan uvjet.',
     issueMissingField: 'Odaberite polje.',
     issueMissingOperator: 'Odaberite operator.',

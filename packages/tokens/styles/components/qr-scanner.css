@@ -58,4 +58,8 @@
     .uix-qr-scanner__target { transition: none; }
     .uix-qr-scanner__frame[data-read] .uix-qr-scanner__target { transform: none; }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-motion="reduce"] .uix-qr-scanner__target { transition: none; }
+    :root[data-motion="reduce"] .uix-qr-scanner__frame[data-read] .uix-qr-scanner__target { transform: none; }
+  }
 }

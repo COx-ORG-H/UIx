@@ -13,7 +13,7 @@ const sourceFiles = (dir: string): string[] => readdirSync(dir, { withFileTypes:
 
 // Optional peers stay external in both formats: Tiptap, marked and the emoji dataset
 // belong to the consumer's install (and the emoji JSON is loaded on demand).
-const external = ['react', 'react/jsx-runtime', 'react-dom', 'echarts', 'echarts/core', /^@tiptap\//, 'marked', /^emojibase-data\//];
+const external = ['react', 'react/jsx-runtime', 'react-dom', /^echarts(\/|$)/, /^@tiptap\//, 'marked', /^emojibase-data\//];
 
 // Dual build (ADR-0016, Decision 5 — "emit use client from the build, per-file").
 //
@@ -45,6 +45,9 @@ export default defineConfig([
     target: 'es2020',
     outDir: 'dist',
     clean: false,
+    esbuildOptions(opts) {
+      opts.charset = 'utf8';
+    },
   },
   {
     entry: {
@@ -71,5 +74,8 @@ export default defineConfig([
     target: 'es2020',
     outDir: 'dist',
     clean: false,
+    esbuildOptions(opts) {
+      opts.charset = 'utf8';
+    },
   },
 ]);

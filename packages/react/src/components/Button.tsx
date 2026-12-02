@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, isValidElement } from 'react';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import { cx } from '../cx.js';
 import { renderUixLink } from '../link.js';
@@ -93,12 +93,24 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 declare const process: { env: { NODE_ENV?: string } } | undefined;
 let warnedIconButton = false;
 
+function hasAccessibleText(node: ReactNode): boolean {
+  if (typeof node === 'string') return node.trim().length > 0;
+  if (typeof node === 'number') return true;
+  if (Array.isArray(node)) return node.some(hasAccessibleText);
+  if (isValidElement<{ children?: ReactNode; 'aria-hidden'?: unknown; label?: unknown }>(node)) {
+    if (node.props['aria-hidden'] === true || node.props['aria-hidden'] === 'true') return false;
+    if (typeof node.props.label === 'string' && node.props.label.trim().length > 0) return true;
+    return hasAccessibleText(node.props.children);
+  }
+  return false;
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = 'secondary', size = 'md', icon = false, loading, loadingDelay = PENDING_DELAY_MS, result, resultLabels, wrap = false, shortcut, shortcutId, disabledReason, disabledReasonClassName, className, children, disabled, onClick, ...props }, ref) => {
-    // Dev-only nudge, once per page load: an icon-only button with no children and no
+    // Dev-only nudge, once per page load: an icon-only button with no text content and no
     // aria-label/aria-labelledby has no accessible name (UIX-A11Y-3).
     if (
-      !warnedIconButton && icon && children == null &&
+      !warnedIconButton && icon && !hasAccessibleText(children) &&
       !props['aria-label'] && !props['aria-labelledby'] &&
       typeof process !== 'undefined' && process.env.NODE_ENV !== 'production'
     ) {
@@ -120,7 +132,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         data-pending={loading || undefined}
         data-disabled-reason={explained || undefined}
-        onClick={blocked || onClick ? (e) => { if (blocked) { e.preventDefault(); return; } onClick?.(e); } : undefined}
+        onClick={blocked ? (e) => { e.preventDefault(); } : onClick}
         {...props}
       >
         {loading !== undefined || result !== undefined ? (

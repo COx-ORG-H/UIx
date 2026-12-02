@@ -18,18 +18,30 @@ export function TableOverflowProbe() {
   useLayoutEffect(() => {
     const wrap = ref.current?.parentElement;
     if (!wrap || typeof ResizeObserver === 'undefined') return undefined;
+    let table: HTMLElement | null = null;
     let head: HTMLElement | null = null;
     let observer: ResizeObserver | null = null;
     const measure = () => {
-      // a header can arrive after the wrap (a table that replaces its loading state)
-      const found = wrap.querySelector<HTMLElement>(':scope > table > thead');
-      if (found !== head) { if (head) observer?.unobserve?.(head); head = found; if (head) observer?.observe(head); }
+      // a table and its header can arrive after the wrap (a table that replaces its loading state)
+      const foundTable = wrap.querySelector<HTMLElement>(':scope > table');
+      if (foundTable !== table) {
+        if (table) observer?.unobserve?.(table);
+        table = foundTable;
+        if (table) observer?.observe(table);
+      }
+      const foundHead = table?.querySelector<HTMLElement>(':scope > thead') ?? null;
+      if (foundHead !== head) {
+        if (head) observer?.unobserve?.(head);
+        head = foundHead;
+        if (head) observer?.observe(head);
+      }
+      // batch all DOM reads before writes
       const next = String(wrap.scrollWidth > wrap.clientWidth + 1);
-      if (wrap.getAttribute('data-overflow') !== next) wrap.setAttribute('data-overflow', next);
       // the sticky header's real height: the rows a keyboard brings into view stop below it
       // (scroll-edge.css reads it into the wrap's scroll-padding-top; WCAG 2.2 SC 2.4.11)
       const height = head ? head.offsetHeight : 0;
       const value = height > 0 ? `${height}px` : '';
+      if (wrap.getAttribute('data-overflow') !== next) wrap.setAttribute('data-overflow', next);
       if (wrap.style.getPropertyValue(HEAD_PROPERTY) !== value) {
         if (value) wrap.style.setProperty(HEAD_PROPERTY, value); else wrap.style.removeProperty(HEAD_PROPERTY);
       }
@@ -37,8 +49,6 @@ export function TableOverflowProbe() {
     observer = new ResizeObserver(measure);
     measure();
     observer.observe(wrap);
-    const table = wrap.querySelector('table');
-    if (table) observer.observe(table);
     return () => { observer?.disconnect(); wrap.removeAttribute('data-overflow'); wrap.style.removeProperty(HEAD_PROPERTY); };
   }, []);
   return <span ref={ref} hidden />;

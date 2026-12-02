@@ -125,15 +125,20 @@ export function Popover({
   useEffect(() => {
     const el = ref.current;
     if (!el || !anchor) return;
+    let holdTimer: number | undefined;
+    let syncTimer: number | undefined;
     const hold = (event: Event) => {
       if ((event as Event & { newState?: string }).newState !== 'open') return;
       el.setAttribute(PLACING, '');
       // Whatever happens next, it is never left invisible: the normal release comes far sooner.
-      window.setTimeout(() => settle(el), 150);
+      window.clearTimeout(holdTimer);
+      holdTimer = window.setTimeout(() => settle(el), 150);
     };
     // Track open state for the scroll/resize listeners, and place it the instant it opens.
     const sync = () => {
+      window.clearTimeout(syncTimer);
       if (!isPopoverOpen(el)) {
+        window.clearTimeout(holdTimer);
         el.removeAttribute(PLACING);
         setOpen(false);
         return;
@@ -143,7 +148,7 @@ export function Popover({
       // listener's update in its own microtask, and ours runs first). Start the open session
       // after the whole toggle task, so its first placement — the side it keeps — and the enter
       // motion use the real size. Until then it is held, invisible, at its starting frame.
-      window.setTimeout(() => {
+      syncTimer = window.setTimeout(() => {
         if (!isPopoverOpen(el)) return;
         if (!openRef.current) {
           setOpen(true);
@@ -157,6 +162,8 @@ export function Popover({
     el.addEventListener('beforetoggle', hold);
     el.addEventListener('toggle', sync);
     return () => {
+      window.clearTimeout(holdTimer);
+      window.clearTimeout(syncTimer);
       el.removeEventListener('beforetoggle', hold);
       el.removeEventListener('toggle', sync);
       el.removeAttribute(PLACING);
@@ -168,54 +175,73 @@ export function Popover({
     const el = ref.current as (HTMLDivElement & { showPopover?: () => void; hidePopover?: () => void }) | null;
     const anchorEl = resolveAnchor(anchor);
     if (!hover || !el || !anchorEl) return;
+    const doc = el.ownerDocument;
     let timer: number | undefined;
+    let listeningEscape = false;
     const inside = (node: Element | null): boolean => !!node && (anchorEl.contains(node) || el.contains(node));
     const stillWanted = (): boolean => {
       try {
-        return anchorEl.matches(':hover') || el.matches(':hover') || inside(el.ownerDocument.activeElement);
+        return anchorEl.matches(':hover') || el.matches(':hover') || inside(doc.activeElement);
       } catch { return false; }
+    };
+    const onKeyDown = (event: Event) => {
+      const ke = event as KeyboardEvent;
+      if (ke.key !== 'Escape' || ke.isComposing || ke.keyCode === 229 || !isPopoverOpen(el)) return;
+      // The card's Escape only closes the card, not a Drawer or Modal around it (HAR-2415).
+      event.preventDefault();
+      event.stopPropagation();
+      window.clearTimeout(timer);
+      // Focus that was inside goes back to the anchor; the card must not reopen from that.
+      const hadFocus = el.contains(doc.activeElement);
+      try { el.hidePopover?.(); } catch { /* already closed */ }
+      setEscapeListening(false);
+      if (hadFocus) { anchorEl.removeEventListener('focusin', onFocusIn); anchorEl.focus(); anchorEl.addEventListener('focusin', onFocusIn); }
+    };
+    const setEscapeListening = (on: boolean) => {
+      if (listeningEscape === on) return;
+      listeningEscape = on;
+      if (on) doc.addEventListener('keydown', onKeyDown, true);
+      else doc.removeEventListener('keydown', onKeyDown, true);
     };
     const show = (delay: number) => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => { if (!isPopoverOpen(el)) { try { el.showPopover?.(); } catch { /* not connected */ } } }, delay);
+      timer = window.setTimeout(() => {
+        if (!isPopoverOpen(el)) { try { el.showPopover?.(); } catch { /* not connected */ } }
+        if (isPopoverOpen(el)) setEscapeListening(true);
+      }, delay);
     };
     const hide = (delay: number) => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (isPopoverOpen(el) && !stillWanted()) { try { el.hidePopover?.(); } catch { /* already closed */ } }
+        if (isPopoverOpen(el) && !stillWanted()) {
+          try { el.hidePopover?.(); } catch { /* already closed */ }
+          setEscapeListening(false);
+        }
       }, delay);
     };
     const onEnter = (event: Event) => { if ((event as PointerEvent).pointerType !== 'touch') show(openDelay); };
     const onLeave = (event: Event) => { if ((event as PointerEvent).pointerType !== 'touch') hide(closeDelay); };
     const onFocusIn = () => show(0);
     const onFocusOut = (event: Event) => { if (!inside((event as FocusEvent).relatedTarget as Element | null)) hide(closeDelay); };
-    const onKeyDown = (event: Event) => {
-      if ((event as KeyboardEvent).key !== 'Escape' || !isPopoverOpen(el)) return;
-      // The card's Escape only closes the card, not a Drawer or Modal around it (HAR-2415).
-      event.preventDefault();
-      event.stopPropagation();
-      window.clearTimeout(timer);
-      // Focus that was inside goes back to the anchor; the card must not reopen from that.
-      const hadFocus = el.contains(el.ownerDocument.activeElement);
-      try { el.hidePopover?.(); } catch { /* already closed */ }
-      if (hadFocus) { anchorEl.removeEventListener('focusin', onFocusIn); anchorEl.focus(); anchorEl.addEventListener('focusin', onFocusIn); }
-    };
+    const onToggle = () => setEscapeListening(isPopoverOpen(el));
+    if (isPopoverOpen(el)) setEscapeListening(true);
     for (const node of [anchorEl, el]) {
       node.addEventListener('pointerenter', onEnter);
       node.addEventListener('pointerleave', onLeave);
       node.addEventListener('focusout', onFocusOut);
-      node.addEventListener('keydown', onKeyDown);
     }
     anchorEl.addEventListener('focusin', onFocusIn);
+    el.addEventListener('toggle', onToggle);
     return () => {
       window.clearTimeout(timer);
+      setEscapeListening(false);
       for (const node of [anchorEl, el]) {
         node.removeEventListener('pointerenter', onEnter);
         node.removeEventListener('pointerleave', onLeave);
         node.removeEventListener('focusout', onFocusOut);
-        node.removeEventListener('keydown', onKeyDown);
       }
       anchorEl.removeEventListener('focusin', onFocusIn);
+      el.removeEventListener('toggle', onToggle);
     };
   }, [hover, anchor, openDelay, closeDelay]);
 

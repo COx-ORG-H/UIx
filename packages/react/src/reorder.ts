@@ -49,27 +49,34 @@ export interface RowDragHandlers {
  */
 export function useRowDrag(rowSelector: string, handlers: RowDragHandlers) {
   const [dragging, setDragging] = useState<string | null>(null);
-  const drag = useRef<{ id: string; list: Element; row: Element } | null>(null);
+  const drag = useRef<{ id: string; pointerId: number; list: Element; row: Element } | null>(null);
   const latest = useRef(handlers);
   latest.current = handlers;
   useEffect(() => {
     if (!dragging) return;
-    const move = (event: MouseEvent) => {
+    let lastY = Number.NaN;
+    const move = (event: globalThis.PointerEvent) => {
       const current = drag.current;
-      if (!current) return;
-      latest.current.over(current.id, dropIndex(Array.from(current.list.querySelectorAll(`:scope > ${rowSelector}`)), current.row, event.clientY));
+      if (!current || event.pointerId !== current.pointerId) return;
+      if (event.clientY === lastY) return;
+      lastY = event.clientY;
+      latest.current.over(current.id, dropIndex(Array.from(current.list.querySelectorAll(`:scope > ${rowSelector}`)), current.row, lastY));
     };
     const finish = (kind: 'drop' | 'cancel') => {
       const current = drag.current;
+      if (!current) return;
       drag.current = null;
       setDragging(null);
-      if (!current) return;
       if (kind === 'drop') latest.current.drop(current.id);
       else latest.current.cancel?.(current.id);
     };
-    const end = () => finish('drop');
+    const end = (event: globalThis.PointerEvent) => {
+      if (drag.current && event.pointerId === drag.current.pointerId) finish('drop');
+    };
     // A cancelled pointer (the browser took it for a scroll, a system gesture) is not a drop.
-    const cancel = () => finish('cancel');
+    const cancel = (event: globalThis.PointerEvent) => {
+      if (drag.current && event.pointerId === drag.current.pointerId) finish('cancel');
+    };
     // Escape during a drag puts the rows back, and only that: it does not also close the menu around.
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -92,7 +99,7 @@ export function useRowDrag(rowSelector: string, handlers: RowDragHandlers) {
     const row = event.currentTarget.closest('li');
     if (!row?.parentElement) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    drag.current = { id, list: row.parentElement, row };
+    drag.current = { id, pointerId: event.pointerId, list: row.parentElement, row };
     setDragging(id);
   };
   return { dragging, start };

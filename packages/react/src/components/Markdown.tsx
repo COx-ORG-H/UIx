@@ -4,7 +4,7 @@ import { cx } from '../cx.js';
 import { parseMarkdown, plainText } from '../markdown-model.js';
 import type { MarkdownBlock, MarkdownInline, MarkdownList } from '../markdown-model.js';
 
-import { defaultIsSafeUrl } from '../url-policy.js';
+import { defaultIsSafeUrl, normalizeUrl } from '../url-policy.js';
 
 /** Default link policy: http(s), mailto and same-app paths (`/`, `#`, `./`, `../`); never `//host`. */
 export const defaultMarkdownIsSafeUrl = defaultIsSafeUrl;
@@ -49,7 +49,7 @@ interface Policy {
   resolveMention?: (id: string, storedLabel: string) => string | undefined;
 }
 
-const isExternal = (href: string): boolean => /^https?:/i.test(href.trim());
+const isExternal = (href: string): boolean => /^https?:/i.test(normalizeUrl(href));
 
 function renderInlines(nodes: ReadonlyArray<MarkdownInline>, policy: Policy): ReactNode[] {
   return nodes.map((node, i) => {
@@ -68,13 +68,14 @@ function renderInlines(nodes: ReadonlyArray<MarkdownInline>, policy: Policy): Re
         return <del key={i}>{renderInlines(node.children, policy)}</del>;
       case 'link': {
         const children = renderInlines(node.children, policy);
-        if (!node.href.trim() || !policy.isSafeUrl(node.href)) return <span key={i}>{children}</span>;
+        const href = normalizeUrl(node.href);
+        if (!href || !policy.isSafeUrl(href)) return <span key={i}>{children}</span>;
         return (
           <a
             key={i}
-            href={node.href.trim()}
+            href={href}
             title={node.title}
-            {...(isExternal(node.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            {...(isExternal(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           >
             {children}
           </a>
@@ -96,9 +97,10 @@ function renderInlines(nodes: ReadonlyArray<MarkdownInline>, policy: Policy): Re
         }
         // Not an allowed image: today's behaviour — a link to the (allowlisted) URL.
         const label = node.alt || node.src;
-        if (!node.src.trim() || !policy.isSafeUrl(node.src)) return label;
+        const href = normalizeUrl(node.src);
+        if (!href || !policy.isSafeUrl(href)) return label;
         return (
-          <a key={i} href={node.src.trim()} {...(isExternal(node.src) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+          <a key={i} href={href} {...(isExternal(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
             {label}
           </a>
         );
@@ -117,7 +119,7 @@ function renderList(list: MarkdownList, policy: Policy, key: number): ReactNode 
     return (
       <li key={i} className="uix-markdown__task" data-checked={item.checked || undefined}>
         {/* Read-only state: disabled keeps it out of the tab order; the name repeats the item text. */}
-        <input type="checkbox" defaultChecked={item.checked} disabled aria-label={plainText(item.children)} />
+        <input type="checkbox" disabled readOnly aria-label={plainText(item.children)} checked={item.checked} />
         <span>{content}</span>
         {nested}
       </li>

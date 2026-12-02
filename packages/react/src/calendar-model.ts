@@ -406,20 +406,40 @@ export function packLanes(intervals: readonly LaneInterval[], maxLanes: number, 
     clusters[clusters.length - 1]!.ids.push(item.id);
     clusterOf.set(item.id, clusters.length - 1);
   }
-  const occupied: Array<Array<{ start: number; end: number }>> = [];
   const lanes: Record<string, LanePlacement> = {};
-  for (const item of order === 'start' ? byStart : items) {
-    let lane: number | null = null;
-    for (let index = 0; index < Math.min(maxLanes, occupied.length + 1); index++) {
-      if (!(occupied[index] ?? []).some((other) => item.start < other.end && other.start < item.end)) { lane = index; break; }
+  if (order === 'start') {
+    const laneEnds: number[] = [];
+    for (const item of byStart) {
+      let lane: number | null = null;
+      for (let index = 0; index < laneEnds.length; index++) {
+        if (laneEnds[index]! <= item.start) { lane = index; break; }
+      }
+      if (lane === null && laneEnds.length < maxLanes) lane = laneEnds.length;
+      const clusterIndex = clusterOf.get(item.id)!;
+      const cluster = clusters[clusterIndex]!;
+      if (lane === null) cluster.overflow++;
+      else {
+        laneEnds[lane] = item.end;
+        cluster.laneCount = Math.max(cluster.laneCount, lane + 1);
+      }
+      lanes[item.id] = { lane, cluster: clusterIndex };
     }
-    const cluster = clusters[clusterOf.get(item.id)!]!;
-    if (lane === null) cluster.overflow++;
-    else {
-      (occupied[lane] ??= []).push(item);
-      cluster.laneCount = Math.max(cluster.laneCount, lane + 1);
+  } else {
+    const occupied: Array<Array<{ start: number; end: number }>> = [];
+    for (const item of items) {
+      let lane: number | null = null;
+      for (let index = 0; index < Math.min(maxLanes, occupied.length + 1); index++) {
+        if (!(occupied[index] ?? []).some((other) => item.start < other.end && other.start < item.end)) { lane = index; break; }
+      }
+      const clusterIndex = clusterOf.get(item.id)!;
+      const cluster = clusters[clusterIndex]!;
+      if (lane === null) cluster.overflow++;
+      else {
+        (occupied[lane] ??= []).push(item);
+        cluster.laneCount = Math.max(cluster.laneCount, lane + 1);
+      }
+      lanes[item.id] = { lane, cluster: clusterIndex };
     }
-    lanes[item.id] = { lane, cluster: clusterOf.get(item.id)! };
   }
   return { lanes, clusters, overflow: clusters.reduce((sum, cluster) => sum + cluster.overflow, 0) };
 }

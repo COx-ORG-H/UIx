@@ -309,9 +309,18 @@ export function createToastStore(config: ToastStoreConfig = {}): ToastStore {
 
   const add = (record: ToastRecord) => {
     const existing = records.find((r) => r.id === record.id);
-    if (existing) { set(records.map((r) => (r.id === record.id ? { ...record, version: r.version + 1 } : r))); return; }
+    if (existing) {
+      if (!record.undoable) commit(record.id);
+      set(records.map((r) => (r.id === record.id ? { ...record, version: r.version + 1 } : r)));
+      return;
+    }
     const waiting = held.find((r) => r.id === record.id);
-    if (waiting) { held = held.map((r) => (r.id === record.id ? { ...record, version: r.version + 1 } : r)); emit(); return; }
+    if (waiting) {
+      if (!record.undoable) commit(record.id);
+      held = held.map((r) => (r.id === record.id ? { ...record, version: r.version + 1 } : r));
+      emit();
+      return;
+    }
     if (shouldHold(record)) {
       held = [...held, record];
       emit();

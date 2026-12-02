@@ -239,9 +239,14 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
   return <div
     ref={anchorRef} className={cx('uix-date-picker', 'uix-time-picker', size === 'sm' && 'uix-date-picker--sm', className)} style={style}
     onKeyDown={(event) => {
-      // Escape while the list is open belongs to the field: it closes the list, not a drawer around it,
-      // and the field takes focus back (inside a modal dialog the browser parks it on the dialog).
-      if (event.key !== 'Escape' || !open) return;
+      // Escape while the list is open belongs to the field: check the popover's DOM state too
+      // (HAR-2389: `open` updates on the queued `toggle` event), and put focus back on the input
+      // (inside a modal dialog the browser parks focus on the dialog).
+      if (event.key !== 'Escape') return;
+      const pop = typeof document !== 'undefined' ? document.getElementById(popoverId) : null;
+      let popOpen = open;
+      if (pop) { try { popOpen = pop.matches(':popover-open'); } catch { /* noop */ } }
+      if (!popOpen) return;
       event.stopPropagation();
       event.preventDefault();
       hide(false);

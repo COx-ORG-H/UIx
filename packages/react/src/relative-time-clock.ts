@@ -29,9 +29,12 @@ export function subscribeRelativeClock(interval: number, listener: () => void) {
   }
   return () => {
     clock.listeners.delete(listener);
-    if (clock.listeners.size === 0 && clock.timer) {
-      window.clearInterval(clock.timer);
-      clock.timer = undefined;
+    if (clock.listeners.size === 0) {
+      if (clock.timer) {
+        window.clearInterval(clock.timer);
+        clock.timer = undefined;
+      }
+      if (clocks.get(interval) === clock) clocks.delete(interval);
     }
   };
 }

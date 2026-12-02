@@ -130,12 +130,12 @@ export function useLeaveGuard({ dirty = false, saveState, fields, locale, labels
       cancelLabel={labels.keepEditing}
       destructive
       onConfirm={() => {
-        const next = asking;
+        const next = askingRef.current;
         setAsking(null);
         next?.proceed();
       }}
       onCancel={() => {
-        const next = asking;
+        const next = askingRef.current;
         setAsking(null);
         next?.stay?.();
       }}

@@ -15,10 +15,7 @@
       "border-right": 2
     },
     "components/button.css": {
-      "border-bottom-left-radius": 1,
-      "border-right-color": 1,
-      "border-right-width": 2,
-      "border-top-left-radius": 1
+      "border-right-color": 1
     },
     "components/card.css": {
       "margin-left": 1
@@ -147,9 +144,6 @@
       "padding-right": 2,
       "right": 2
     },
-    "components/select.css": {
-      "padding-right": 1
-    },
     "components/sidebar.css": {
       "right": 1
     },
@@ -158,9 +152,6 @@
     },
     "components/steps.css": {
       "left": 2
-    },
-    "components/switch.css": {
-      "left": 1
     },
     "components/table-toolbar.css": {
       "margin-right": 1
@@ -182,10 +173,6 @@
     },
     "components/text-diff.css": {
       "border-left": 6
-    },
-    "components/toast.css": {
-      "left": 2,
-      "right": 3
     },
     "components/tooltip.css": {
       "left": 1

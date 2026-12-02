@@ -298,7 +298,8 @@ function ConditionRow({ labels, condition, fields, operators, disabled, onChange
   const operator = operators.find((item) => item.id === condition.operator);
   const setField = (id: string) => {
     const nextField = fields.find((item) => item.id === id);
-    const nextOperator = operators.find((item) => nextField?.operators?.includes(item.id)) ?? availableOperators[0] ?? operators[0];
+    const nextAvailable = nextField?.operators?.length ? operators.filter((item) => nextField.operators!.includes(item.id)) : operators;
+    const nextOperator = nextAvailable.find((item) => item.id === condition.operator) ?? nextAvailable[0] ?? operators[0];
     onChange({ ...condition, field: id, operator: nextOperator?.id ?? '' });
   };
   return <div className="uix-rule-builder__condition">

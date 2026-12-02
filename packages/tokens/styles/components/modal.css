@@ -41,9 +41,15 @@
   }
   .uix-dialog[data-uix-origin="trigger"][open] { transform: none; }
   @starting-style { .uix-dialog[data-uix-origin="trigger"][open] { opacity: 0; transform: scale(.92); } }
-  /* reduced motion fades only (else the closed scale snaps in while the dialog fades out) */
-  @media (prefers-reduced-motion: reduce) { .uix-dialog[data-uix-origin="trigger"] { transform: none; } }
-  @media (prefers-reduced-motion: no-preference) { :root[data-motion="reduce"] .uix-dialog[data-uix-origin="trigger"] { transform: none; } }
+  /* reduced motion fades only (else the closed/starting transform snaps while the dialog fades) */
+  @media (prefers-reduced-motion: reduce) {
+    .uix-dialog, .uix-dialog[data-uix-origin="trigger"] { transform: none; }
+    @starting-style { .uix-dialog[open], .uix-dialog[data-uix-origin="trigger"][open] { transform: none; } }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-motion="reduce"] :is(.uix-dialog, .uix-dialog[data-uix-origin="trigger"]) { transform: none; }
+    @starting-style { :root[data-motion="reduce"] :is(.uix-dialog[open], .uix-dialog[data-uix-origin="trigger"][open]) { transform: none; } }
+  }
   /* 2.60: the page behind softens under --uix-scrim-blur while the dim fades in; only the opacity
      animates (see drawer.css: an animated blur radius starves software rendering) */
   .uix-dialog::backdrop {

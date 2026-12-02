@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { ReactNode, HTMLAttributes, PointerEvent as ReactPointerEvent } from 'react';
 import { cx } from '../cx.js';
 import { useUixLabels } from '../labels-context.js';
-import { isBackdropClick } from '../hooks/backdropDismiss.js';
+import { useBackdropDismiss } from '../hooks/backdropDismiss.js';
 import { useGuardedDialog } from './DiscardPrompt.js';
 import type { DialogCloseEvent, DiscardPromptLabels } from './DiscardPrompt.js';
 import { prefersReducedMotion } from '../hooks/useReducedMotion.js';
@@ -154,6 +154,7 @@ export function Drawer({
   });
   // a panel thrown out stays out until the dialog has closed; reopening starts clean
   useEffect(() => { const el = guard.ref.current; if (open && el) swipe.settle(el); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const backdrop = useBackdropDismiss();
 
   return (
     <dialog
@@ -163,13 +164,14 @@ export function Drawer({
       {...rest}
       onClick={(event) => {
         onClick?.(event);
-        if (dismissOnBackdrop && onClose && isBackdropClick(event)) guard.requestClose(null, event);
+        const onBackdrop = backdrop.isBackdropClick(event);
+        if (dismissOnBackdrop && onClose && onBackdrop) guard.requestClose(null, event);
       }}
       onKeyDown={(event) => { onKeyDown?.(event); guard.onKeyDown(event); }}
-      onPointerDown={(event) => { rest.onPointerDown?.(event); swipe.handlers.onPointerDown(event); }}
+      onPointerDown={(event) => { rest.onPointerDown?.(event); backdrop.onPointerDown(event); swipe.handlers.onPointerDown(event); }}
       onPointerMove={(event) => { rest.onPointerMove?.(event); swipe.handlers.onPointerMove(event); }}
       onPointerUp={(event) => { rest.onPointerUp?.(event); swipe.handlers.onPointerUp(event); }}
-      onPointerCancel={(event) => { rest.onPointerCancel?.(event); swipe.handlers.onPointerCancel(event); }}
+      onPointerCancel={(event) => { rest.onPointerCancel?.(event); backdrop.onPointerCancel(); swipe.handlers.onPointerCancel(event); }}
     >
       {guard.provide(
         <>

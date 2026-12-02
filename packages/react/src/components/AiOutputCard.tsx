@@ -69,8 +69,8 @@ export interface AiOutputCardProps extends Omit<HTMLAttributes<HTMLElement>, 'ti
   labels?: Partial<AiLabels>;
 }
 
-/** A finished sentence or line: its punctuation followed by space, or by the end of what has arrived. */
-const SENTENCE_END = /[.!?…:;](?=\s|$)|\n/g;
+/** Punctuation that ends a sentence or clause when followed by whitespace or the end of text. */
+const SENTENCE_PUNCT = '.!?…:;';
 
 /**
  * The text to show while it streams in. Normally all of it. Under reduced motion only up to the
@@ -80,9 +80,15 @@ const SENTENCE_END = /[.!?…:;](?=\s|$)|\n/g;
 export function useStreamingText(text: string, streaming: boolean): string {
   const reduced = useReducedMotion();
   if (!reduced || !streaming) return text;
-  let end = 0;
-  for (const match of text.matchAll(SENTENCE_END)) end = (match.index ?? 0) + match[0].length;
-  return text.slice(0, end);
+  for (let i = text.length - 1; i >= 0; i -= 1) {
+    const ch = text[i]!;
+    if (ch === '\n') return text.slice(0, i + 1);
+    if (SENTENCE_PUNCT.includes(ch)) {
+      const next = text[i + 1];
+      if (next === undefined || /\s/.test(next)) return text.slice(0, i + 1);
+    }
+  }
+  return '';
 }
 
 const THUMB_UP = (
@@ -152,6 +158,11 @@ export function AiOutputCard({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
+  useEffect(() => { setOwnRating(null); }, [proposalId]);
+  useEffect(() => {
+    if (status === 'generating') return;
+    setBodyText((text ?? bodyRef.current?.textContent ?? '').trim());
+  }, [status, text, children]);
   useEffect(() => { generation.current?.status(shownStatus); }, [shownStatus]);
   useEffect(() => () => { generation.current?.end(); generation.current = null; }, []);
 

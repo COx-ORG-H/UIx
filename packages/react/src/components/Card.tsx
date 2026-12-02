@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ReactNode, HTMLAttributes, AnchorHTMLAttributes } from 'react';
 import { cx } from '../cx.js';
 import { renderUixLink, type UixRenderLink } from '../link.js';
@@ -28,10 +29,12 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
 }
 
 export function Card({ title, titleAs: TitleTag = 'div', titleId, subtitle, help, helpLabel, headerAction, footer, children, className, ...props }: CardProps) {
+  const generatedTitleId = useId();
+  const resolvedTitleId = titleId ?? (props.role && title != null && !props['aria-label'] && !props['aria-labelledby'] ? generatedTitleId : undefined);
   const hasHeader = title != null || subtitle != null || headerAction != null;
-  const heading = title ? <TitleTag className="uix-card__title" id={titleId}>{title}</TitleTag> : null;
+  const heading = title != null ? <TitleTag className="uix-card__title" id={resolvedTitleId}>{title}</TitleTag> : null;
   return (
-    <div className={cx('uix-card', className)} aria-labelledby={heading && titleId && props.role ? titleId : undefined} {...props}>
+    <div className={cx('uix-card', className)} aria-labelledby={heading && resolvedTitleId && props.role ? resolvedTitleId : undefined} {...props}>
       {hasHeader && (
         <div className="uix-card__header">
           <div style={{ flex: 1 }}>
@@ -41,7 +44,7 @@ export function Card({ title, titleAs: TitleTag = 'div', titleId, subtitle, help
                 <InfoTip content={help} label={helpLabel} topic={helpTopic(title)} />
               </div>
             ) : heading}
-            {subtitle && <div className="uix-card__subtitle">{subtitle}</div>}
+            {subtitle != null && <div className="uix-card__subtitle">{subtitle}</div>}
           </div>
           {headerAction}
         </div>

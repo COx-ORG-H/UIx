@@ -85,32 +85,53 @@ export function layoutRelationshipGraph(
   rootId = nodes[0]?.id,
 ): PositionedRelationshipNode[] {
   if (nodes.length === 0) return [];
-  const root = nodes.some((node) => node.id === rootId) ? rootId! : nodes[0]!.id;
+  const nodeIds = new Set(nodes.map((node) => node.id));
+  const root = rootId !== undefined && nodeIds.has(rootId) ? rootId : nodes[0]!.id;
+  const adjacency = new Map<string, string[]>();
+  for (const edge of edges) {
+    if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target)) continue;
+    let from = adjacency.get(edge.source);
+    if (!from) { from = []; adjacency.set(edge.source, from); }
+    from.push(edge.target);
+    if (edge.target !== edge.source) {
+      let to = adjacency.get(edge.target);
+      if (!to) { to = []; adjacency.set(edge.target, to); }
+      to.push(edge.source);
+    }
+  }
   const depth = new Map<string, number>([[root, 0]]);
   const queue = [root];
-  while (queue.length) {
-    const current = queue.shift()!;
-    for (const neighbor of relationshipNeighbors(current, edges)) {
-      if (!depth.has(neighbor) && nodes.some((node) => node.id === neighbor)) {
-        depth.set(neighbor, (depth.get(current) ?? 0) + 1);
+  for (let head = 0; head < queue.length; head += 1) {
+    const current = queue[head]!;
+    const nextDepth = depth.get(current)! + 1;
+    for (const neighbor of adjacency.get(current) ?? []) {
+      if (!depth.has(neighbor)) {
+        depth.set(neighbor, nextDepth);
         queue.push(neighbor);
       }
     }
   }
-  let disconnectedDepth = Math.max(0, ...depth.values()) + 1;
-  nodes.forEach((node) => { if (!depth.has(node.id)) depth.set(node.id, disconnectedDepth); });
+  let disconnectedDepth = 0;
+  for (const d of depth.values()) if (d > disconnectedDepth) disconnectedDepth = d;
+  disconnectedDepth += 1;
+  for (const node of nodes) { if (!depth.has(node.id)) depth.set(node.id, disconnectedDepth); }
   const groups = new Map<number, RelationshipGraphNode[]>();
-  nodes.forEach((node) => {
+  const indexInGroup = new Map<string, number>();
+  let maxDepth = 1;
+  for (const node of nodes) {
     const level = depth.get(node.id)!;
-    groups.set(level, [...(groups.get(level) ?? []), node]);
-  });
-  const maxDepth = Math.max(1, ...groups.keys());
+    if (level > maxDepth) maxDepth = level;
+    let group = groups.get(level);
+    if (!group) { group = []; groups.set(level, group); }
+    indexInGroup.set(node.id, group.length);
+    group.push(node);
+  }
   return nodes.map((node) => {
     const level = depth.get(node.id)!;
     if (node.x !== undefined && node.y !== undefined) return { ...node, x: node.x, y: node.y, depth: level };
     if (level === 0) return { ...node, x: 50, y: 50, depth: 0 };
     const peers = groups.get(level)!;
-    const index = peers.findIndex((peer) => peer.id === node.id);
+    const index = indexInGroup.get(node.id)!;
     const angle = (Math.PI * 2 * index) / peers.length - Math.PI / 2;
     const radius = 16 + (level / maxDepth) * 26;
     return {
@@ -370,6 +391,9 @@ export function classifyLayeredEdges(
       else forwardOut.set(edge.source, [edge.target]);
     } else if (to > from + 1) {
       kindById.set(edge.id, 'skip');
+      const list = forwardOut.get(edge.source);
+      if (list) list.push(edge.target);
+      else forwardOut.set(edge.source, [edge.target]);
     } else if (to < from) {
       backEdges.push(edge);
     } else {
@@ -574,6 +598,7 @@ export function layoutLayeredGraph(
   // ── Placement: aim at the parents' mean centre, push down to avoid overlap ──
   const top = LAYERED_PADDING + LAYERED_HEADER;
   const columns: LayeredColumn[] = [];
+  const columnBottomByDepth = new Map<number, number>();
   let width = 0;
   let height = 0;
   for (const depth of depths) {
@@ -581,6 +606,7 @@ export function layoutLayeredGraph(
     const x = LAYERED_PADDING + depth * (nodeWidth + columnGap);
     let cursor = top;
     let count = 0;
+    let colBottom = -Infinity;
     const ledGroups = new Set<RelationshipGraphCluster>();
     for (const item of column) {
       const parentCentres = item.parents
@@ -595,11 +621,14 @@ export function layoutLayeredGraph(
       item.x = x;
       item.y = round1(Math.max(target, floor));
       if (leadsGroup) item.expandedGroup = group;
-      cursor = item.y + item.height + rowGap;
+      const bottom = item.y + item.height;
+      cursor = bottom + rowGap;
       count += item.cluster ? item.cluster.members.length : 1;
       width = Math.max(width, x + item.width);
-      height = Math.max(height, item.y + item.height);
+      height = Math.max(height, bottom);
+      if (bottom > colBottom) colBottom = bottom;
     }
+    if (colBottom > -Infinity) columnBottomByDepth.set(depth, colBottom);
     columns.push({ depth, x, count });
   }
   const byPosition = (a: string, b: string): number => (position.get(a) ?? 0) - (position.get(b) ?? 0);
@@ -638,7 +667,12 @@ export function layoutLayeredGraph(
       endX = to.x;
       endY = to.y + to.height / 2;
       let floor = Math.max(startY, endY);
-      for (const item of itemById.values()) if (item.depth > from.depth && item.depth < to.depth) floor = Math.max(floor, item.y + item.height);
+      for (const depth of depths) {
+        if (depth > from.depth && depth < to.depth) {
+          const bottom = columnBottomByDepth.get(depth);
+          if (bottom !== undefined && bottom > floor) floor = bottom;
+        }
+      }
       const channel = floor + 18;
       const half = columnGap / 2;
       path = `M${round1(startX)} ${round1(startY)} C${round1(startX + half)} ${round1(startY)} ${round1(startX + half)} ${round1(channel)} ${round1(startX + half)} ${round1(channel)} L${round1(endX - half)} ${round1(channel)} C${round1(endX - half)} ${round1(channel)} ${round1(endX - half)} ${round1(endY)} ${round1(endX)} ${round1(endY)}`;

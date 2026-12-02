@@ -256,6 +256,7 @@ export function Combobox({
         disabled={disabled}
         onChange={handleChange}
         onFocus={() => { setQuery(''); openList('selected', buildSelectModel(options).entries); }}
+        onClick={() => { if (!open) openList('selected'); }}
         onKeyDown={handleKeyDown}
       />
       <div

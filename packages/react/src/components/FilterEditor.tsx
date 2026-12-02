@@ -176,7 +176,11 @@ export function FilterEditor({ field, value: valueProp, onValueChange, onApply, 
     }
     case 'number': {
       const ops = (field.operators as readonly NumberFilterOperator[] | undefined) ?? NUMBER_FILTER_OPERATORS;
-      const toNumber = (raw: string) => (raw.trim() === '' ? undefined : Number(raw));
+      const toNumber = (raw: string) => {
+        if (raw.trim() === '') return undefined;
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : undefined;
+      };
       body = (
         <div className="uix-filter-editor__row">
           {ops.length > 1 && <Select size="sm" aria-label={labels.operator} value={value.operator} onChange={(e) => onValueChange({ ...value, operator: e.currentTarget.value as NumberFilterOperator })}>{ops.map((op) => <option key={op} value={op}>{labels.operators[op]}</option>)}</Select>}

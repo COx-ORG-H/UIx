@@ -1,9 +1,9 @@
 /* uix toast / notification — depends only on --uix-* tokens. JS appends to .uix-toaster. */
 @layer uix.components {
-  .uix-toaster { position: fixed; bottom: 16px; right: 16px; z-index: var(--uix-z-toast); display: flex; flex-direction: column; gap: var(--uix-space-2); width: 340px; max-width: calc(100vw - 32px); container-type: inline-size; }
+  .uix-toaster { position: fixed; inset-block-end: var(--uix-space-4); inset-inline-end: var(--uix-space-4); z-index: var(--uix-z-toast); display: flex; flex-direction: column; gap: var(--uix-space-2); width: 340px; max-width: calc(100vw - 32px); container-type: inline-size; }
   /* A manual popover inside the active modal is both above it and non-inert (HAR-2754).
      Reset only the browser's popover frame; toast styling and placement stay unchanged. */
-  .uix-toaster[popover] { inset: auto var(--uix-space-4) var(--uix-space-4) auto; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; }
+  .uix-toaster[popover] { inset: auto; inset-block-end: var(--uix-space-4); inset-inline-end: var(--uix-space-4); margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; }
   .uix-toast {
     display: flex; gap: var(--uix-space-3); align-items: flex-start; padding: var(--uix-space-3) var(--uix-space-4); border-radius: var(--uix-radius-md);
     background: var(--uix-surface-2); border: 1px solid var(--uix-border); box-shadow: var(--uix-shadow-popover);
@@ -45,13 +45,15 @@
   .uix-toast__action:hover { background: var(--uix-bg-hover); }
   .uix-toast__action:focus-visible, .uix-toast__close:focus-visible { outline: 2px solid var(--uix-ring); outline-offset: 1px; }
   .uix-toast__spinner { width: var(--uix-icon-md); height: var(--uix-icon-md); }
-  .uix-toaster[data-position^="top"] { top: var(--uix-space-4); bottom: auto; }
+  .uix-toaster[data-position^="top"] { inset-block-start: var(--uix-space-4); inset-block-end: auto; }
   /* a toast enters from, and leaves toward, the toaster's own edge */
-  .uix-toaster[data-position$="start"] { --uix-toast-from: translateX(calc(-1 * var(--uix-space-4))); }
+  .uix-toaster:dir(rtl) { --uix-toast-from: translateX(calc(-1 * var(--uix-space-4))); }
+  .uix-toaster[data-position$="start"] { --uix-toast-from: translateX(calc(-1 * var(--uix-space-4))); inset-inline-start: var(--uix-space-4); inset-inline-end: auto; }
+  .uix-toaster[data-position$="start"]:dir(rtl) { --uix-toast-from: translateX(var(--uix-space-4)); }
   .uix-toaster[data-position="bottom-center"] { --uix-toast-from: translateY(var(--uix-space-4)); }
   .uix-toaster[data-position="top-center"] { --uix-toast-from: translateY(calc(-1 * var(--uix-space-4))); }
-  .uix-toaster[data-position$="start"] { left: var(--uix-space-4); right: auto; }
-  .uix-toaster[data-position$="center"] { left: 50%; right: auto; transform: translateX(-50%); }
+  .uix-toaster[data-position$="center"] { inset-inline-start: 50%; inset-inline-end: auto; transform: translateX(-50%); }
+  .uix-toaster[data-position$="center"]:dir(rtl) { transform: translateX(50%); }
   /* Keep an action from squeezing a failure sentence into a column of single words.
      The toaster's own width is the boundary, including embedded/narrow containers. */
   @container (max-width: 24rem) {
@@ -90,11 +92,17 @@
   .uix-toast__action-slot:has(.uix-toast__remaining) { display: flex; align-items: center; gap: var(--uix-space-2); }
   .uix-toast__remaining { flex: none; align-self: center; font-size: var(--uix-text-meta); color: var(--uix-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   @keyframes uix-toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-  /* Reduced motion: no shrinking bar (the Toaster writes the seconds left instead). */
+  /* Reduced motion: no shrinking bar (the Toaster writes the seconds left instead), and toasts fade in place without snapping off-axis. */
   @media (prefers-reduced-motion: reduce) {
+    .uix-toast { --uix-toast-from: none; }
+    .uix-toast[data-leaving] { transform: none; }
+    @starting-style { .uix-toast { transform: none; } }
     .uix-toast__countdown { display: none; animation: none; }
   }
   @media (prefers-reduced-motion: no-preference) {
+    :root[data-motion="reduce"] .uix-toast { --uix-toast-from: none; }
+    :root[data-motion="reduce"] .uix-toast[data-leaving] { transform: none; }
+    @starting-style { :root[data-motion="reduce"] .uix-toast { transform: none; } }
     :root[data-motion="reduce"] .uix-toast__countdown { display: none; animation: none; }
   }
 }

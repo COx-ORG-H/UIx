@@ -182,11 +182,16 @@ export function uixChartTrendGradient(color: string, k: UixChartTokens) {
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
 
+const UNSAFE_MERGE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function deepMerge(base: unknown, over: unknown): unknown {
   if (over === undefined) return base;
   if (!isPlainObject(base) || !isPlainObject(over)) return over;
   const out: Record<string, unknown> = { ...base };
-  for (const key of Object.keys(over)) out[key] = deepMerge(base[key], over[key]);
+  for (const key of Object.keys(over)) {
+    if (UNSAFE_MERGE_KEYS.has(key)) continue;
+    out[key] = deepMerge(Object.prototype.hasOwnProperty.call(base, key) ? base[key] : undefined, over[key]);
+  }
   return out;
 }
 

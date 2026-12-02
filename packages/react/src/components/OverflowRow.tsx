@@ -42,8 +42,21 @@ export function overflowRowFit(
   return best;
 }
 
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
+
 const fill = (template: string, count: number, items: string) =>
   template.replace('{count}', String(count)).replace('{items}', items);
+
+const itemSignature = (child: ReactNode, index: number): string => {
+  if (typeof child === 'string' || typeof child === 'number') return String(child);
+  if (isValidElement(child)) {
+    const key = child.key != null ? String(child.key) : String(index);
+    const inner = (child.props as { children?: unknown }).children;
+    const text = typeof inner === 'string' || typeof inner === 'number' ? String(inner) : '';
+    return `${key}:${text}`;
+  }
+  return String(index);
+};
 
 /**
  * One line of items that never wraps (HAR-3072): it shows, in order, the items that fit whole
@@ -78,18 +91,23 @@ export function OverflowRow({
     setHidden((current) => (current.join('\u0000') === text.join('\u0000') ? current : text));
   };
 
-  // every render: the items may have changed
-  useLayoutEffect(() => {
+  const contentKey = items.map(itemSignature).join('\u0000');
+
+  // Re-measure when items or the counter template change (not on every unrelated render).
+  useIsomorphicLayoutEffect(() => {
     if (typeof ResizeObserver !== 'undefined') measure.current();
-  });
+  }, [items.length, contentKey, more]);
 
   useEffect(() => {
     const row = ref.current;
     if (!row || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(() => measure.current());
     observer.observe(row);
+    for (const el of Array.from(row.children)) {
+      if (el.classList.contains('uix-overflow-row__item')) observer.observe(el);
+    }
     return () => observer.disconnect();
-  }, []);
+  }, [items.length, contentKey]);
 
   const visible = Math.min(shown, items.length);
   const hiddenCount = items.length - visible;
