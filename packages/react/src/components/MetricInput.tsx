@@ -47,7 +47,7 @@ export function MetricInput({
   const unitId = `${id}-unit`;
   const showError = Boolean(invalid && errorMessage);
   // The hint stays and the error joins it: both are read with the input (HAR-1819).
-  const describedBy = [unit ? unitId : null, hint ? hintId : null, showError ? errorId : null].filter(Boolean).join(' ') || undefined;
+  const describedBy = [hint ? hintId : null, showError ? errorId : null].filter(Boolean).join(' ') || undefined;
   const valueText = unit && value != null ? `${format(value)} ${unit}` : undefined;
   const [text, setText] = useState(() => format(value));
 

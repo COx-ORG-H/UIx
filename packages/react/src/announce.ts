@@ -58,6 +58,7 @@ export function announcePolite(text: string, from?: Element | null): void {
   // the next task, not a microtask: screen readers need an empty region to notice the change
   timers.set(el, setTimeout(() => {
     timers.delete(el);
+    if (currentBatch.get(el) === batch) currentBatch.delete(el);
     el.textContent = message;
   }, 0));
 }

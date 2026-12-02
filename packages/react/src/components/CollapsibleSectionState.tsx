@@ -69,11 +69,18 @@ export function CollapsibleSectionState({
     setIsOpen(true);
     setHasOpened(true);
     if (persistKey) writeStored(persistStorage, persistKey, true);
+    let fired = false;
     const raf = requestAnimationFrame(() => {
+      fired = true;
       ref.current?.scrollIntoView?.({ block: 'nearest' });
       summaryRef.current?.focus({ preventScroll: true });
     });
-    return () => { if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf); };
+    return () => {
+      if (!fired) {
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
+        lastRequest.current = undefined;
+      }
+    };
   }, [openRequest, persistKey, persistStorage]);
 
   // What this component last put in the DOM. A browser fires `toggle` for every change of the

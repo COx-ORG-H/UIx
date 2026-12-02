@@ -54,42 +54,17 @@ export function useRowDrag(rowSelector: string, handlers: RowDragHandlers) {
   latest.current = handlers;
   useEffect(() => {
     if (!dragging) return;
-    let frame = 0;
-    let pending = false;
-    let lastY = 0;
-    const cancelFrame = () => {
-      if (frame && frame !== -1 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
-      frame = 0;
-      pending = false;
-    };
-    const flush = () => {
-      const current = drag.current;
-      if (!current) return;
-      latest.current.over(current.id, dropIndex(Array.from(current.list.querySelectorAll(`:scope > ${rowSelector}`)), current.row, lastY));
-    };
+    let lastY = Number.NaN;
     const move = (event: globalThis.PointerEvent) => {
       const current = drag.current;
       if (!current || event.pointerId !== current.pointerId) return;
+      if (event.clientY === lastY) return;
       lastY = event.clientY;
-      if (typeof requestAnimationFrame !== 'function') { flush(); return; }
-      if (frame) { pending = true; return; }
-      flush();
-      frame = -1;
-      const handle = requestAnimationFrame(() => {
-        frame = 0;
-        if (pending) {
-          pending = false;
-          flush();
-        }
-      });
-      if (frame === -1) frame = handle || 1;
+      latest.current.over(current.id, dropIndex(Array.from(current.list.querySelectorAll(`:scope > ${rowSelector}`)), current.row, lastY));
     };
     const finish = (kind: 'drop' | 'cancel') => {
-      const wasPending = pending;
-      cancelFrame();
       const current = drag.current;
       if (!current) return;
-      if (kind === 'drop' && wasPending) flush();
       drag.current = null;
       setDragging(null);
       if (kind === 'drop') latest.current.drop(current.id);
@@ -114,7 +89,6 @@ export function useRowDrag(rowSelector: string, handlers: RowDragHandlers) {
     window.addEventListener('pointercancel', cancel);
     window.addEventListener('keydown', escape, true);
     return () => {
-      cancelFrame();
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', cancel);

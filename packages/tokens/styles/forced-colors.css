@@ -39,8 +39,8 @@
        HAR-1380) is only a lifted surface and a shadow, both stripped here */
     .uix-segmented__option:is([aria-pressed="true"], [aria-checked="true"], [aria-current="page"]):not(:focus-visible) { outline: 2px solid SelectedItem; outline-offset: -2px; }
     /* command palette & menu — the active option is only a background tint (PR #168 review) */
-    .uix-cmdk__item[data-active],
-    .uix-menu__item[data-active] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .uix-cmdk__item[data-active] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .uix-menu__item[data-active]:not(:focus-visible) { outline: 1px solid SelectedItem; outline-offset: -1px; }
     /* view menu — the dragged column row is only dimmed (opacity), which WHCM keeps but can hide */
     .uix-view-menu__col[data-dragging] { outline: 2px dashed Highlight; outline-offset: -2px; }
 
