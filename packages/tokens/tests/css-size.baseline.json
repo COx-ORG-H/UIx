@@ -2,9 +2,9 @@
   "_note": "CSS size budget baseline (PERF-2). Written by `npm run size:css:update` (scripts/size-report.mjs --update). Sizes in bytes; gzip level 9, brotli quality 11. `npm run size:css` (--check) fails if any file's raw, gzip or brotli size grows past max(2%, 64B) vs these numbers, or if a tracked file is added/removed. --update rewrites only the entries that are out of tolerance, new or gone, so an entry changes only in the PR that resized that file. The two bundles (build/css/styles.css, components.css) deliberately have no entry: they are checked against the sum of their inputs instead.",
   "sizes": {
     "build/css/tokens.css": {
-      "raw": 21626,
-      "gzip": 4254,
-      "brotli": 3539
+      "raw": 21071,
+      "gzip": 4093,
+      "brotli": 3392
     },
     "styles/base.css": {
       "raw": 5339,
@@ -102,9 +102,9 @@
       "brotli": 1359
     },
     "styles/components/checkbox.css": {
-      "raw": 5388,
-      "gzip": 1802,
-      "brotli": 1485
+      "raw": 5484,
+      "gzip": 1860,
+      "brotli": 1536
     },
     "styles/components/code-display.css": {
       "raw": 2818,
@@ -187,9 +187,9 @@
       "brotli": 710
     },
     "styles/components/display-preferences.css": {
-      "raw": 4489,
-      "gzip": 1404,
-      "brotli": 1158
+      "raw": 4463,
+      "gzip": 1402,
+      "brotli": 1157
     },
     "styles/components/drag.css": {
       "raw": 3481,
@@ -197,9 +197,9 @@
       "brotli": 1003
     },
     "styles/components/drawer.css": {
-      "raw": 7160,
-      "gzip": 2193,
-      "brotli": 1866
+      "raw": 7974,
+      "gzip": 2290,
+      "brotli": 1954
     },
     "styles/components/editorial-home.css": {
       "raw": 25039,
@@ -322,9 +322,9 @@
       "brotli": 361
     },
     "styles/components/menu.css": {
-      "raw": 4018,
-      "gzip": 1345,
-      "brotli": 1124
+      "raw": 3565,
+      "gzip": 1273,
+      "brotli": 1044
     },
     "styles/components/meter.css": {
       "raw": 2304,
@@ -407,9 +407,9 @@
       "brotli": 1065
     },
     "styles/components/radio.css": {
-      "raw": 4590,
-      "gzip": 1420,
-      "brotli": 1188
+      "raw": 4519,
+      "gzip": 1378,
+      "brotli": 1146
     },
     "styles/components/reactions.css": {
       "raw": 4546,
@@ -457,9 +457,9 @@
       "brotli": 1544
     },
     "styles/components/select.css": {
-      "raw": 13455,
-      "gzip": 3667,
-      "brotli": 3121
+      "raw": 13439,
+      "gzip": 3643,
+      "brotli": 3101
     },
     "styles/components/shortcut-sheet.css": {
       "raw": 1913,
@@ -467,9 +467,9 @@
       "brotli": 561
     },
     "styles/components/sidebar.css": {
-      "raw": 23371,
-      "gzip": 5723,
-      "brotli": 4952
+      "raw": 21612,
+      "gzip": 5398,
+      "brotli": 4648
     },
     "styles/components/sla.css": {
       "raw": 3252,
@@ -567,9 +567,9 @@
       "brotli": 2156
     },
     "styles/components/tooltip.css": {
-      "raw": 7940,
-      "gzip": 2548,
-      "brotli": 2163
+      "raw": 5773,
+      "gzip": 1959,
+      "brotli": 1636
     },
     "styles/components/tree.css": {
       "raw": 3247,
@@ -597,9 +597,9 @@
       "brotli": 2903
     },
     "styles/motion.css": {
-      "raw": 13894,
-      "gzip": 4279,
-      "brotli": 3614
+      "raw": 11110,
+      "gzip": 3662,
+      "brotli": 3070
     },
     "styles/scroll-edge.css": {
       "raw": 9927,

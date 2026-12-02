@@ -7,9 +7,9 @@
       "brotli": 229966
     },
     "main → Button only": {
-      "min": 28438,
-      "gzip": 10301,
-      "brotli": 9283
+      "min": 23285,
+      "gzip": 8580,
+      "brotli": 7765
     }
   }
 }
