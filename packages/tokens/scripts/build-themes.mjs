@@ -58,11 +58,13 @@ for (const f of files) {
     if (modes.light != null) light.push(`--uix-${token}: ${modes.light};`);
     if (modes.dark != null) dark.push(`--uix-${token}: ${modes.dark};`);
   }
-  let css = `/* GENERATED — do not edit. Brand override for "${name}". Source: themes/${f}; build: npm run build:themes.
+  let body = `  :root { ${light.join(' ')} }\n`;
+  if (dark.length) body += `  :root:where(.dark,[data-theme="dark"]) { ${dark.join(' ')} }\n`;
+  const css = `/* GENERATED — do not edit. Brand override for "${name}". Source: themes/${f}; build: npm run build:themes.
    Sets only the write-only brand slots; accent/link/ring/brand-muted re-chain via @tensor_1/tokens/css. */
-:root { ${light.join(' ')} }
+@layer uix.tokens {
+${body}}
 `;
-  if (dark.length) css += `:root:where(.dark,[data-theme="dark"]) { ${dark.join(' ')} }\n`;
   await writeFile(join(DIR, `${name}.css`), css);
   console.log(`✓ themes/${name}.css`);
 }

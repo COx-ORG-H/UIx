@@ -210,6 +210,8 @@ export interface RelationshipGraphProps {
 
 const EMPTY_IDS: ReadonlySet<string> = new Set<string>();
 const EMPTY_LEGEND: RelationshipGraphLegendItem[] = [];
+const cssEscape = (value: string) =>
+  typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(value) : value.replace(/["\\]/g, '\\$&');
 
 /* Radial geometry. The model works in a 0-100 space; these scale it to user units and
  * size the node box. They are the single source of truth for both the <rect>s and the
@@ -283,7 +285,7 @@ function RadialRelationshipGraph({
   const focusNode = (id: string | undefined) => {
     if (!id) return;
     setFocusedId(id);
-    requestAnimationFrame(() => svgRef.current?.querySelector<SVGGElement>(`[data-node-id="${id}"]`)?.focus());
+    requestAnimationFrame(() => svgRef.current?.querySelector<SVGGElement>(`[data-node-id="${cssEscape(id)}"]`)?.focus());
   };
   const onNodeKeyDown = (event: KeyboardEvent<SVGGElement>, id: string) => {
     if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {

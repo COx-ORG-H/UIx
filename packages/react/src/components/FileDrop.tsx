@@ -107,7 +107,7 @@ function auraFor(kinds: readonly FileKind[]): string {
  */
 export function FileDrop({
   onFiles, onReject, accept, multiple = true, disabled = false, targetRef, labels: labelsProp, kindLabels: kindLabelsProp,
-  className, ...props
+  className, onClick, ...props
 }: FileDropProps) {
   const provided = useUixLabels();
   const labels: FileDropLabels = { ...DEFAULT_FILE_DROP_LABELS, ...provided.fileDrop, ...labelsProp };
@@ -190,16 +190,17 @@ export function FileDrop({
 
   return (
     <div
+      {...props}
       ref={rootRef}
       className={cx('uix-file-drop', className)}
       data-dragging={drag ? '' : undefined}
       data-disabled={disabled ? '' : undefined}
       data-file-kind={drag ? (drag.kinds[0] ?? 'other') : undefined}
       onClick={(event) => {
-        if (disabled || (event.target as Element).closest('button, a, input')) return;
+        onClick?.(event);
+        if (event.defaultPrevented || disabled || (event.target as Element).closest('button, a, input')) return;
         inputRef.current?.click();
       }}
-      {...props}
     >
       <span className="uix-file-drop__aura" aria-hidden="true" style={drag ? { backgroundImage: auraFor(drag.kinds) } : undefined} />
       <UploadIcon size="sm" className="uix-file-drop__icon" />

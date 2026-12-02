@@ -81,7 +81,7 @@
    one (2.60, measured). A blur that clears is driven per frame from script (motion.ts blurIn). */
 @keyframes uix-step-in { from { opacity: 0; transform: translateX(calc(var(--uix-step-from, 24px) * var(--uix-step-dir, 1))); } to { opacity: 1; transform: none; } }
 @keyframes uix-spin { to { transform: rotate(1turn); } }
-@keyframes uix-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes uix-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 /* The reduced-motion stand-in for every looping indicator: no movement, a slow breath of opacity. */
 @keyframes uix-pulse { 50% { opacity: .35; } }
 

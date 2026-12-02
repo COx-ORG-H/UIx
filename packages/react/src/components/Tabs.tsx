@@ -71,6 +71,7 @@ export function Tabs({
   const kids = Children.toArray(children);
   const panels = kids.filter((k) => isValidElement(k) && k.type === TabPanel);
   const tabs = kids.filter((k) => !(isValidElement(k) && k.type === TabPanel));
+  const tabsKey = tabs.map((t, i) => (isValidElement(t) ? String(t.key ?? (t.props as { value?: unknown }).value ?? i) : String(i))).join('\u0000');
 
   // Roving tabindex: enforce exactly one tab stop after every render — the selected enabled
   // tab, else the first enabled tab (with no selection every Tab renders tabIndex -1, which
@@ -107,7 +108,7 @@ export function Tabs({
       list.removeEventListener('scroll', measure);
       observer.disconnect();
     };
-  });
+  }, [scroll, sliding, tabsKey]);
 
   // Keep the selected tab visible. Only the list scrolls: scrollIntoView would also move
   // the page to a tab row that sits below the fold.
@@ -143,10 +144,11 @@ export function Tabs({
     const cur = (e.target as HTMLElement).closest<HTMLButtonElement>('[role="tab"]');
     const idx = cur ? items.indexOf(cur) : -1;
     if (idx < 0 || items.length === 0) return;
+    const rtl = listRef.current && typeof getComputedStyle === 'function' ? getComputedStyle(listRef.current).direction === 'rtl' : false;
     let next: number;
     switch (e.key) {
-      case 'ArrowRight': next = (idx + 1) % items.length; break;
-      case 'ArrowLeft': next = (idx - 1 + items.length) % items.length; break;
+      case 'ArrowRight': next = (idx + (rtl ? -1 : 1) + items.length) % items.length; break;
+      case 'ArrowLeft': next = (idx + (rtl ? 1 : -1) + items.length) % items.length; break;
       case 'Home': next = 0; break;
       case 'End': next = items.length - 1; break;
       default: return;

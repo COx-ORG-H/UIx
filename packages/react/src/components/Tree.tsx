@@ -64,6 +64,9 @@ const syntheticOf = (id: string): { parent: string; kind: 'loading' | 'error' } 
 
 const Ring = () => <span className="uix-spinner uix-spinner--sm" aria-hidden="true" />;
 
+const cssEscape = (value: string) =>
+  typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(value) : value.replace(/["\\]/g, '\\$&');
+
 /**
  * The id of a row's own label (HAR-1828). A treeitem's name would otherwise come from its whole
  * content, which includes the nested group: "Grace Hopper Alice Lovelace …" once expanded. Node ids
@@ -100,9 +103,10 @@ export interface TreeNodeProps {
  * child list as `role="group"`. The treeitem itself is the focusable element (roving tabindex),
  * so the row is a plain, presentational span (UIX-FIX-04).
  */
-function TreeNode({ node, expanded, selected, selectable, tabbableId, onToggle, onSelect, onFocusNode, level = 1, rowToggles = true, busy, treeId = 'uix-tree' }: TreeNodeProps) {
-  const hasChildren = Array.isArray(node.children) && node.children.length > 0;
-  const isExpanded = expanded.has(node.id);
+function TreeNode({ node, expanded, selected, selectable, tabbableId, onToggle, onSelect, onFocusNode, level = 1, rowToggles = true, busy, treeId = 'uix-tree', ancestors }: TreeNodeProps & { ancestors?: ReadonlySet<string> }) {
+  const hasChildren = Array.isArray(node.children) && node.children.length > 0 && !ancestors?.has(node.id);
+  const isExpanded = hasChildren && expanded.has(node.id);
+  const nextAncestors = hasChildren && isExpanded ? new Set(ancestors).add(node.id) : undefined;
 
   return (
     <li
@@ -158,6 +162,7 @@ function TreeNode({ node, expanded, selected, selectable, tabbableId, onToggle, 
               rowToggles={rowToggles}
               busy={busy}
               treeId={treeId}
+              ancestors={nextAncestors}
             />
           ))}
         </ul>
@@ -220,6 +225,11 @@ export function Tree({
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
   const [loading, setLoading] = useState<ReadonlySet<string>>(() => new Set());
   const inFlight = useRef(new Set<string>());
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const loadRef = useRef(loadChildren);
   loadRef.current = loadChildren;
   /** After a synthetic row went away while it had focus: the node to focus instead. */
@@ -235,14 +245,32 @@ export function Tree({
         ? <span className="uix-tree__status uix-tree__status--error">{labels.error} <span className="uix-tree__retry">{labels.retry}</span></span>
         : <span className="uix-tree__status"><Ring />{labels.loading}</span>,
     });
-    const decorate = (list: TreeNodeData[]): TreeNodeData[] => list.map((node) => {
+    const decorate = (list: TreeNodeData[], ancestors: Set<string>): TreeNodeData[] => list.map((node) => {
+      if (ancestors.has(node.id)) return { ...node, children: undefined };
       const known = node.children ?? loaded.get(node.id);
-      if (known) return { ...node, children: decorate(known) };
+      if (known) {
+        ancestors.add(node.id);
+        const children = decorate(known, ancestors);
+        ancestors.delete(node.id);
+        return { ...node, children };
+      }
       if (!node.hasChildren) return node;
       return { ...node, children: [row(node, failed.has(node.id) ? 'error' : 'loading')] };
     });
-    return loadChildren || nodesProp.some(function lazy(n: TreeNodeData): boolean { return !!n.hasChildren || !!n.children?.some(lazy); })
-      ? decorate(nodesProp) : nodesProp;
+    const hasLazy = (list: TreeNodeData[], ancestors: Set<string>): boolean => {
+      for (const n of list) {
+        if (n.hasChildren) return true;
+        if (n.children && !ancestors.has(n.id)) {
+          ancestors.add(n.id);
+          const found = hasLazy(n.children, ancestors);
+          ancestors.delete(n.id);
+          if (found) return true;
+        }
+      }
+      return false;
+    };
+    return loadChildren || hasLazy(nodesProp, new Set())
+      ? decorate(nodesProp, new Set()) : nodesProp;
   }, [nodesProp, loaded, failed, loadChildren, labels.error, labels.retry, labels.loading]);
 
   const load = useCallback((node: TreeNodeData) => {
@@ -253,6 +281,7 @@ export function Tree({
     setLoading((prev) => new Set(prev).add(node.id));
     const settle = (apply: () => void, focusNext: string) => {
       inFlight.current.delete(node.id);
+      if (!mounted.current) return;
       // The loading row is about to go away: if it holds focus, the node takes it (or, after a
       // failure, the error row, so Retry is one key away again).
       const active = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
@@ -270,14 +299,18 @@ export function Tree({
   // and a controlled `expanded` alike.
   useEffect(() => {
     if (!loadChildren) return;
-    const visit = (list: TreeNodeData[]) => {
+    const visit = (list: TreeNodeData[], ancestors: Set<string>) => {
       for (const node of list) {
+        if (ancestors.has(node.id)) continue;
         const known = node.children ?? loaded.get(node.id);
-        if (known) visit(known);
-        else if (node.hasChildren && expanded.has(node.id) && !failed.has(node.id)) load(node);
+        if (known) {
+          ancestors.add(node.id);
+          visit(known, ancestors);
+          ancestors.delete(node.id);
+        } else if (node.hasChildren && expanded.has(node.id) && !failed.has(node.id)) load(node);
       }
     };
-    visit(nodesProp);
+    visit(nodesProp, new Set());
   }, [nodesProp, expanded, loaded, failed, loadChildren, load]);
 
   useEffect(() => {
@@ -285,14 +318,20 @@ export function Tree({
     if (id == null) return;
     refocus.current = null;
     setFocusedId(id);
-    document.querySelector<HTMLElement>(`[data-uix-tree="${CSS.escape(treeId)}"] [role="treeitem"][data-id="${CSS.escape(id)}"]`)?.focus();
+    document.querySelector<HTMLElement>(`[data-uix-tree="${cssEscape(treeId)}"] [role="treeitem"][data-id="${cssEscape(id)}"]`)?.focus();
   }, [loaded, failed, loading, treeId]);
 
-  const findNode = (id: string, list: TreeNodeData[] = nodesProp): TreeNodeData | undefined => {
+  const findNode = (id: string, list: TreeNodeData[] = nodesProp, ancestors = new Set<string>()): TreeNodeData | undefined => {
     for (const node of list) {
       if (node.id === id) return node;
-      const inside = findNode(id, node.children ?? loaded.get(node.id) ?? []);
-      if (inside) return inside;
+      if (ancestors.has(node.id)) continue;
+      const children = node.children ?? loaded.get(node.id);
+      if (children) {
+        ancestors.add(node.id);
+        const inside = findNode(id, children, ancestors);
+        ancestors.delete(node.id);
+        if (inside) return inside;
+      }
     }
     return undefined;
   };
@@ -325,11 +364,14 @@ export function Tree({
 
   // The visible rows, flattened once — drives both the virtualization decision and its window.
   const flat = useMemo(() => flattenTree(nodes, expanded), [nodes, expanded]);
+  const visibleIds = useMemo(() => new Set(flat.map((f) => f.node.id)), [flat]);
   const useVirtual = virtualize ?? shouldVirtualize(flat.length);
 
-  // Roving tabindex: exactly one treeitem is tab-focusable — the last-focused, else the selected,
-  // else the first root node — so Tab enters the tree once and arrow keys move within it.
-  const tabbableId = focusedId ?? selected ?? nodes[0]?.id;
+  // Roving tabindex: exactly one visible treeitem is tab-focusable — the last-focused, else the
+  // selected, else the first visible row — so collapsing an ancestor never drops the tree from Tab.
+  const tabbableId = (focusedId !== undefined && visibleIds.has(focusedId) ? focusedId : undefined)
+    ?? (selected !== undefined && visibleIds.has(selected) ? selected : undefined)
+    ?? flat[0]?.node.id;
 
   if (useVirtual) {
     return (
@@ -380,7 +422,7 @@ export function Tree({
           const act = treeNav(flat, id, e.key);
           if (act.focusId !== undefined) {
             e.preventDefault();
-            focusItem(rootRef.current?.querySelector<HTMLElement>(`[role="treeitem"][data-id="${CSS.escape(act.focusId)}"]`));
+            focusItem(rootRef.current?.querySelector<HTMLElement>(`[role="treeitem"][data-id="${cssEscape(act.focusId)}"]`));
           }
         }
         break;
@@ -439,6 +481,9 @@ function VirtualTreeView({
 }: VirtualTreeViewProps) {
   const scrollRef = useRef<HTMLUListElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
+  const scrollFrame = useRef(0);
+  const latestScrollTop = useRef(0);
+  useEffect(() => () => { if (scrollFrame.current && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(scrollFrame.current); }, []);
   const pendingFocus = useRef(false);
   const hadFocus = useRef(false);
   const win = virtualWindow(scrollTop, maxHeight, rowHeight, flat.length);
@@ -452,7 +497,7 @@ function VirtualTreeView({
   // Focus the target once it's rendered into the window (after a keyboard move + any scroll).
   useEffect(() => {
     if (!pendingFocus.current || focusedId == null) return;
-    const el = scrollRef.current?.querySelector<HTMLElement>(`[role="treeitem"][data-id="${CSS.escape(focusedId)}"]`);
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[role="treeitem"][data-id="${cssEscape(focusedId)}"]`);
     if (el) { el.focus(); pendingFocus.current = false; }
   }, [focusedId, win.start, win.end]);
 
@@ -497,7 +542,15 @@ function VirtualTreeView({
       data-uix-tree={treeId}
       tabIndex={-1}
       style={{ maxHeight, overflow: 'auto' }}
-      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+      onScroll={(e) => {
+        latestScrollTop.current = e.currentTarget.scrollTop;
+        if (typeof requestAnimationFrame !== 'function') { setScrollTop(latestScrollTop.current); return; }
+        if (scrollFrame.current) return;
+        scrollFrame.current = requestAnimationFrame(() => {
+          scrollFrame.current = 0;
+          setScrollTop(latestScrollTop.current);
+        });
+      }}
       onKeyDown={onKeyDown}
       onFocus={() => { hadFocus.current = true; }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hadFocus.current = false; }}

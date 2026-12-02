@@ -6,6 +6,7 @@
  * inside that dialog. Created on first use, never removed. */
 
 const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+const currentBatch = new WeakMap<HTMLElement, string[]>();
 
 /** Create the polite region `announcePolite(…, from)` will use, ahead of its first message. */
 export function ensureAnnouncer(from?: Element | null): void {
@@ -14,11 +15,15 @@ export function ensureAnnouncer(from?: Element | null): void {
 
 function liveRegion(from?: Element | null): HTMLElement | null {
   if (typeof document === 'undefined') return null;
-  const container: HTMLElement = (from?.closest('dialog') as HTMLElement | null) ?? document.body;
+  const dialog = from?.closest('dialog') as HTMLDialogElement | null;
+  const container: HTMLElement | null = dialog?.open ? dialog : document.body;
+  if (!container) return null;
   let region = container.querySelector<HTMLElement>(':scope > [data-uix-announcer]');
   if (!region) {
     region = document.createElement('div');
     region.setAttribute('role', 'status');
+    region.setAttribute('aria-live', 'polite');
+    region.setAttribute('aria-atomic', 'true');
     region.setAttribute('data-uix-announcer', '');
     region.className = 'uix-visually-hidden';
     container.append(region);
@@ -28,14 +33,31 @@ function liveRegion(from?: Element | null): HTMLElement | null {
 
 /**
  * Say `text` through a polite live region (`[data-uix-announcer]`): the page's, or the open
- * dialog's when `from` is inside one. The region is cleared first and filled a moment later,
- * so the same words twice are spoken twice; a newer message replaces one not yet spoken.
+ * dialog's when `from` is inside one. The region is cleared first and filled on the next task,
+ * so the same words twice are spoken twice; multiple messages arriving in the same synchronous
+ * task are coalesced in order rather than dropping earlier ones.
  */
 export function announcePolite(text: string, from?: Element | null): void {
   const el = liveRegion(from);
   if (!el) return;
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  let batch = currentBatch.get(el);
+  if (!batch) {
+    batch = [trimmed];
+    currentBatch.set(el, batch);
+    queueMicrotask(() => {
+      if (currentBatch.get(el) === batch) currentBatch.delete(el);
+    });
+  } else if (!batch.includes(trimmed)) {
+    batch.push(trimmed);
+  }
+  const message = batch.join(' ');
   clearTimeout(timers.get(el));
   el.textContent = '';
   // the next task, not a microtask: screen readers need an empty region to notice the change
-  timers.set(el, setTimeout(() => { el.textContent = text; }, 0));
+  timers.set(el, setTimeout(() => {
+    timers.delete(el);
+    el.textContent = message;
+  }, 0));
 }

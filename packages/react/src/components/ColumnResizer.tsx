@@ -72,7 +72,7 @@ export function ColumnResizer({ name, width, min, max, onBegin, onDraft, onCommi
   const [drawn, setDrawn] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const [open, setOpen] = useState(false);
-  const gesture = useRef<{ startX: number; startWidth: number; moved: boolean; pointerId: number; last: number | null; frame: number } | null>(null);
+  const gesture = useRef<{ startX: number; startWidth: number; isRtl: boolean; moved: boolean; pointerId: number; last: number | null; frame: number } | null>(null);
   /** The width a key gesture is drafting, committed on key up. */
   const keyed = useRef<number | null>(null);
   /** The last press was a drag: its click is not a click. */
@@ -93,7 +93,10 @@ export function ColumnResizer({ name, width, min, max, onBegin, onDraft, onCommi
   };
   const current = () => width ?? measure() ?? drawn ?? min;
   // the drawn width after every render with a new width (and on mount): aria-valuenow stays true
-  useIsomorphicLayoutEffect(() => { setDrawn(measure()); }, [width, min, max]);
+  useIsomorphicLayoutEffect(() => {
+    if (width != null) return;
+    setDrawn(measure());
+  }, [width, min, max]);
   useEffect(() => () => {
     if (clickTimer.current) clearTimeout(clickTimer.current);
     if (escape.current) window.removeEventListener('keydown', escape.current, true);
@@ -116,12 +119,12 @@ export function ColumnResizer({ name, width, min, max, onBegin, onDraft, onCommi
       endPointer(false);
     };
     window.addEventListener('keydown', escape.current, true);
-    gesture.current = { startX: event.clientX, startWidth: current(), moved: false, pointerId: event.pointerId, last: null, frame: 0 };
+    gesture.current = { startX: event.clientX, startWidth: current(), isRtl: rtl(), moved: false, pointerId: event.pointerId, last: null, frame: 0 };
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLSpanElement>) => {
     const g = gesture.current;
     if (!g || event.pointerId !== g.pointerId) return;
-    const dx = (event.clientX - g.startX) * (rtl() ? -1 : 1);
+    const dx = (event.clientX - g.startX) * (g.isRtl ? -1 : 1);
     if (!g.moved) {
       if (Math.abs(dx) < DRAG_THRESHOLD) return;
       g.moved = true;

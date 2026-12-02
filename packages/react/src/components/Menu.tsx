@@ -1,7 +1,7 @@
 "use client";
 
-import { cloneElement, createContext, isValidElement, useContext, useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react';
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent, MouseEvent, MutableRefObject, ReactElement, ReactNode, Ref } from 'react';
 import { cx } from '../cx.js';
 import { Popover } from './Popover.js';
 import { CheckIcon } from '../icons/components.js';
@@ -101,6 +101,8 @@ export function Menu({ trigger, children, open: controlledOpen, defaultOpen = fa
     if (controlledOpen === undefined) setInternalOpen(next);
     onOpenChange?.(next);
   };
+  const setOpenRef = useRef(setOpen);
+  setOpenRef.current = setOpen;
   const menu = () => document.getElementById(menuId);
   const items = (): HTMLElement[] => Array.from(menu()?.querySelectorAll<HTMLElement>(ITEM) ?? []);
   const close = (refocus: boolean) => {
@@ -128,7 +130,7 @@ export function Menu({ trigger, children, open: controlledOpen, defaultOpen = fa
     const onPointer = (event: PointerEvent) => {
       const target = event.target as Node;
       if (el.contains(target) || triggerRef.current?.contains(target)) return;
-      setOpen(false);
+      setOpenRef.current(false);
     };
     document.addEventListener('pointerdown', onPointer, true);
     return () => document.removeEventListener('pointerdown', onPointer, true);
@@ -158,8 +160,18 @@ export function Menu({ trigger, children, open: controlledOpen, defaultOpen = fa
   };
 
   const triggerProps = isValidElement(trigger) ? (trigger.props as Record<string, unknown>) : {};
+  const existingTriggerRef = isValidElement(trigger)
+    ? ((trigger as unknown as { ref?: Ref<HTMLElement> }).ref ?? (triggerProps.ref as Ref<HTMLElement> | undefined))
+    : undefined;
+  const setTriggerRef = useCallback((node: HTMLElement | null) => {
+    triggerRef.current = node;
+    if (typeof existingTriggerRef === 'function') existingTriggerRef(node);
+    else if (existingTriggerRef && typeof existingTriggerRef === 'object') {
+      (existingTriggerRef as MutableRefObject<HTMLElement | null>).current = node;
+    }
+  }, [existingTriggerRef]);
   const triggerElement = isValidElement(trigger) ? cloneElement(trigger as ReactElement<Record<string, unknown>>, {
-    ref: (node: HTMLElement | null) => { triggerRef.current = node; },
+    ref: setTriggerRef,
     id: (triggerProps.id as string | undefined) ?? triggerId,
     'aria-haspopup': 'menu',
     'aria-expanded': open,

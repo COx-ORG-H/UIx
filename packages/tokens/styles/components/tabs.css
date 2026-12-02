@@ -95,4 +95,5 @@
   @media (forced-colors: active) { .uix-tabs__indicator { display: none; } }
 
   @media (prefers-reduced-motion: reduce) { .uix-tabs--scroll { scroll-behavior: auto; } }
+  @media (prefers-reduced-motion: no-preference) { :root[data-motion="reduce"] .uix-tabs--scroll { scroll-behavior: auto; } }
 }

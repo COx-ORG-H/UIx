@@ -145,7 +145,7 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, locale, hour12, mounted]);
 
-  const { open, show, hide, triggerProps } = useFieldPopover(popoverId, () => inputRef.current?.focus({ preventScroll: true }), onOpenChange);
+  const { open, show, hide, onFieldKeyDown, triggerProps } = useFieldPopover(popoverId, () => inputRef.current?.focus({ preventScroll: true }), onOpenChange);
   const locked = !!disabled || !!readOnly;
 
   /** Read the typed text. Returns whether the field is now in a good state. */
@@ -238,15 +238,7 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
 
   return <div
     ref={anchorRef} className={cx('uix-date-picker', 'uix-time-picker', size === 'sm' && 'uix-date-picker--sm', className)} style={style}
-    onKeyDown={(event) => {
-      // Escape while the list is open belongs to the field: it closes the list, not a drawer around it,
-      // and the field takes focus back (inside a modal dialog the browser parks it on the dialog).
-      if (event.key !== 'Escape' || !open) return;
-      event.stopPropagation();
-      event.preventDefault();
-      hide(false);
-      inputRef.current?.focus({ preventScroll: true });
-    }}
+    onKeyDown={onFieldKeyDown}
   >
     <div className="uix-date-picker__control">
       <input

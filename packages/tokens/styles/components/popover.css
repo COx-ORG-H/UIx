@@ -20,6 +20,13 @@
   [popover].uix-popover:not(:popover-open) { display: none; }
   @starting-style { [popover].uix-popover:popover-open { opacity: 0; transform: var(--popover-from); } }
   [popover].uix-popover[data-uix-placing]:popover-open { opacity: 0; transform: var(--popover-from); transition: none; }
+  /* reduced motion fades only (else the closed/starting scale snaps while opacity fades) */
+  @media (prefers-reduced-motion: reduce) {
+    [popover].uix-popover { --popover-from: none; transform: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-motion="reduce"] [popover].uix-popover { --popover-from: none; transform: none; }
+  }
 }
 
 /* Popconfirm — the anchored single-step confirmation (HAR-1356) */

@@ -206,8 +206,8 @@ function RangeCalendar({
               data-in-range={isDateInRange(day.date, value) || undefined} aria-pressed={edge != null || isDateInRange(day.date, value)}
               aria-label={`${dateLabel(day.date, locale)}${edge ? `, ${edge === 'start' ? labels.rangeStart : labels.rangeEnd}` : isDateInRange(day.date, value) ? `, ${labels.inRange}` : ''}`}
               aria-current={day.date === todayDate ? 'date' : undefined}
-              tabIndex={activeDate === day.date ? 0 : -1} disabled={unavailable}
-              onFocus={() => setActiveDate(day.date)} onKeyDown={(event) => onDateKeyDown(event, day.date)} onClick={() => choose(day.date)}
+              tabIndex={activeDate === day.date ? 0 : -1} aria-disabled={unavailable || undefined}
+              onFocus={() => setActiveDate(day.date)} onKeyDown={(event) => onDateKeyDown(event, day.date)} onClick={() => { if (!unavailable) choose(day.date); }}
             >{day.day}</button>;
           })}
         </div>

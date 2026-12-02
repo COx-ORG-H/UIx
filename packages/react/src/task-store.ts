@@ -174,14 +174,15 @@ export function createTaskStore(): TaskStore {
     if (status === 'cancelled') {
       const controller = controllers.get(id);
       const onCancel = cancelHandlers.get(id);
+      cancelHandlers.delete(id);
       // the state changes first, so a work loop that reacts to the abort sees a cancelled task
       patchOne(id, (r) => ({ ...r, status, message: result.message, action: result.action, finishedAt: Date.now(), version: r.version + 1 }));
       controller?.abort();
       onCancel?.();
     } else {
+      cancelHandlers.delete(id);
       patchOne(id, (r) => ({ ...r, status, message: result.message, action: result.action, finishedAt: Date.now(), version: r.version + 1 }));
     }
-    cancelHandlers.delete(id);
     const after = result.dismissAfter;
     if (typeof after === 'number' && Number.isFinite(after) && after >= 0 && typeof setTimeout === 'function') {
       clearTimer(id);
@@ -199,9 +200,10 @@ export function createTaskStore(): TaskStore {
     // a generated id never lands on one a caller chose (or one still held by dismissed work)
     while (id === undefined || (options.id === undefined && (records.some((r) => r.id === id) || controllers.has(id)))) id = `uix-task-${++counter}`;
     const existing = records.find((r) => r.id === id);
-    if (existing?.status === 'running') {
-      // restarting a running task: the old run is over
-      controllers.get(id)?.abort();
+    const prev = controllers.get(id);
+    if (prev && (!existing || existing.status === 'running')) {
+      // restarting a running task (including one dismissed from the tray): the old run is over
+      prev.abort();
     }
     clearTimer(id);
     const controller = new AbortController();

@@ -39,13 +39,16 @@ function jsonEqual(a: JsonValue | undefined, b: JsonValue | undefined): boolean 
 }
 
 function classify(base: JsonValue | undefined, current: JsonValue | undefined, incoming: JsonValue | undefined): DiffKind {
-  if (base === undefined) return 'added';
-  if (incoming === undefined) return 'removed';
   const currentChanged = !jsonEqual(base, current);
   const incomingChanged = !jsonEqual(base, incoming);
   if (currentChanged && incomingChanged && !jsonEqual(current, incoming)) return 'conflicted';
+  if (base === undefined) return 'added';
+  if (incoming === undefined) return 'removed';
   return 'changed';
 }
+
+const formatSegment = (key: string): string =>
+  key.includes('.') || key.includes('[') || key.includes(']') ? `[${JSON.stringify(key)}]` : `.${key}`;
 
 export function buildThreeWayDiff(
   base: JsonValue | undefined,
@@ -61,7 +64,7 @@ export function buildThreeWayDiff(
       isJsonObject(base) ? base[key] : undefined,
       isJsonObject(current) ? current[key] : undefined,
       isJsonObject(incoming) ? incoming[key] : undefined,
-      `${path}.${key}`,
+      `${path}${formatSegment(key)}`,
     ));
   }
   return [{ path, kind: classify(base, current, incoming), base, current, incoming }];

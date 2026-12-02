@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, HTMLAttributes, MouseEvent } from 'react';
 import { cx } from '../cx.js';
 import { useUixLabels } from '../labels-context.js';
@@ -95,6 +95,8 @@ export interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
   navigationLabel?: ReactNode;
 }
 
+const DEFAULT_MAIN_ID_PREFIX = 'uix-main';
+
 export function AppShell({
   layout = 'frame',
   nav,
@@ -107,7 +109,7 @@ export function AppShell({
   focus,
   onExitFocus,
   mainBleed,
-  mainId = 'uix-main',
+  mainId: mainIdProp,
   sidebar,
   topbar,
   children,
@@ -118,6 +120,9 @@ export function AppShell({
   className,
   ...props
 }: AppShellProps) {
+  const generatedMainId = useId();
+  const mainId = mainIdProp ?? `${DEFAULT_MAIN_ID_PREFIX}-${generatedMainId}`;
+  const drawerId = useId();
   const uixLabels = useUixLabels();
   const phoneNav = (phoneNavProp ?? (layout === 'viewport' ? 'drawer' : 'none')) === 'drawer';
   const skipToContentLabel = skipToContentLabelProp ?? uixLabels.appShell?.skipToContent ?? 'Skip to content';
@@ -176,7 +181,7 @@ export function AppShell({
   }, [phoneNav, drawerOpen]);
 
   const phoneButton = phoneNav && sidebar ? (
-    <button type="button" className="uix-shell__nav-button uix-btn uix-btn--ghost uix-btn--icon" aria-label={openNavLabel} aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
+    <button type="button" className="uix-shell__nav-button uix-btn uix-btn--ghost uix-btn--icon" aria-label={openNavLabel} aria-haspopup="dialog" aria-expanded={drawerOpen} aria-controls={drawerId} onClick={() => setDrawerOpen(true)}>
       <MenuIcon />
     </button>
   ) : null;
@@ -220,7 +225,7 @@ export function AppShell({
         {children}
       </main>
       {phoneButton && (
-        <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} side="start" title={navigationLabel} className="uix-shell__nav-drawer">
+        <Drawer id={drawerId} open={drawerOpen} onClose={() => setDrawerOpen(false)} side="start" title={navigationLabel} className="uix-shell__nav-drawer">
           {(drawerOpen || drawerMounted) && (
             <ShellDrawerContext.Provider value>
               <div ref={drawerBodyRef} className="uix-shell__nav-drawer-body" onClick={closeOnLink}>{sidebar}</div>

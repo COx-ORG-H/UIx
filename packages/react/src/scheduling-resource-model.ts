@@ -116,10 +116,23 @@ export function layoutResourceColumn(spans: readonly SchedulingResourceSpan[], s
     const to = Math.min(end, axisEnd);
     const edges = { continuesBefore: start < axisStart, continuesAfter: end > axisEnd };
     if (span.kind === 'free') {
-      for (const slot of slots) {
+      const startIndex = slotMs > 0 ? Math.max(0, Math.floor((from - axisStart) / slotMs)) : 0;
+      const endIndex = slotMs > 0 ? Math.min(slots.length - 1, Math.ceil((to - axisStart) / slotMs)) : slots.length - 1;
+      for (let i = startIndex; i <= endIndex; i++) {
+        const slot = slots[i]!;
         const a = Math.max(from, slot.start);
         const b = Math.min(to, slot.end);
-        if (b > a) pieces.push({ key: `${span.id}@${a}`, span, kind: 'free', start: a, end: b, ...edges });
+        if (b > a) {
+          pieces.push({
+            key: `${span.id}@${a}`,
+            span,
+            kind: 'free',
+            start: a,
+            end: b,
+            continuesBefore: start < axisStart && a === axisStart,
+            continuesAfter: end > axisEnd && b === axisEnd,
+          });
+        }
       }
     } else pieces.push({ key: span.id, span, kind: span.kind, start: from, end: to, ...edges });
   }

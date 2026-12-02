@@ -394,6 +394,18 @@ export function useAnchoredPosition(
     };
   }, [open, reposition, anchor, floatingRef, release, uncap]);
 
+  const prevOpts = useRef({ placement, offset, padding, shiftMainAxis, capHeight });
+  useIsomorphicLayoutEffect(() => {
+    const prev = prevOpts.current;
+    const placementChanged = prev.placement !== placement;
+    const changed = placementChanged || prev.offset !== offset || prev.padding !== padding
+      || prev.shiftMainAxis !== shiftMainAxis || prev.capHeight !== capHeight;
+    prevOpts.current = { placement, offset, padding, shiftMainAxis, capHeight };
+    if (!changed) return;
+    if (placementChanged) side.current = null;
+    if (open) reposition();
+  }, [open, placement, offset, padding, shiftMainAxis, capHeight, reposition]);
+
   const watchAnchor = open && !!onAnchorHidden;
   useEffect(() => {
     const anchorEl = resolveAnchor(anchor);

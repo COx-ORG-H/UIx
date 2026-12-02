@@ -100,7 +100,7 @@ export function ShortcutSheet({ open: openProp, onOpenChange, keys = '?', charac
   if (open && !wasOpen.current && typeof document !== 'undefined') opener.current = document.activeElement;
   wasOpen.current = open;
 
-  useShortcut({ id: SHORTCUT_SHEET_ID, keys: keys ?? '', enabled: keys !== null, label: labels.open, scope: 'global', handler: () => setOpen(!open) });
+  useShortcut({ id: SHORTCUT_SHEET_ID, keys: keys ?? '', enabled: keys !== null, label: labels.open, scope: 'global', allowInModal: open, handler: () => setOpen(!open) });
 
   const hintId = useId();
   const headingBase = useId();

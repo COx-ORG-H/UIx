@@ -26,15 +26,21 @@ export type Row = Record<string, unknown>;
 
 /* ── sorting ─────────────────────────────────────────────────────────────────── */
 
+const isEmptyValue = (v: unknown): boolean => v == null || (typeof v === 'number' && Number.isNaN(v));
+
 // Constructing collation options inside String#localeCompare is disproportionately
 // expensive in a hot sort comparator. `compareFor` caches one numeric, case-insensitive
 // collator per locale and reuses its locale state across every table.
 function compare(a: unknown, b: unknown, text: (a: string, b: string) => number): number {
-  if (a == null && b == null) return 0;
-  if (a == null) return -1;
-  if (b == null) return 1;
-  if (typeof a === 'number' && typeof b === 'number') return a - b;
-  return text(String(a), String(b));
+  const aEmpty = isEmptyValue(a);
+  const bEmpty = isEmptyValue(b);
+  if (aEmpty && bEmpty) return 0;
+  if (aEmpty) return -1;
+  if (bEmpty) return 1;
+  if (typeof a === 'number' && typeof b === 'number') return a === b ? 0 : a < b ? -1 : 1;
+  const sa = typeof a === 'string' ? a : String(a);
+  const sb = typeof b === 'string' ? b : String(b);
+  return sa === sb ? 0 : text(sa, sb);
 }
 
 /**
@@ -43,17 +49,142 @@ function compare(a: unknown, b: unknown, text: (a: string, b: string) => number)
  * `locale` with numbers by value (`compareFor`); without it, the runtime's.
  */
 export function multiSort<T extends Row>(rows: readonly T[], keys: readonly SortKey[], locale?: string | readonly string[]): T[] {
-  if (!keys.length) return rows.slice();
+  const n = rows.length;
+  if (!keys.length || n < 2) return rows.slice();
   const text = compareFor(locale);
-  // Array sorting is stable in the ES2020 target, so a single copied array avoids
-  // the former decorate/sort/unwrap arrays and one wrapper object per row.
-  return rows.slice().sort((a, b) => {
-      for (const k of keys) {
-        const c = compare(a[k.field], b[k.field], text);
-        if (c !== 0) return k.dir === 'ascending' ? c : -c;
+  const order = new Array<number>(n);
+  for (let i = 0; i < n; i += 1) order[i] = i;
+
+  if (keys.length === 1) {
+    const field = keys[0]!.field;
+    const sign = keys[0]!.dir === 'ascending' ? 1 : -1;
+    const vals = new Array<number | string | null>(n);
+    let allNumbers = true;
+    let allStrings = true;
+    const uniqueCap = Math.min(4096, Math.floor(n / 2));
+    let uniqueSet: Set<string> | null = n >= 64 ? new Set<string>() : null;
+
+    for (let i = 0; i < n; i += 1) {
+      const raw = rows[i]![field];
+      if (isEmptyValue(raw)) {
+        vals[i] = null;
+      } else if (typeof raw === 'number') {
+        vals[i] = raw;
+        allStrings = false;
+        uniqueSet = null;
+      } else {
+        const s = typeof raw === 'string' ? raw : String(raw);
+        vals[i] = s;
+        allNumbers = false;
+        if (uniqueSet) {
+          uniqueSet.add(s);
+          if (uniqueSet.size > uniqueCap) uniqueSet = null;
+        }
+      }
+    }
+
+    if (allNumbers) {
+      order.sort((ia, ib) => {
+        const a = vals[ia] as number | null;
+        const b = vals[ib] as number | null;
+        if (a === b) return 0;
+        if (a === null) return -sign;
+        if (b === null) return sign;
+        return (a < b ? -1 : 1) * sign;
+      });
+    } else if (allStrings && uniqueSet && uniqueSet.size > 0) {
+      // Rank unique strings once with the locale collator (assigning equal ranks to
+      // collator-equal ties to preserve stability) so the main sort compares integers.
+      const unique = Array.from(uniqueSet).sort(text);
+      const ranks = new Map<string, number>();
+      let rank = 0;
+      ranks.set(unique[0]!, 0);
+      for (let i = 1; i < unique.length; i += 1) {
+        if (text(unique[i - 1]!, unique[i]!) !== 0) rank += 1;
+        ranks.set(unique[i]!, rank);
+      }
+      const rowRanks = new Int32Array(n);
+      for (let i = 0; i < n; i += 1) {
+        const v = vals[i] as string | null;
+        rowRanks[i] = v === null ? -1 : ranks.get(v)!;
+      }
+      order.sort((ia, ib) => {
+        const d = rowRanks[ia]! - rowRanks[ib]!;
+        return d === 0 ? 0 : d * sign;
+      });
+    } else if (allStrings) {
+      order.sort((ia, ib) => {
+        const a = vals[ia] as string | null;
+        const b = vals[ib] as string | null;
+        if (a === b) return 0;
+        if (a === null) return -sign;
+        if (b === null) return sign;
+        return text(a, b) * sign;
+      });
+    } else {
+      order.sort((ia, ib) => {
+        const c = compare(vals[ia], vals[ib], text);
+        return c === 0 ? 0 : c * sign;
+      });
+    }
+  } else {
+    const klen = keys.length;
+    const dirs = new Int8Array(klen);
+    const cols: (number | string | null)[][] = new Array(klen);
+    const isNumCol = new Uint8Array(klen);
+    const isStrCol = new Uint8Array(klen);
+    for (let k = 0; k < klen; k += 1) {
+      const key = keys[k]!;
+      dirs[k] = key.dir === 'ascending' ? 1 : -1;
+      const col = new Array<number | string | null>(n);
+      let allNum = true;
+      let allStr = true;
+      for (let i = 0; i < n; i += 1) {
+        const raw = rows[i]![key.field];
+        if (isEmptyValue(raw)) {
+          col[i] = null;
+        } else if (typeof raw === 'number') {
+          col[i] = raw;
+          allStr = false;
+        } else {
+          col[i] = typeof raw === 'string' ? raw : String(raw);
+          allNum = false;
+        }
+      }
+      cols[k] = col;
+      isNumCol[k] = allNum ? 1 : 0;
+      isStrCol[k] = allStr ? 1 : 0;
+    }
+    order.sort((ia, ib) => {
+      for (let k = 0; k < klen; k += 1) {
+        const col = cols[k]!;
+        const a = col[ia];
+        const b = col[ib];
+        if (a === b) continue;
+        const sign = dirs[k]!;
+        if (a === null) return -sign;
+        if (b === null) return sign;
+        let c: number;
+        if (isNumCol[k]) {
+          c = (a as number) < (b as number) ? -1 : 1;
+        } else if (isStrCol[k]) {
+          c = text(a as string, b as string);
+        } else if (typeof a === 'number' && typeof b === 'number') {
+          c = a < b ? -1 : 1;
+        } else {
+          const sa = typeof a === 'string' ? a : String(a);
+          const sb = typeof b === 'string' ? b : String(b);
+          c = sa === sb ? 0 : text(sa, sb);
+        }
+        if (c !== 0) return c * sign;
       }
       return 0;
     });
+  }
+
+  const out = new Array<T>(n);
+  for (let i = 0; i < n; i += 1) out[i] = rows[order[i]!]!;
+  return out;
 }
 
 /** Cycle a header's sort state: none → ascending → descending → none. */
@@ -104,7 +235,10 @@ export function enumColumnFilter(field: string, value: { kind: 'enum'; values: r
 }
 
 function asNum(v: unknown): number {
-  return typeof v === 'number' ? v : Number(v);
+  if (v == null || typeof v === 'boolean') return NaN;
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string' && v.trim() === '') return NaN;
+  return Number(v);
 }
 
 /**
@@ -123,30 +257,80 @@ function asTime(v: unknown): number {
 }
 
 /**
- * Date comparisons, kept separate from `number` because date cells (Date | ISO
- * string | epoch) must be read through `asTime`, not `asNum` (which yields NaN
- * for ISO strings and so matches zero rows). `eq` compares by exact instant —
- * for a whole-day match, use `between` across the day's bounds.
+ * Compile one filter into a row predicate once (pre-parsing date timestamps, numeric bounds,
+ * enum Sets, and folded text matchers) so `applyFilters` does zero per-row parsing/allocation.
  */
-function matchDate(cell: unknown, f: ColumnFilter): boolean {
-  const c = asTime(cell);
-  if (Number.isNaN(c)) return false;
-  switch (f.op) {
-    case 'eq': return c === asTime(f.value);
-    case 'lt': return c < asTime(f.value);
-    case 'gt': return c > asTime(f.value);
-    case 'between': {
-      const [lo, hi] = (f.value as Primitive[]).map(asTime);
-      return c >= lo && c <= hi;
+function compileFilter(f: ColumnFilter, locale: string | undefined): (row: Row) => boolean {
+  const field = f.field;
+  if (f.kind === 'date') {
+    switch (f.op) {
+      case 'eq': {
+        const target = asTime(f.value);
+        return (row) => { const c = asTime(row[field]); return !Number.isNaN(c) && c === target; };
+      }
+      case 'lt': {
+        const target = asTime(f.value);
+        return (row) => { const c = asTime(row[field]); return !Number.isNaN(c) && c < target; };
+      }
+      case 'gt': {
+        const target = asTime(f.value);
+        return (row) => { const c = asTime(row[field]); return !Number.isNaN(c) && c > target; };
+      }
+      case 'between': {
+        const arr = Array.isArray(f.value) ? f.value : [];
+        const lo = asTime(arr[0]);
+        const hi = asTime(arr[1]);
+        return (row) => { const c = asTime(row[field]); return !Number.isNaN(c) && c >= lo && c <= hi; };
+      }
+      default:
+        return (row) => !Number.isNaN(asTime(row[field]));
     }
-    default: return true;
   }
-}
-
-/** A compiled text test for one `contains` / `startsWith` filter, folded for `locale`. */
-function textTest(f: ColumnFilter, locale: string | undefined): ((text: string) => boolean) | null {
-  if (f.kind === 'date' || (f.op !== 'contains' && f.op !== 'startsWith')) return null;
-  return textMatcher(String(f.value ?? ''), foldContext(locale), f.op);
+  switch (f.op) {
+    case 'isAnyOf': {
+      if (!Array.isArray(f.value)) return () => false;
+      const set = new Set<unknown>(f.value);
+      return (row) => set.has(row[field]);
+    }
+    case 'isNoneOf': {
+      if (!Array.isArray(f.value)) return () => false;
+      const set = new Set<unknown>(f.value);
+      return (row) => !set.has(row[field]);
+    }
+    case 'contains':
+    case 'startsWith': {
+      const test = textMatcher(String(f.value ?? ''), foldContext(locale), f.op);
+      return (row) => test(String(row[field] ?? ''));
+    }
+    case 'equals': {
+      const target = String(f.value ?? '');
+      return (row) => String(row[field] ?? '') === target;
+    }
+    case 'eq': {
+      const target = asNum(f.value);
+      return (row) => asNum(row[field]) === target;
+    }
+    case 'lt': {
+      const target = asNum(f.value);
+      return (row) => asNum(row[field]) < target;
+    }
+    case 'gt': {
+      const target = asNum(f.value);
+      return (row) => asNum(row[field]) > target;
+    }
+    case 'between': {
+      const arr = Array.isArray(f.value) ? f.value : [];
+      const lo = asNum(arr[0]);
+      const hi = asNum(arr[1]);
+      return (row) => { const n = asNum(row[field]); return n >= lo && n <= hi; };
+    }
+    case 'is': {
+      const target = Boolean(f.value);
+      return (row) => Boolean(row[field]) === target;
+    }
+    default:
+      return () => true;
+  }
 }
 
 /**
@@ -154,35 +338,23 @@ function textTest(f: ColumnFilter, locale: string | undefined): ((text: string) 
  * (see `foldForSearch`); `equals` stays exact.
  */
 export function matchFilter(row: Row, f: ColumnFilter, locale?: string): boolean {
-  return matchWith(row, f, textTest(f, locale));
-}
-
-function matchWith(row: Row, f: ColumnFilter, text: ((text: string) => boolean) | null): boolean {
-  const cell = row[f.field];
-  if (f.kind === 'date') return matchDate(cell, f); // date ops need instant comparison, not asNum
-  switch (f.op) {
-    case 'isAnyOf':  return Array.isArray(f.value) && f.value.includes(cell as Primitive);
-    case 'isNoneOf': return Array.isArray(f.value) && !f.value.includes(cell as Primitive);
-    case 'contains':
-    case 'startsWith': return text!(String(cell ?? ''));
-    case 'equals':   return String(cell ?? '') === String(f.value ?? '');
-    case 'eq':  return asNum(cell) === asNum(f.value);
-    case 'lt':  return asNum(cell) < asNum(f.value);
-    case 'gt':  return asNum(cell) > asNum(f.value);
-    case 'between': {
-      const [lo, hi] = (f.value as Primitive[]).map(asNum);
-      return asNum(cell) >= lo && asNum(cell) <= hi;
-    }
-    case 'is':  return Boolean(cell) === Boolean(f.value);
-    default:    return true;
-  }
+  return compileFilter(f, locale)(row);
 }
 
 /** Keep rows that satisfy EVERY active filter (AND across columns), text folded for `locale`. */
 export function applyFilters<T extends Row>(rows: readonly T[], filters: readonly ColumnFilter[], locale?: string): T[] {
   if (!filters.length) return rows.slice();
-  const tests = filters.map((f) => textTest(f, locale));
-  return rows.filter((r) => filters.every((f, i) => matchWith(r, f, tests[i] ?? null)));
+  const compiled = filters.map((f) => compileFilter(f, locale));
+  const flen = compiled.length;
+  const out: T[] = [];
+  outer: for (let i = 0; i < rows.length; i += 1) {
+    const r = rows[i]!;
+    for (let j = 0; j < flen; j += 1) {
+      if (!compiled[j]!(r)) continue outer;
+    }
+    out.push(r);
+  }
+  return out;
 }
 
 /* ── full-text search + highlight ────────────────────────────────────────────── */
@@ -196,10 +368,26 @@ export function searchRows<T extends Row>(rows: readonly T[], query: string, fie
   const q = query.trim();
   if (!q) return rows.slice();
   const matches = textMatcher(q, foldContext(locale));
-  return rows.filter((r) => {
-    const vals = fields ? fields.map((f) => r[f]) : Object.values(r);
-    return vals.some((v) => v != null && matches(String(v)));
-  });
+  const out: T[] = [];
+  if (fields) {
+    const flen = fields.length;
+    for (let i = 0; i < rows.length; i += 1) {
+      const r = rows[i]!;
+      for (let j = 0; j < flen; j += 1) {
+        const v = r[fields[j]!];
+        if (v != null && matches(String(v))) { out.push(r); break; }
+      }
+    }
+  } else {
+    for (let i = 0; i < rows.length; i += 1) {
+      const vals = Object.values(rows[i]!);
+      for (let j = 0; j < vals.length; j += 1) {
+        const v = vals[j];
+        if (v != null && matches(String(v))) { out.push(rows[i]!); break; }
+      }
+    }
+  }
+  return out;
 }
 
 export interface Segment { text: string; match: boolean; }
@@ -294,18 +482,22 @@ function serializeFilter(f: ColumnFilter): string {
 function parseFilter(tok: string): ColumnFilter | null {
   const parts = tok.split('~');
   let field: string, kind: FilterKind, op: FilterOp, raw: string;
-  if (parts.length >= 4) {
-    [field, kind, op, raw] = [unescapePart(parts[0]), parts[1] as FilterKind, parts[2] as FilterOp, parts[3] ?? ''];
-  } else {
-    // legacy `field~op~value` (no kind) — infer the kind so restored value types stay correct
-    [field, op, raw] = [unescapePart(parts[0]), parts[1] as FilterOp, parts[2] ?? ''];
-    kind = kindFromOp(op);
+  try {
+    if (parts.length >= 4) {
+      [field, kind, op, raw] = [unescapePart(parts[0]), parts[1] as FilterKind, parts[2] as FilterOp, parts[3] ?? ''];
+    } else {
+      // legacy `field~op~value` (no kind) — infer the kind so restored value types stay correct
+      [field, op, raw] = [unescapePart(parts[0]), parts[1] as FilterOp, parts[2] ?? ''];
+      kind = kindFromOp(op);
+    }
+    if (!field || !op) return null;
+    const value: Primitive | Primitive[] = ARRAY_OPS.has(op)
+      ? raw.split('|').filter((s) => s !== '').map((s) => parseScalar(unescapePart(s), kind))
+      : parseScalar(unescapePart(raw), kind);
+    return { field, kind, op, value };
+  } catch {
+    return null;
   }
-  if (!field || !op) return null;
-  const value: Primitive | Primitive[] = ARRAY_OPS.has(op)
-    ? raw.split('|').filter((s) => s !== '').map((s) => parseScalar(unescapePart(s), kind))
-    : parseScalar(unescapePart(raw), kind);
-  return { field, kind, op, value };
 }
 
 /** Serialize a view to a compact, linkable query string (no leading '?'). */

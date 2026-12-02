@@ -507,13 +507,14 @@ export function SchedulingTimeline({
   useEffect(() => {
     if (!virtual || !scroller) return undefined;
     let frame = 0;
+    const measureUnits = () => {
+      const probe = probeRef.current;
+      if (!probe) return;
+      const [row, pad, head] = Array.from(probe.children, (child) => child.getBoundingClientRect().height);
+      if (row && pad && head) setUnits((current) => (current.row === row && current.pad === pad && current.head === head ? current : { row, pad, head }));
+    };
     const measure = () => {
       frame = 0;
-      const probe = probeRef.current;
-      if (probe) {
-        const [row, pad, head] = Array.from(probe.children, (child) => child.getBoundingClientRect().height);
-        if (row && pad && head) setUnits((current) => (current.row === row && current.pad === pad && current.head === head ? current : { row, pad, head }));
-      }
       const box = scroller.getBoundingClientRect();
       const viewport = window.innerHeight || document.documentElement.clientHeight || 0;
       const shown = Math.min(box.bottom, viewport) - Math.max(box.top, 0);
@@ -529,18 +530,30 @@ export function SchedulingTimeline({
       // A frame that ran at once has already cleared the flag.
       if (frame === -1) frame = handle || 1;
     };
+    const onResize = () => {
+      measureUnits();
+      schedule();
+    };
+    const onWindowScroll = (event: Event) => {
+      const target = event.target;
+      if (target === scroller) return;
+      if (target === document || target === window || (target instanceof Node && target.contains(scroller))) {
+        schedule();
+      }
+    };
+    measureUnits();
     measure();
     measureViewRef.current = measure;
     scroller.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('scroll', schedule, { passive: true, capture: true });
-    window.addEventListener('resize', schedule);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    window.addEventListener('scroll', onWindowScroll, { passive: true, capture: true });
+    window.addEventListener('resize', onResize);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
     observer?.observe(scroller);
     return () => {
       measureViewRef.current = null;
       scroller.removeEventListener('scroll', schedule);
-      window.removeEventListener('scroll', schedule, { capture: true });
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', onWindowScroll, { capture: true });
+      window.removeEventListener('resize', onResize);
       observer?.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
@@ -818,12 +831,8 @@ export function SchedulingTimeline({
   const stateText = (item: Item) => (item.state ? labels.states[item.state] : item.status ? labels.statuses[item.status] : labels.states.scheduled);
   // The title in a bar's name is the bar's own words: the string `renderItem` returns ("08:00 Schema
   // update") and its meta, so a voice command made of what is on screen finds it (WCAG 2.5.3).
-  const shownTitle = (item: Item) => {
-    const custom = renderItem?.(item);
-    return [typeof custom === 'string' ? custom : item.title, item.meta].filter(Boolean).join(' ');
-  };
-  const itemName = (item: Item, conflict: boolean) => item.accessibleName
-    ?? [fillLabel(labels.item, { title: shownTitle(item), state: stateText(item), start: fmtInstant(item.start), end: fmtInstant(item.end), conflict: conflict ? labels.conflict : '' }), ...(item.markers ?? []).map((marker) => marker.label)].join(', ');
+  const itemName = (item: Item, conflict: boolean, custom: ReactNode) => item.accessibleName
+    ?? [fillLabel(labels.item, { title: [typeof custom === 'string' ? custom : item.title, item.meta].filter(Boolean).join(' '), state: stateText(item), start: fmtInstant(item.start), end: fmtInstant(item.end), conflict: conflict ? labels.conflict : '' }), ...(item.markers ?? []).map((marker) => marker.label)].join(', ');
   /** An item that uses none of the generic props is an older item and keeps its `data-state`. */
   const dataState = (item: Item) => item.state ?? (item.band === undefined && item.status === undefined && item.markers === undefined && item.accessibleName === undefined ? 'scheduled' : undefined);
   const overlayWords = (overlay: SchedulingTimelineOverlay) => [overlay.kindLabel ?? (overlay.kind ? labels.overlays[overlay.kind] : undefined), overlay.label, overlay.scopeLabel].filter(Boolean).join(', ');
@@ -835,53 +844,75 @@ export function SchedulingTimeline({
   const trackStyle = { minWidth: `calc(${Math.max(ticks.length - 1, 1)} * ${tickWidth ?? TICK_WIDTH[scale]})` } as CSSProperties;
   const nowPos = now ? placeSpan({ start: now, end: now }, range) : null;
 
-  /** Where a row can carry a window: a lane over its whole height, a collapsed group on the strip under its head. */
-  const stretchOf = (index: number): Stretch | null => {
-    const row = rows[index]!;
-    if (row.kind === 'lane') return { row: index, from: extents[index]!, to: extents[index + 1]! };
-    if (!strips.has(index)) return null;
-    const top = extents[index]!;
-    return { row: index, from: { subRows: top.subRows, lanes: top.lanes, heads: top.heads + 1 }, to: extents[index + 1]! };
-  };
-  /**
-   * Where the words of a window go in a run of stretches: the top of the first one. In a
-   * virtual timeline, the first that starts inside the viewport, so the words are on screen
-   * wherever the timeline is scrolled; none when the run is out of view.
-   */
-  const labelTopIn = (run: readonly Stretch[]): string[] => {
-    for (const stretch of run) {
-      if (!virtual) return [extentCss(stretch.from)];
-      if (stretch.row < windowStart) continue;
-      const top = px(stretch.from);
-      if (top > view.top + view.height + overscan) return [];
-      if (top >= view.top) return [extentCss(stretch.from)];
-    }
-    return [];
-  };
-  /** The clip that limits one element to the rows of the lanes it names, and where its words go. Null: nothing to draw. */
-  const scopeOf = (targets: ReadonlySet<string> | null): Scope | null => {
-    if (targets === null) {
-      // Over every row: no clip (a group head lies over it). The words go on the first lane, or on the first strip when no lane is open.
-      const all = rows.flatMap((_, index) => stretchOf(index) ?? []);
-      const onLane = labelTopIn(all.filter((stretch) => rows[stretch.row]!.kind === 'lane'));
-      return { scope: 'all', labelTops: onLane.length > 0 ? onLane : labelTopIn(all) };
-    }
-    // A collapsed group is one row that stands for its lanes: a window over one of them is drawn
-    // on the strip of that row, so it stays in sight and in reach while its lanes are not.
-    const covers = (row: Row) => (row.kind === 'lane' ? targets.has(row.lane.id) : row.collapsed && [...row.stands].some((laneId) => targets.has(laneId)));
-    const runs: Stretch[][] = [];
-    rows.forEach((row, index) => {
-      const stretch = covers(row) ? stretchOf(index) : null;
-      if (!stretch) return;
-      const last = runs[runs.length - 1];
-      // Stretches that meet are one run: one rectangle of the clip, one set of words.
-      if (last && sameExtent(last[last.length - 1]!.to, stretch.from)) last.push(stretch); else runs.push([stretch]);
+  const overlayKeys = useMemo(() => uniqueKeys(overlays.map((overlay) => overlay.id)), [overlays]);
+  const markerKeys = useMemo(() => uniqueKeys(markers.map((marker) => marker.id)), [markers]);
+  const overlayTargets = useMemo(() => overlays.map(lanesOf), [overlays]);
+  const markerTargets = useMemo(() => markers.map(lanesOf), [markers]);
+  // With fixed rows everything is drawn once over the body and clipped to its lanes. Without,
+  // a window or marker for one lane is drawn in that lane, where the row can still grow.
+  const inLayerTarget = (targets: ReadonlySet<string> | null) => fixed || targets === null;
+
+  // Static clip geometry for layer overlays and markers (independent of scroll position).
+  type StaticScope = { scope: 'all'; allStretches: Stretch[]; laneStretches: Stretch[] } | { scope: 'lanes'; clip: string; runs: Stretch[][] };
+  const { overlayStaticScopes, markerStaticScopes } = useMemo(() => {
+    const stretchOf = (index: number): Stretch | null => {
+      const row = rows[index]!;
+      if (row.kind === 'lane') return { row: index, from: extents[index]!, to: extents[index + 1]! };
+      if (!strips.has(index)) return null;
+      const top = extents[index]!;
+      return { row: index, from: { subRows: top.subRows, lanes: top.lanes, heads: top.heads + 1 }, to: extents[index + 1]! };
+    };
+    let allScopeCache: StaticScope | null = null;
+    const buildAllScope = (): StaticScope => {
+      if (!allScopeCache) {
+        const allStretches = rows.flatMap((_, index) => stretchOf(index) ?? []);
+        const laneStretches = allStretches.filter((stretch) => rows[stretch.row]!.kind === 'lane');
+        allScopeCache = { scope: 'all', allStretches, laneStretches };
+      }
+      return allScopeCache;
+    };
+    const buildStatic = (targets: ReadonlySet<string> | null): StaticScope | null => {
+      if (targets === null) return buildAllScope();
+      const covers = (row: Row) => (row.kind === 'lane' ? targets.has(row.lane.id) : row.collapsed && [...row.stands].some((laneId) => targets.has(laneId)));
+      const runs: Stretch[][] = [];
+      rows.forEach((row, index) => {
+        const stretch = covers(row) ? stretchOf(index) : null;
+        if (!stretch) return;
+        const last = runs[runs.length - 1];
+        // Stretches that meet are one run: one rectangle of the clip, one set of words.
+        if (last && sameExtent(last[last.length - 1]!.to, stretch.from)) last.push(stretch); else runs.push([stretch]);
+      });
+      if (runs.length === 0) return null;
+      const clip = `polygon(${runs.map((run) => { const from = extentCss(run[0]!.from); const to = extentCss(run[run.length - 1]!.to); return `0 ${from}, 100% ${from}, 100% ${to}, 0 ${to}`; }).join(', ')})`;
+      return { scope: 'lanes', clip, runs };
+    };
+    return {
+      overlayStaticScopes: overlayTargets.map((targets) => (inLayerTarget(targets) ? buildStatic(targets) : null)),
+      markerStaticScopes: markerTargets.map((targets) => (inLayerTarget(targets) ? buildStatic(targets) : null)),
+    };
+  }, [rows, extents, strips, overlayTargets, markerTargets, fixed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Scroll-dependent label positions derived from the cached static stretches.
+  const overlayLayerScopes = useMemo<(Scope | null)[]>(() => {
+    const labelTopIn = (run: readonly Stretch[]): string[] => {
+      for (const stretch of run) {
+        if (!virtual) return [extentCss(stretch.from)];
+        if (stretch.row < windowStart) continue;
+        const top = stretch.from.subRows * units.row + stretch.from.lanes * units.pad + stretch.from.heads * units.head;
+        if (top > view.top + view.height + overscan) return [];
+        if (top >= view.top) return [extentCss(stretch.from)];
+      }
+      return [];
+    };
+    return overlayStaticScopes.map((s) => {
+      if (!s) return null;
+      if (s.scope === 'all') {
+        const onLane = labelTopIn(s.laneStretches);
+        return { scope: 'all', labelTops: onLane.length > 0 ? onLane : labelTopIn(s.allStretches) };
+      }
+      return { scope: 'lanes', clip: s.clip, labelTops: s.runs.flatMap(labelTopIn) };
     });
-    if (runs.length === 0) return null;
-    const clip = `polygon(${runs.map((run) => { const from = extentCss(run[0]!.from); const to = extentCss(run[run.length - 1]!.to); return `0 ${from}, 100% ${from}, 100% ${to}, 0 ${to}`; }).join(', ')})`;
-    // The words are written once in each run: a bar may sit on them in one run and not in the next.
-    return { scope: 'lanes', clip, labelTops: runs.flatMap(labelTopIn) };
-  };
+  }, [overlayStaticScopes, virtual, windowStart, view, units, overscan]);
 
   const renderOverlay = (overlay: SchedulingTimelineOverlay, key: string, scope: Scope | null) => {
     const pos = placeSpan(overlay, range);
@@ -904,25 +935,20 @@ export function SchedulingTimeline({
       ? <button key={key} type="button" {...shared} aria-label={overlayName(overlay)} onClick={() => onSelectOverlay(overlay)}>{text}</button>
       : <span key={key} {...shared} aria-hidden="true">{text}</span>;
   };
-  const renderMarker = (marker: SchedulingTimelineMarker, key: string, scope: Scope | null) => {
+  const renderMarker = (marker: SchedulingTimelineMarker, key: string, scope: { scope: 'all' | 'lanes' | 'lane'; clip?: string } | null) => {
     const pos = placeSpan({ start: marker.at, end: marker.at }, range);
     if (!pos || !scope) return null;
     return <span key={key} className="uix-scheduling-timeline__marker" data-marker-id={marker.id} data-scope={scope.scope} style={{ left: `${pos.left}%`, ...vars({ '--uix-timeline-clip': scope.clip }) }} title={marker.label} aria-hidden="true" />;
   };
-  const overlayKeys = uniqueKeys(overlays.map((overlay) => overlay.id));
-  const markerKeys = uniqueKeys(markers.map((marker) => marker.id));
-  // With fixed rows everything is drawn once over the body and clipped to its lanes. Without,
-  // a window or marker for one lane is drawn in that lane, where the row can still grow.
-  const inLayer = (target: { laneId?: string; laneIds?: string[] }) => fixed || lanesOf(target) === null;
 
-  const columnNoteList = columnNotes ? Object.keys(columnNotes).flatMap((date) => {
+  const columnNoteList = useMemo(() => (columnNotes ? Object.keys(columnNotes).flatMap((date) => {
     const node = columnNotes[date];
     if (node == null || node === false) return [];
     let pos: ReturnType<typeof placeSpan> = null;
     try { const bounds = zonedDayBounds(date, timeZone); pos = placeSpan({ start: bounds.start.toISOString(), end: bounds.end.toISOString() }, range); } catch { pos = null; }
     // A day that only touches the range at one of its ends has no column on this axis.
     return pos && pos.width > 0 ? [{ date, node, pos }] : [];
-  }) : [];
+  }) : []), [columnNotes, timeZone, range.start, range.end]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const renderItems = (row: LaneRow, rowIndex: number) => row.placed.map((p, index) => {
     if (!barMounted(rowIndex, p)) return null;
@@ -932,6 +958,7 @@ export function SchedulingTimeline({
     const movable = canMove(item);
     const described = movable || canResize(item);
     const itemMarkers = markersOf(item);
+    const custom = renderItem?.(item);
     return (
       <li key={row.keys[index]} className="uix-scheduling-timeline__slot" style={{ left: `${shown.left}%`, width: `${shown.width}%`, ...vars({ '--uix-timeline-row': p.row }) }}>
         <button
@@ -949,7 +976,7 @@ export function SchedulingTimeline({
           data-movable={movable || undefined}
           data-dragging={dragging || undefined}
           tabIndex={focusId === item.id ? 0 : -1}
-          aria-label={itemName(item, p.conflict)}
+          aria-label={itemName(item, p.conflict, custom)}
           aria-describedby={described ? hintId : undefined}
           onFocus={() => setActiveId(item.id)}
           onBlur={proposing ? () => {
@@ -969,7 +996,7 @@ export function SchedulingTimeline({
             onSelectItem?.(item);
           }}
         >
-          <span className="uix-scheduling-timeline__item-title">{renderItem?.(item) ?? item.title}</span>
+          <span className="uix-scheduling-timeline__item-title">{custom ?? item.title}</span>
           {item.meta && <span className="uix-scheduling-timeline__item-meta">{item.meta}</span>}
           {itemMarkers.length > 0 && <span className="uix-scheduling-timeline__item-markers">{itemMarkers.map((marker) => <ItemMarker key={marker.id} marker={marker} />)}</span>}
         </button>
@@ -1010,8 +1037,14 @@ export function SchedulingTimeline({
           {lane.meta != null && <span className="uix-scheduling-timeline__lane-meta">{lane.meta}</span>}
         </div>
         <div className="uix-scheduling-timeline__track" style={trackStyle}>
-          {overlays.map((overlay, index) => (!inLayer(overlay) && lanesOf(overlay)!.has(lane.id) ? renderOverlay(overlay, overlayKeys[index]!, IN_LANE) : null))}
-          {markers.map((marker, index) => (!inLayer(marker) && lanesOf(marker)!.has(lane.id) ? renderMarker(marker, markerKeys[index]!, IN_LANE) : null))}
+          {overlays.map((overlay, index) => {
+            const targets = overlayTargets[index]!;
+            return !inLayerTarget(targets) && targets!.has(lane.id) ? renderOverlay(overlay, overlayKeys[index]!, IN_LANE) : null;
+          })}
+          {markers.map((marker, index) => {
+            const targets = markerTargets[index]!;
+            return !inLayerTarget(targets) && targets!.has(lane.id) ? renderMarker(marker, markerKeys[index]!, IN_LANE) : null;
+          })}
           <ul className="uix-scheduling-timeline__items" aria-labelledby={row.groupIndex === undefined ? laneLabelId : `${id}-group-${row.groupIndex} ${laneLabelId}`}>
             {renderItems(row, rowIndex)}
           </ul>
@@ -1091,8 +1124,8 @@ export function SchedulingTimeline({
                     <span ref={barMinRef} className="uix-scheduling-timeline__bar-min" aria-hidden="true" />
                     {ticks.map((tick) => <span key={tick.at} className="uix-scheduling-timeline__gridline" data-major={tick.major || undefined} style={{ left: `${tick.offset}%` }} aria-hidden="true" />)}
                     {minorTicks.map((tick) => <span key={`minor-${tick.at}`} className="uix-scheduling-timeline__gridline" data-minor="true" style={{ left: `${tick.offset}%` }} aria-hidden="true" />)}
-                    {overlays.map((overlay, index) => (inLayer(overlay) ? renderOverlay(overlay, overlayKeys[index]!, scopeOf(lanesOf(overlay))) : null))}
-                    {markers.map((marker, index) => (inLayer(marker) ? renderMarker(marker, markerKeys[index]!, scopeOf(lanesOf(marker))) : null))}
+                    {overlays.map((overlay, index) => (overlayLayerScopes[index] ? renderOverlay(overlay, overlayKeys[index]!, overlayLayerScopes[index]!) : null))}
+                    {markers.map((marker, index) => (markerStaticScopes[index] ? renderMarker(marker, markerKeys[index]!, markerStaticScopes[index]!) : null))}
                     {nowPos && <span className="uix-scheduling-timeline__now" style={{ left: `${nowPos.left}%` }} aria-hidden="true"><span className="uix-scheduling-timeline__now-label">{labels.now}</span></span>}
                   </div>
                 </div>

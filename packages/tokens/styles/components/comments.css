@@ -20,7 +20,8 @@
   .uix-comment__reply { margin: 0 0 var(--uix-space-2); padding: var(--uix-space-1) var(--uix-space-2); border-left: 2px solid var(--uix-border-strong); color: var(--uix-text-muted); font-size: var(--uix-text-meta); }
   .uix-comment__reply-label { display: block; color: var(--uix-text-hushed); font-size: var(--uix-text-eyebrow); }
   .uix-comment__reply-body { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .uix-composer { border: 1px solid var(--uix-border); border-radius: var(--uix-radius-md); background: var(--uix-surface); }
+  .uix-composer { border: 1px solid var(--uix-control-border); border-radius: var(--uix-radius-md); background: var(--uix-surface); transition: border-color var(--uix-dur-fast) var(--uix-ease-out); }
+  .uix-composer:hover { border-color: var(--uix-control-border-hover); }
   .uix-composer:focus-within { border-color: var(--uix-ring); box-shadow: 0 0 0 3px var(--uix-brand-muted); }
   .uix-composer textarea { width: 100%; border: 0; background: transparent; resize: vertical; padding: var(--uix-space-3) var(--uix-space-3); color: var(--uix-text); font: inherit; min-height: 60px; }
   .uix-composer textarea:focus { outline: none; }

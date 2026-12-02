@@ -182,6 +182,7 @@ export function QrScanner({
 
   const start = useCallback(async () => {
     if (!cameraApi()) { setStatus('unsupported'); return; }
+    resumeRef.current = false;
     release();
     const run = runRef.current;
     setStatus('asking');
@@ -193,7 +194,14 @@ export function QrScanner({
       setStatus(ERROR_STATUS[(error as { name?: string })?.name ?? ''] ?? 'no-camera');
       return;
     }
-    if (run !== runRef.current) { stream.getTracks().forEach((track) => track.stop()); return; }
+    if (run !== runRef.current || (typeof document !== 'undefined' && document.hidden)) {
+      stream.getTracks().forEach((track) => track.stop());
+      if (run === runRef.current && typeof document !== 'undefined' && document.hidden) {
+        resumeRef.current = true;
+        setStatus('idle');
+      }
+      return;
+    }
     streamRef.current = stream;
     const track = stream.getVideoTracks()[0];
     setTorch((track?.getCapabilities?.() as { torch?: boolean } | undefined)?.torch ? false : null);
@@ -225,12 +233,24 @@ export function QrScanner({
       if (width > 0 && height > 0 && video.readyState >= 2 && context) {
         sawFrame = true;
         const scale = Math.min(1, max / Math.max(width, height));
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const targetWidth = Math.max(1, Math.round(width * scale));
+        const targetHeight = Math.max(1, Math.round(height * scale));
+        let cachedImageData: ImageData | undefined;
+        const frame: QrScannerFrame = {
+          video,
+          get imageData(): ImageData {
+            if (cachedImageData === undefined) {
+              if (canvas.width !== targetWidth) canvas.width = targetWidth;
+              if (canvas.height !== targetHeight) canvas.height = targetHeight;
+              context.drawImage(video, 0, 0, targetWidth, targetHeight);
+              cachedImageData = context.getImageData(0, 0, targetWidth, targetHeight);
+            }
+            return cachedImageData;
+          },
+        };
         let value: string | null | undefined;
         try {
-          value = await read({ imageData: context.getImageData(0, 0, canvas.width, canvas.height), video });
+          value = await read(frame);
         } catch {
           value = null;
         }
@@ -280,7 +300,14 @@ export function QrScanner({
   // The camera stops while the page is hidden; it comes back when the page does.
   useEffect(() => {
     const onVisibility = () => {
-      if (document.hidden && streamRef.current) { release(); setStatus('idle'); resumeRef.current = true; } else if (!document.hidden && resumeRef.current) { resumeRef.current = false; void startRef.current(); }
+      if (document.hidden && (streamRef.current || statusRef.current === 'asking')) {
+        release();
+        setStatus('idle');
+        resumeRef.current = true;
+      } else if (!document.hidden && resumeRef.current) {
+        resumeRef.current = false;
+        void startRef.current();
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
@@ -308,10 +335,16 @@ export function QrScanner({
   const toggleTorch = async () => {
     const track = streamRef.current?.getVideoTracks()[0];
     if (!track || torch === null) return;
+    const run = runRef.current;
+    const nextTorch = !torch;
     try {
-      await track.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] });
-      setTorch(!torch);
-    } catch { setTorch(null); }
+      await track.applyConstraints({ advanced: [{ torch: nextTorch } as MediaTrackConstraintSet] });
+      if (run !== runRef.current) return;
+      setTorch(nextTorch);
+    } catch {
+      if (run !== runRef.current) return;
+      setTorch(null);
+    }
   };
 
   const problem = status === 'denied' ? [labels.deniedTitle, labels.deniedBody]

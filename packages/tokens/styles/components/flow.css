@@ -219,6 +219,8 @@
     .uix-flow--branch, .uix-flow--loop, .uix-flow--mindmap { min-width: 640px; }
     .uix-flow--linear .uix-flow__row { min-width: max-content; flex-wrap: nowrap; }
     .uix-flow--linear .uix-flow__connector { flex-basis: 38px; }
+    .uix-flow--canvas { grid-template-columns: 1fr; }
+    .uix-flow--canvas .uix-flow__palette { border-inline-end: 0; border-bottom: 1px solid var(--uix-border); flex-direction: row; flex-wrap: wrap; }
   }
 }
 

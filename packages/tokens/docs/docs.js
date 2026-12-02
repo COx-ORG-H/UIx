@@ -33,7 +33,7 @@ export const esc = (value) =>
   String(value).replace(/[&<>"']/g, (character) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
-export const renderPropsTable = (props = []) => {
+export const renderPropsTable = (props = [], label = 'Reference table') => {
   if (!Array.isArray(props) || props.length === 0) {
     return '<p class="uix-docs__empty">No props documented.</p>';
   }
@@ -43,7 +43,7 @@ export const renderPropsTable = (props = []) => {
     const defaultValue = prop.default == null || prop.default === '' ? '—' : `<code>${esc(prop.default)}</code>`;
     return `<tr><td><code>${esc(prop.name)}</code>${required}</td><td>${type}</td><td>${defaultValue}</td><td>${esc(prop.description || '')}</td></tr>`;
   }).join('');
-  return `<div class="uix-docs__table-scroll" tabindex="0" role="region" aria-label="Reference table"><table class="uix-table"><thead><tr><th scope="col">Prop</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="uix-docs__table-scroll" tabindex="0" role="region" aria-label="${esc(label)}"><table class="uix-table"><thead><tr><th scope="col">Prop</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 };
 
 export const normalizeHash = (hash, fallback = 'introduction') => {
@@ -214,11 +214,11 @@ const demo = (markup, code = markup, options = {}) => {
   const copiedCode = code === markup ? previewMarkup : code;
   return `<div class="uix-docs__demo" data-demo>
     <div class="uix-docs__demo-head" role="tablist" aria-label="Example view">
-      <button class="uix-docs__demo-tab" type="button" role="tab" aria-selected="true" data-demo-tab="preview" aria-controls="${id}-preview">Preview</button>
-      <button class="uix-docs__demo-tab" type="button" role="tab" aria-selected="false" data-demo-tab="code" aria-controls="${id}-code">Code</button>
+      <button class="uix-docs__demo-tab" id="${id}-tab-preview" type="button" role="tab" aria-selected="true" tabindex="0" data-demo-tab="preview" aria-controls="${id}-preview">Preview</button>
+      <button class="uix-docs__demo-tab" id="${id}-tab-code" type="button" role="tab" aria-selected="false" tabindex="-1" data-demo-tab="code" aria-controls="${id}-code">Code</button>
     </div>
-    <div class="uix-docs__demo-stage${stageClass}" id="${id}-preview" role="tabpanel" tabindex="0">${previewMarkup}</div>
-    <div class="uix-docs__demo-code" id="${id}-code" role="tabpanel" tabindex="0" hidden>${codeBlock(copiedCode, options.language || 'html')}</div>
+    <div class="uix-docs__demo-stage${stageClass}" id="${id}-preview" role="tabpanel" aria-labelledby="${id}-tab-preview" tabindex="0">${previewMarkup}</div>
+    <div class="uix-docs__demo-code" id="${id}-code" role="tabpanel" aria-labelledby="${id}-tab-code" tabindex="0" hidden>${codeBlock(copiedCode, options.language || 'html')}</div>
   </div>`;
 };
 
@@ -236,7 +236,8 @@ const callout = (title, body, tone = 'info') => `<div class="uix-docs__callout${
 const DRAG_STATUS_TONE = { had: 'success', added: 'success', gap: 'warning', other: 'neutral' };
 /** The Accessibility page's WCAG 2.5.7 table: one row per drag in the kit (drag-alternatives.js). */
 const renderDragAlternatives = () => `<p>WCAG 2.2 adds 2.5.7 Dragging Movements (AA), and EN 301 549 V4.1.1 brings it in: anything done by dragging must also work with single clicks or taps and no drag. A keyboard path does not count here (that is 2.1.1), so it has its own column. The rows marked added or in place are driven with clicks only in <code>tests/a11y/single-pointer.spec.mjs</code>; a gap is a drag whose click path the product has to supply until the kit does.</p><div class="uix-table-wrap"><table class="uix-docs__token-table uix-docs__drag-alternatives"><thead><tr><th scope="col">Component</th><th scope="col">Drag</th><th scope="col">Single-pointer alternative</th><th scope="col">Keyboard</th></tr></thead><tbody>${DRAG_ALTERNATIVES.map((row) => `<tr><td><strong>${esc(row.component)}</strong><br><span class="uix-pill uix-pill--${DRAG_STATUS_TONE[row.status]}">${esc(DRAG_STATUS_LABELS[row.status])}</span></td><td>${esc(row.drag)}</td><td>${row.pointer}</td><td>${row.keyboard}</td></tr>`).join('')}</tbody></table></div>`;
-const A11Y_DOCS = 'https://github.com/COx-ORG-H/UIx/blob/master/Docs/a11y';
+const REPO_DOCS = 'https://github.com/COx-ORG-H/UIx/blob/master/Docs';
+const A11Y_DOCS = `${REPO_DOCS}/a11y`;
 const atVerdict = (value) => value === 'pass' ? '<span class="uix-pill uix-pill--success">pass</span>'
   : value === 'fail' ? '<span class="uix-pill uix-pill--danger">fail</span>'
     : value === 'na' ? '<span class="uix-text-muted">n/a</span>' : '<span class="uix-text-muted">not run</span>';
@@ -378,14 +379,25 @@ const componentPreview = (item) => section('component-preview', 'Preview and mar
 const PORTABLE_SPECIMEN_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 96'%3E%3Crect width='160' height='96' rx='12' fill='%23dbeafe'/%3E%3Cpath d='M18 70l32-32 24 24 18-18 50 50H18z' fill='%2360a5fa'/%3E%3Ccircle cx='118' cy='27' r='10' fill='%23f8fafc'/%3E%3C/svg%3E";
 const portableSpecimenMarkup = (html) => String(html).replace(/(?:\.\.\/)?assets\/img\/[^"']+/g, PORTABLE_SPECIMEN_IMAGE);
 
+const showcaseTemplateCache = new Map();
+const getShowcaseTemplate = (key, html) => {
+  let template = showcaseTemplateCache.get(key);
+  if (!template) {
+    template = document.createElement('template');
+    template.innerHTML = html;
+    showcaseTemplateCache.set(key, template);
+  }
+  return template;
+};
+
 // Resolve from the same maintained markup as composition pages: no second set of demos.
 export const mountComponentPreview = (item, host) => {
   const spec = COMPONENT_SPECIMENS[item.slug];
   if (!spec) throw new Error(`Missing component specimen: ${item.slug}`);
   const page = SHOWCASE_PAGES.find((entry) => entry.slug === spec.route);
   const additional = ADDITIONAL_EXAMPLES.find((entry) => entry.module === item.slug);
-  const template = document.createElement('template');
-  template.innerHTML = additional?.html || page.html;
+  const cacheKey = additional ? `additional:${item.slug}` : `route:${page.slug}`;
+  const template = getShowcaseTemplate(cacheKey, additional?.html || page.html);
   const target = template.content.querySelector(spec.anchor || spec.selector);
   if (!target) throw new Error(`Missing specimen selector: ${item.slug} ${spec.selector}`);
   // Explicit parts keep native overlay triggers beside their top-layer content without
@@ -459,9 +471,15 @@ const renderComponentStatus = () => {
 
 const buttonProps = [
   { name: 'variant', type: "'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'link'", default: 'secondary', description: 'Sets the visual action hierarchy.' },
-  { name: 'size', type: "'sm' | 'md' | 'lg'", default: 'md', description: 'Sets the control height and horizontal padding.' },
+  { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", default: 'md', description: 'Sets the control height and horizontal padding.' },
   { name: 'icon', type: 'boolean', default: 'false', description: 'Creates a square icon-only control.' },
+  { name: 'wrap', type: 'boolean', default: 'false', description: 'Allows long labels to wrap onto multiple lines; ignored when icon is true.' },
   { name: 'loading', type: 'boolean', default: 'false', description: 'Shows progress and disables interaction.' },
+  { name: 'loadingDelay', type: 'number', default: '300', description: 'Milliseconds before the loading spinner appears; 0 shows it immediately.' },
+  { name: 'result', type: "'success' | 'error' | null", default: '—', description: 'Announces and displays the action outcome for 1.5 s before returning to the label.' },
+  { name: 'resultLabels', type: '{ success?: string; error?: string }', default: '—', description: 'Overrides the default result text (or configure globally via UixLabelsProvider).' },
+  { name: 'shortcut', type: 'KeyShortcut', default: '—', description: 'Displays a keyboard shortcut hint on hover/focus and appends it to the accessible description.' },
+  { name: 'shortcutId', type: 'string', default: '—', description: 'Reads active keys for a registered shortcut from ShortcutProvider, reflecting user remaps.' },
   { name: 'disabledReason', type: 'string', default: '—', description: 'With disabled: keeps the button focusable as aria-disabled, takes no press, and shows and announces why in a Tooltip (Usage roles). Silent while enabled; pass it for as long as the button can become unavailable, so toggling disabled keeps the same button and its focus.' },
 ];
 
@@ -474,12 +492,12 @@ const PAGES = {
       {name:'Component',type:'uix-* classes',description:'Use the documented structure, variants and state attributes. Do not override internal selectors per screen.'},
       {name:'Layout',type:'uix-stack / uix-cluster / App shell',description:'Compose existing primitives. For genuinely new layout needs, add a reusable primitive to UIx.'},
       {name:'Behavior',type:'React adapter or application code',description:'Own state, validation and persistence explicitly. CSS styles a state; it does not create a backend or event handler.'},
-    ]))}
+    ], 'Styling layers'))}
     ${section('expected-result', 'What to expect', `<p>Components inherit the same typography, spacing, surfaces, focus rings and semantic colors in both themes. A product-specific layout may still need CSS; use UIx tokens and contribute repeated patterns back to the system. UIx is an expanding library, not a promise that every possible interface already exists.</p><p><a href="#theming">Theme your product</a> · <a href="#design-tokens">Inspect tokens</a> · <a href="#accessibility">Verify accessibility</a> · <a href="#extend-the-system">Add missing patterns</a></p>`)}`,
   'extend-the-system': () => `${pageHeader('Getting started', 'Extend the system', 'Make each project improve the starting point for the next one. Promote reusable structure and behavior into UIx while keeping product data and policy in the application.')}
     ${section('reuse-first', 'Find the existing contract', `<p>Search the component catalogue and inspect its preview, markup and availability. Check whether a variant or composition solves the need before creating a component. <a href="#all-components">Browse components</a> · <a href="#examples">Explore compositions</a></p>`)}
     ${section('contribution-contract', 'Add a component as one complete change', `<ol><li>Define who needs it, when to use it, input/output, keyboard behavior, empty/loading/error/disabled states and expected appearance.</li><li>Add production styles in <code>packages/tokens/styles/components/&lt;slug&gt;.css</code>, using existing UIx tokens and the component cascade layer. Register the stylesheet in <code>styles/component-list.css</code>.</li><li>If stateful React behavior belongs in the system, add an adapter in <code>packages/react/src/components</code>, export it from <code>src/index.ts</code>, and document the public props. Keep network requests and product policy in the consumer.</li><li>Add a maintained specimen in <code>docs/showcase-data.js</code> and a selector in <code>docs/component-specimens.js</code>. Register the component and specific usage guidance in <code>docs/docs.js</code>. Its own page must visibly render the component.</li><li>Test appearance in both themes, narrow layout, keyboard operation, validation and state transitions. Copy the example into a consumer and confirm it uses published UIx exports.</li><li>Add a changeset for package changes, update the API report when needed, run the repository gates and release through the maintainer workflow. Upgrade consuming projects and verify the actual rendered component.</li></ol>`)}
-    ${section('agent-handoff', 'Contract for humans and agents', `${codeBlock('Component: <name and slug>\nUse when: <user task>\nAvoid when: <better alternative>\nInputs and outputs: <values, events, ownership>\nVisual states: <default, focus, disabled, invalid, empty, loading>\nKeyboard: <tab order and shortcuts>\nPreview: <component route and specimen selector>\nIntegration: <CSS imports; React export if available>\nVerification: <behavior checks and screenshots>\nConsumer: <project that proves the contract>', 'text')}<p>Use <a href="../../../Docs/contract-change-process.md">the contract change process</a> and <a href="../../../Docs/maintainer-runbook.md">the maintainer runbook</a> for versioning and release rules.</p>`)}
+    ${section('agent-handoff', 'Contract for humans and agents', `${codeBlock('Component: <name and slug>\nUse when: <user task>\nAvoid when: <better alternative>\nInputs and outputs: <values, events, ownership>\nVisual states: <default, focus, disabled, invalid, empty, loading>\nKeyboard: <tab order and shortcuts>\nPreview: <component route and specimen selector>\nIntegration: <CSS imports; React export if available>\nVerification: <behavior checks and screenshots>\nConsumer: <project that proves the contract>', 'text')}<p>Use <a href="${REPO_DOCS}/contract-change-process.md">the contract change process</a> and <a href="${REPO_DOCS}/maintainer-runbook.md">the maintainer runbook</a> for versioning and release rules.</p>`)}
     ${section('completion-gate', 'Completion means usable and documented', `<p>A stylesheet appearing somewhere in a gallery is insufficient. Every catalogue entry must resolve to a visible specimen on its own page. The component-to-specimen registry and browser coverage tests enforce this relationship. New behavior also needs its own interaction tests.</p>`)}`,
   introduction: () => `${pageHeader('Getting started', 'Build enterprise interfaces with less drift.', 'UIx is the shared visual and interaction contract for dense operational products—available as framework-neutral CSS, typed tokens, Tailwind bindings, and React primitives.', [`${COMPONENT_ITEMS.filter((item) => !item.composite).length} CSS modules`, `${REACT_COMPONENT_SLUGS.length} mapped React entries`])}
     <div class="uix-docs__hero-grid">
@@ -490,7 +508,7 @@ const PAGES = {
         </div>
         ${codeBlock(`npm install @tensor_1/tokens @tensor_1/react`, 'terminal')}
       </div>
-      <div class="uix-docs__specimen" aria-label="UIx interface specimen">
+      <div class="uix-docs__specimen" role="group" aria-label="UIx interface specimen">
         <div class="uix-docs__specimen-top"><span class="uix-docs__specimen-kicker">Service operations</span><span class="uix-pill uix-pill--success"><span class="uix-pill__dot"></span>Healthy</span></div>
         <div><div class="uix-docs__specimen-value">98.7%</div><span class="uix-docs__specimen-kicker">SLA attainment · last 30 days</span></div>
         <div class="uix-docs__spark" role="img" aria-label="SLA trend rising"><span style="height:35%"></span><span style="height:48%"></span><span style="height:44%"></span><span style="height:60%"></span><span style="height:56%"></span><span style="height:76%"></span><span style="height:82%"></span><span style="height:91%"></span></div>
@@ -976,7 +994,7 @@ graph.fitView({ animate: !reduce });`, 'tsx')}${compare('Fade the change in plac
 <button class="uix-btn uix-btn--danger">Danger</button>`))}
     ${section('hierarchy', 'Action hierarchy', `<ul><li><strong>Primary:</strong> the single strongest action in a local decision area.</li><li><strong>Secondary:</strong> the default for supporting actions.</li><li><strong>Outline and ghost:</strong> lower-emphasis controls in toolbars and compact surfaces.</li><li><strong>Danger:</strong> destructive intent that has an explicit confirmation or compensation path.</li><li><strong>Link:</strong> navigation-like action inside prose; use an anchor when the destination has a URL.</li></ul>${compare('Use one primary action per clear decision area and label it with a specific verb.', 'Use several primary buttons together or use color as the only indication of destructive intent.')}`)}
     ${section('states', 'Sizes and states', demo(`<button class="uix-btn uix-btn--primary uix-btn--sm" type="button" data-demo-action="Small action completed">Small</button><button class="uix-btn uix-btn--primary" type="button" data-demo-action="Standard action completed">Standard</button><button class="uix-btn uix-btn--primary uix-btn--lg" type="button" data-demo-action="Large action completed">Large</button><button class="uix-btn uix-btn--secondary" type="button" disabled>Disabled</button><button class="uix-btn uix-btn--primary" type="button" data-loading aria-label="Saving" disabled>Saving</button>`))}
-    ${section('react-api', 'React API', renderPropsTable(buttonProps))}
+    ${section('react-api', 'React API', renderPropsTable(buttonProps, 'Button props'))}
     ${section('accessibility-notes', 'Accessibility notes', `<ul><li>Use a native <code>&lt;button&gt;</code> for actions and an anchor for navigation.</li><li>Icon-only buttons require an accessible name.</li><li>Loading controls expose a busy label and prevent duplicate submission.</li><li>Do not disable a control without explaining what makes it available: pass <code>disabledReason</code>. A disabled button is muted text with no fill, never a faded copy of the enabled one (<a href="#usage-roles">Usage roles</a>).</li></ul>`)}`,
 
   input: () => `${pageHeader('Components', 'Input & field', 'Fields pair a stable label, control, and message slot so guidance and validation remain understandable without layout shift. In a form, stack them in <code>.uix-form-stack</code>: each field reserves its message line, so a small gap between them gives one even rhythm; <code>.uix-form-stack__title</code> opens a group of fields.', ['CSS primitive', 'React Field + Input', 'validation states'])}
@@ -1256,13 +1274,19 @@ export const getPage = (slug) => (
 const renderNav = (activeSlug) => {
   const host = document.querySelector('[data-uix-docs-nav]');
   if (!host) return;
-  const groups = [];
-  for (const item of [...NAV_ITEMS, ...CATALOG_SEARCH_ITEMS]) {
-    let group = groups.find((entry) => entry.name === item.group);
-    if (!group) { group = { name: item.group, items: [] }; groups.push(group); }
-    group.items.push(item);
+  if (!host.childElementCount) {
+    const groups = [];
+    for (const item of [...NAV_ITEMS, ...CATALOG_SEARCH_ITEMS]) {
+      let group = groups.find((entry) => entry.name === item.group);
+      if (!group) { group = { name: item.group, items: [] }; groups.push(group); }
+      group.items.push(item);
+    }
+    host.innerHTML = groups.map((group) => `<div class="uix-docs__navgroup"><p class="uix-docs__navgroup-title">${esc(group.name)}</p>${group.items.map((item) => `<a class="uix-docs__navlink" href="#${item.slug}">${esc(item.name)}${item.badge ? `<span class="uix-docs__navlink-badge">${esc(item.badge)}</span>` : ''}</a>`).join('')}</div>`).join('');
   }
-  host.innerHTML = groups.map((group) => `<div class="uix-docs__navgroup"><p class="uix-docs__navgroup-title">${esc(group.name)}</p>${group.items.map((item) => `<a class="uix-docs__navlink" href="#${item.slug}"${item.slug === activeSlug ? ' aria-current="page"' : ''}>${esc(item.name)}${item.badge ? `<span class="uix-docs__navlink-badge">${esc(item.badge)}</span>` : ''}</a>`).join('')}</div>`).join('');
+  host.querySelectorAll('a.uix-docs__navlink').forEach((link) => {
+    if (link.getAttribute('href') === `#${activeSlug}`) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
 };
 
 const renderToc = () => {
@@ -1327,15 +1351,29 @@ const mountLiveDemos = (host) => {
   });
 };
 
-const renderPage = () => {
-  codeCounter = 0;
+let hasRenderedOnce = false;
+
+const announcePage = (title) => {
+  const announcer = document.querySelector('[data-docs-announcer]');
+  if (!announcer) return;
+  announcer.textContent = '';
+  requestAnimationFrame(() => { announcer.textContent = title; });
+};
+
+const renderPage = ({ userInitiated = false } = {}) => {
   const requested = normalizeHash(location.hash);
+  if (hasRenderedOnce && requested === 'main-content') {
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+    return;
+  }
+  codeCounter = 0;
   const slug = getPage(requested);
   const host = document.querySelector('[data-docs-page]');
   if (!host) return;
   const component = COMPONENT_ITEMS.find((item) => item.slug === slug);
   const example = SHOWCASE_PAGES.find((item) => item.slug === slug);
   const content = pageContent(slug) ?? renderShowcasePage(example);
+  clearAllFileKitTimers();
   disposeShowcase();
   unmountPlayground?.();
   unmountPlayground = null;
@@ -1356,10 +1394,16 @@ const renderPage = () => {
   mountMotionPlayground(host);
   mountLiveDemos(host);
   const item = NAV_ITEMS.find((entry) => entry.slug === slug) || component || example;
-  document.title = `${item?.name || item?.title || 'UIx'} · UIx Docs`;
+  const pageTitle = item?.name || item?.title || 'UIx';
+  document.title = `${pageTitle} · UIx Docs`;
   if (requested !== slug) history.replaceState(null, '', `#${slug}`);
-  closeMobileMenu();
+  closeMobileMenu(false);
   window.scrollTo({ top: 0, behavior: 'auto' });
+  if (userInitiated) {
+    announcePage(pageTitle);
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+  }
+  hasRenderedOnce = true;
 };
 
 let toastTimer;
@@ -1409,13 +1453,18 @@ const copyCode = async (button) => {
   }
 };
 
-const switchDemoTab = (button) => {
+const switchDemoTab = (button, focus = false) => {
   const root = button.closest('[data-demo]');
   if (!root) return;
   const mode = button.dataset.demoTab;
-  root.querySelectorAll('[data-demo-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab === button)));
+  root.querySelectorAll('[data-demo-tab]').forEach((tab) => {
+    const selected = tab === button;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
   root.querySelector('.uix-docs__demo-stage').hidden = mode !== 'preview';
   root.querySelector('.uix-docs__demo-code').hidden = mode !== 'code';
+  if (focus) button.focus();
 };
 
 const selectDocsTab = (tab, focus = false) => {
@@ -1432,48 +1481,89 @@ const selectDocsTab = (tab, focus = false) => {
   if (focus) tab.focus();
 };
 
+const mobileMenuQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  ? window.matchMedia('(max-width: 860px)')
+  : null;
+
+const syncMobileSidebarState = () => {
+  const isMobile = Boolean(mobileMenuQuery?.matches);
+  const isOpen = document.body.hasAttribute('data-docs-menu-open');
+  const sidebar = document.querySelector('[data-docs-sidebar]');
+  if (sidebar) sidebar.inert = isMobile && !isOpen;
+  for (const selector of ['.uix-docs__main', '.uix-docs__header', '.uix-docs__toc']) {
+    const el = document.querySelector(selector);
+    if (el) el.inert = isMobile && isOpen;
+  }
+};
+
 const openMobileMenu = () => {
   const trigger = document.querySelector('[data-docs-menu]');
   const backdrop = document.querySelector('[data-docs-backdrop]');
   document.body.setAttribute('data-docs-menu-open', '');
   trigger?.setAttribute('aria-expanded', 'true');
   if (backdrop) backdrop.hidden = false;
+  syncMobileSidebarState();
   document.querySelector('[data-docs-menu-close]')?.focus();
 };
 
-function closeMobileMenu() {
+function closeMobileMenu(restoreFocus = false) {
   const wasOpen = document.body.hasAttribute('data-docs-menu-open');
   const trigger = document.querySelector('[data-docs-menu]');
   const backdrop = document.querySelector('[data-docs-backdrop]');
   document.body.removeAttribute('data-docs-menu-open');
   trigger?.setAttribute('aria-expanded', 'false');
   if (backdrop) backdrop.hidden = true;
+  syncMobileSidebarState();
+  if (wasOpen && restoreFocus) trigger?.focus();
   return wasOpen;
 }
 
 let activeSearchIndex = 0;
 let currentSearchResults = [];
 
+const updateActiveSearchOption = () => {
+  const host = document.querySelector('[data-docs-search-results]');
+  const input = document.querySelector('[data-docs-search-input]');
+  if (!host) return;
+  let activeId = '';
+  host.querySelectorAll('[role="option"]').forEach((option, index) => {
+    const selected = index === activeSearchIndex;
+    option.setAttribute('aria-selected', String(selected));
+    if (selected) {
+      activeId = option.id;
+      option.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  if (input) {
+    if (activeId) input.setAttribute('aria-activedescendant', activeId);
+    else input.removeAttribute('aria-activedescendant');
+  }
+};
+
 const paintSearchResults = (query = '') => {
   const host = document.querySelector('[data-docs-search-results]');
+  const input = document.querySelector('[data-docs-search-input]');
   if (!host) return;
   currentSearchResults = matchDocs(SEARCH_INDEX, query);
   activeSearchIndex = Math.min(activeSearchIndex, Math.max(0, currentSearchResults.length - 1));
   if (!currentSearchResults.length) {
     host.innerHTML = `<div class="uix-docs__search-empty"><div><strong>No results for “${esc(query)}”</strong><br><span>Try a component name, token, or guide.</span></div></div>`;
+    input?.removeAttribute('aria-activedescendant');
     return;
   }
-  host.innerHTML = currentSearchResults.map((item, index) => `<button class="uix-docs__search-result" type="button" role="option" aria-selected="${index === activeSearchIndex}" data-search-result="${index}"><span class="uix-docs__search-result-icon">${item.kind === 'Catalog' ? 'UI' : '→'}</span><span><strong>${esc(item.name)}</strong><small>${esc(item.summary)}</small></span><small>${esc(item.kind || item.group)}</small></button>`).join('');
-  host.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  host.innerHTML = currentSearchResults.map((item, index) => `<div class="uix-docs__search-result" id="docs-search-option-${index}" role="option" aria-selected="${index === activeSearchIndex}" data-search-result="${index}"><span class="uix-docs__search-result-icon" aria-hidden="true">${item.kind === 'Catalog' ? 'UI' : '→'}</span><span><strong>${esc(item.name)}</strong><small>${esc(item.summary)}</small></span><small>${esc(item.kind || item.group)}</small></div>`).join('');
+  updateActiveSearchOption();
 };
 
 const openSearch = () => {
   const dialog = document.querySelector('[data-docs-search]');
+  const input = document.querySelector('[data-docs-search-input]');
   if (!dialog) return;
   activeSearchIndex = 0;
   paintSearchResults('');
+  input?.setAttribute('aria-expanded', 'true');
   if (!dialog.open) dialog.showModal();
-  requestAnimationFrame(() => document.querySelector('[data-docs-search-input]')?.focus());
+  requestAnimationFrame(() => input?.focus());
 };
 
 const openSearchResult = (index) => {
@@ -1506,13 +1596,23 @@ const replayArrival = (button) => {
    follows the progress in steps, then the row turns "done" (the markup of the <template> FileRow
    rendered for that state): the check draws and the fill fades. Under reduced motion the steps
    jump and only the fades remain, as in the component. */
-const fileKitTimers = new WeakMap();
+const fileKitTimers = new Map();
+const clearFileKitTimer = (row) => {
+  const entry = fileKitTimers.get(row);
+  if (!entry) return;
+  clearInterval(entry.interval);
+  clearTimeout(entry.timeout);
+  fileKitTimers.delete(row);
+};
+const clearAllFileKitTimers = () => {
+  for (const row of [...fileKitTimers.keys()]) clearFileKitTimer(row);
+};
 const replayUpload = (button) => {
   const box = button.closest('[data-file-kit-example]');
   const row = box?.querySelector('[data-file-kit-upload]');
   const doneRow = box?.querySelector('template[data-file-kit-done]')?.content.querySelector('.uix-file-row');
   if (!row || !doneRow) return;
-  clearInterval(fileKitTimers.get(row));
+  clearFileKitTimer(row);
   if (!row.dataset.docsStart) row.dataset.docsStart = row.innerHTML;
   row.innerHTML = row.dataset.docsStart;
   row.dataset.state = 'uploading';
@@ -1528,12 +1628,16 @@ const replayUpload = (button) => {
     bar?.setAttribute('aria-valuenow', String(percent));
   };
   show();
-  fileKitTimers.set(row, setInterval(() => {
+  const entry = { interval: null, timeout: null };
+  entry.interval = setInterval(() => {
+    if (!row.isConnected) { clearFileKitTimer(row); return; }
     progress = Math.min(1, Math.round((progress + 0.1) * 10) / 10);
     show();
     if (progress < 1) return;
-    clearInterval(fileKitTimers.get(row));
-    setTimeout(() => {
+    clearInterval(entry.interval);
+    entry.timeout = setTimeout(() => {
+      fileKitTimers.delete(row);
+      if (!row.isConnected) return;
       row.dataset.state = 'done';
       row.querySelector('.uix-file-row__edge')?.remove();
       bar?.removeAttribute('role');
@@ -1543,7 +1647,8 @@ const replayUpload = (button) => {
       meta.innerHTML = doneRow.querySelector('.uix-file-row__meta').innerHTML;
       row.querySelector('.uix-file-row__actions')?.replaceWith(doneRow.querySelector('.uix-file-row__actions').cloneNode(true));
     }, 260);
-  }, 240));
+  }, 240);
+  fileKitTimers.set(row, entry);
 };
 
 if (typeof document !== 'undefined') {
@@ -1562,21 +1667,36 @@ if (typeof document !== 'undefined') {
     else if (target.closest('[data-calm-replay]')) replayArrival(target.closest('[data-calm-replay]'));
     else if (target.closest('[data-file-kit-replay]')) replayUpload(target.closest('[data-file-kit-replay]'));
     else if (target.closest('[data-docs-menu]')) openMobileMenu();
-    else if (target.closest('[data-docs-menu-close], [data-docs-backdrop]')) {
-      const wasOpen = closeMobileMenu();
-      if (wasOpen) document.querySelector('[data-docs-menu]')?.focus();
-    } else if (target.closest('[data-demo-action]')) showToast(target.closest('[data-demo-action]').dataset.demoAction);
+    else if (target.closest('[data-docs-menu-close], [data-docs-backdrop]')) closeMobileMenu(true);
+    else if (target.closest('[data-demo-action]')) showToast(target.closest('[data-demo-action]').dataset.demoAction);
     else if (target.closest('[data-motion-toggle]')) toggleMotionPanel(target.closest('[data-motion-toggle]'));
     else if (target.closest('[data-motion-meter-step]')) stepMotionMeter(target.closest('[data-motion-meter-step]'));
     else if (target.closest('[data-toc-link]')) {
       event.preventDefault();
-      document.getElementById(target.closest('[data-toc-link]').hash.slice(1))?.scrollIntoView();
+      const sectionEl = document.getElementById(target.closest('[data-toc-link]').hash.slice(1));
+      if (sectionEl) {
+        const heading = sectionEl.querySelector(':scope > h2, :scope > h3, :scope > h1') || sectionEl;
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        sectionEl.scrollIntoView();
+        heading.focus({ preventScroll: true });
+      }
     }
   });
 
   document.addEventListener('keydown', (event) => {
     const searchDialog = document.querySelector('[data-docs-search]');
     const searchInput = document.querySelector('[data-docs-search-input]');
+    const demoTab = event.target.closest?.('[data-demo] [data-demo-tab]');
+    if (demoTab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      const tabs = [...demoTab.closest('[data-demo]').querySelectorAll('[data-demo-tab]')];
+      let index = tabs.indexOf(demoTab);
+      if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = tabs.length - 1;
+      else index = (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      switchDemoTab(tabs[index], true);
+      return;
+    }
     const docsTab = event.target.closest?.('[data-docs-tabs] [role="tab"]');
     if (docsTab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
@@ -1589,20 +1709,29 @@ if (typeof document !== 'undefined') {
       return;
     }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openSearch(); return; }
-    if (event.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) { event.preventDefault(); openSearch(); return; }
+    if (
+      event.key === '/'
+      && !event.ctrlKey && !event.metaKey && !event.altKey
+      && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+      && !document.activeElement?.isContentEditable
+    ) {
+      event.preventDefault();
+      openSearch();
+      return;
+    }
     if (searchDialog?.open && document.activeElement === searchInput) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         if (currentSearchResults.length) {
           activeSearchIndex = (activeSearchIndex + (event.key === 'ArrowDown' ? 1 : -1) + currentSearchResults.length) % currentSearchResults.length;
-          paintSearchResults(searchInput.value);
+          updateActiveSearchOption();
         }
       } else if (event.key === 'Enter') {
         event.preventDefault();
         openSearchResult(activeSearchIndex);
       }
     }
-    if (event.key === 'Escape' && closeMobileMenu()) document.querySelector('[data-docs-menu]')?.focus();
+    if (event.key === 'Escape') closeMobileMenu(true);
   });
 
   document.querySelector('[data-docs-search-input]')?.addEventListener('input', (event) => {
@@ -1614,10 +1743,22 @@ if (typeof document !== 'undefined') {
     if (event.target === event.currentTarget) event.currentTarget.close();
   });
 
+  document.querySelector('[data-docs-search]')?.addEventListener('close', () => {
+    const input = document.querySelector('[data-docs-search-input]');
+    input?.setAttribute('aria-expanded', 'false');
+    input?.removeAttribute('aria-activedescendant');
+  });
+
+  mobileMenuQuery?.addEventListener('change', (event) => {
+    if (!event.matches) closeMobileMenu(false);
+    else syncMobileSidebarState();
+  });
+
   fetch('../package.json').then((response) => response.ok ? response.json() : null).then((manifest) => {
     const version = document.querySelector('[data-docs-version]');
     if (version && typeof manifest?.version === 'string') version.textContent = `v${manifest.version}`;
   }).catch(() => {});
-  window.addEventListener('hashchange', renderPage);
+  window.addEventListener('hashchange', () => renderPage({ userInitiated: true }));
+  syncMobileSidebarState();
   renderPage();
 }

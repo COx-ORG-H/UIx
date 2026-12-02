@@ -8,7 +8,7 @@ import { DEFAULT_AI_LABELS } from '../ai-labels.js';
 import type { AiLabels } from '../ai-labels.js';
 import { fillLabel } from '../fill-label.js';
 import { renderUixLink } from '../link.js';
-import { isSafeSourceHref } from '../url-policy.js';
+import { sanitizeSourceHref } from '../url-policy.js';
 import type { UixRenderLink } from '../link.js';
 import type { Placement } from '../overlay-position.js';
 import { Popover } from './Popover.js';
@@ -82,20 +82,23 @@ export function SourceList({ sources, title, renderLink, labels: own, className,
         <p className="uix-source-list__empty">{labels.noSources}</p>
       ) : (
         <ol className="uix-source-list__items">
-          {sources.map((source) => (
-            <li key={source.id} className="uix-source-list__item">
-              <span className="uix-source-list__body">
-                {isSafeSourceHref(source.href)
-                  ? renderUixLink(renderLink, { href: source.href, className: 'uix-source-list__link', children: source.title })
-                  : <span className="uix-source-list__name">{source.title}</span>}
-                {(source.kind || source.detail) && (
-                  <span className="uix-source-list__meta">
-                    {source.kind}{source.kind && source.detail ? ' · ' : null}{source.detail}
-                  </span>
-                )}
-              </span>
-            </li>
-          ))}
+          {sources.map((source) => {
+            const safeHref = sanitizeSourceHref(source.href);
+            return (
+              <li key={source.id} className="uix-source-list__item">
+                <span className="uix-source-list__body">
+                  {safeHref !== null
+                    ? renderUixLink(renderLink, { href: safeHref, className: 'uix-source-list__link', children: source.title })
+                    : <span className="uix-source-list__name">{source.title}</span>}
+                  {(source.kind || source.detail) && (
+                    <span className="uix-source-list__meta">
+                      {source.kind}{source.kind && source.detail ? ' · ' : null}{source.detail}
+                    </span>
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ol>
       )}
     </section>
@@ -141,20 +144,33 @@ function AiLabelButton({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const wasOpen = useRef<boolean | null>(null);
+  const focusTimer = useRef<number | null>(null);
   const panel = () => document.getElementById(panelId);
 
+  const clearFocusTimer = () => {
+    if (focusTimer.current !== null) {
+      window.clearTimeout(focusTimer.current);
+      focusTimer.current = null;
+    }
+  };
+
   const hide = (refocus: boolean) => {
+    clearFocusTimer();
     const p = panel();
     if (p && isShown(p)) { try { p.hidePopover(); } catch { /* already closed */ } }
     setOpen(false);
     if (refocus) buttonRef.current?.focus();
   };
   const show = () => {
+    clearFocusTimer();
     const p = panel();
     if (p && !isShown(p)) { try { p.showPopover(); } catch { /* unsupported */ } }
     setOpen(true);
     // into the panel, so its links are the next Tab stops (it sits in the top layer, not after the button)
-    window.setTimeout(() => panel()?.focus(), 0);
+    focusTimer.current = window.setTimeout(() => {
+      focusTimer.current = null;
+      panel()?.focus();
+    }, 0);
   };
 
   // A light dismiss (a click outside) closes the popover natively: follow it. Focus still in the
@@ -164,6 +180,7 @@ function AiLabelButton({
     if (!p) return undefined;
     const onToggle = (event: Event) => {
       if ((event as Event & { newState?: string }).newState !== 'closed') return;
+      clearFocusTimer();
       setOpen(false);
       const active = document.activeElement;
       if (active && p.contains(active)) buttonRef.current?.focus();
@@ -189,11 +206,13 @@ function AiLabelButton({
   }, [open]);
 
   useEffect(() => () => {
+    clearFocusTimer();
     const p = panel();
     if (p && isShown(p)) { try { p.hidePopover(); } catch { /* noop */ } }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const safeSharedHref = sanitizeSourceHref(explanation.sharedHref);
   const name = fillLabel(labels.explain, { subject: subject?.trim() || labels.subjectDefault });
   return (
     <span className={cx('uix-ai-label-wrap', className)} data-open={open || undefined} {...props}>
@@ -236,9 +255,9 @@ function AiLabelButton({
           </dl>
         )}
         {explanation.sources && <SourceList sources={explanation.sources} title={labels.sources} renderLink={renderLink} labels={labels} />}
-        {isSafeSourceHref(explanation.sharedHref) && (
+        {safeSharedHref !== null && (
           <p className="uix-ai-panel__shared">
-            {renderUixLink(renderLink, { href: explanation.sharedHref, children: labels.shared })}
+            {renderUixLink(renderLink, { href: safeSharedHref, children: labels.shared })}
           </p>
         )}
         <p className="uix-ai-panel__limitation">{labels.limitation}</p>

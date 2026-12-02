@@ -58,8 +58,6 @@ export interface MatrixHeatmapProps extends Omit<HTMLAttributes<HTMLDivElement>,
   labels: MatrixHeatmapLabels;
 }
 
-const cellKey = (rowId: string, columnId: string) => JSON.stringify([rowId, columnId]);
-
 /**
  * How many items sit in each cell of a two-axis grid, each cell's named band, and a way to the
  * items behind it (HAR-2753). Every cell is one control. The grid is one tab stop: arrow keys
@@ -74,7 +72,15 @@ export function MatrixHeatmap({
   labels, className, ...props
 }: MatrixHeatmapProps) {
   const { gridRef, onCellKeyDown, onGridFocus } = useMatrixGrid(rows.length, columns.length);
-  const byCell = useMemo(() => new Map(cells.map((cell) => [cellKey(cell.rowId, cell.columnId), cell])), [cells]);
+  const byCell = useMemo(() => {
+    const map = new Map<string, Map<string, MatrixHeatmapCell>>();
+    for (const cell of cells) {
+      let rowMap = map.get(cell.rowId);
+      if (!rowMap) { rowMap = new Map(); map.set(cell.rowId, rowMap); }
+      rowMap.set(cell.columnId, cell);
+    }
+    return map;
+  }, [cells]);
 
   return (
     <div {...props} className={matrixClass(className, 'heatmap')}>
@@ -89,7 +95,7 @@ export function MatrixHeatmap({
         readOnly
         onFocus={onGridFocus}
         renderCell={(row, column, rowIndex, columnIndex) => {
-          const cell = byCell.get(cellKey(row.id, column.id));
+          const cell = byCell.get(row.id)?.get(column.id);
           const figure = cell && !cell.hideCount && cell.count != null ? String(cell.count) : null;
           // a cell with neither a figure nor a band has nothing to show, whatever the caller passed
           const empty = figure == null && !cell?.band;

@@ -10,6 +10,7 @@ import type { ChartEvent, ChartX } from '../chart-analytic-model.js';
 import type { UixChartTokens } from '../chart-theme.js';
 import { DEFAULT_CORRELATION_SCATTER_LABELS, correlationScatterModel } from '../correlation-scatter-model.js';
 import type { CorrelationPoint, CorrelationScatterLabels, CorrelationScatterSpec } from '../correlation-scatter-model.js';
+import { sanitizeSourceHref } from '../url-policy.js';
 
 /** Chart tokens as CSS custom properties: for the HTML parts (legend swatches), which re-theme by themselves. */
 const CSS_VAR_TOKENS: UixChartTokens = {
@@ -104,7 +105,10 @@ export function ChartPanelsCore({
         const event = spec.events?.[Number(value[2])];
         if (!event) return;
         if (onEventClick) onEventClick(event);
-        else if (event.href && typeof window !== 'undefined') window.location.assign(event.href);
+        else {
+          const safeHref = sanitizeSourceHref(event.href);
+          if (safeHref && typeof window !== 'undefined') window.location.assign(safeHref);
+        }
         return;
       }
       const panelId = params.seriesId ? layout.seriesPanel[params.seriesId] : undefined;
@@ -190,7 +194,10 @@ export function CorrelationScatterCore({
       const point = usable[Number(params.value[2])];
       if (!point) return;
       if (onPointClick) onPointClick(point);
-      else if (point.href && typeof window !== 'undefined') window.location.assign(point.href);
+      else {
+        const safeHref = sanitizeSourceHref(point.href);
+        if (safeHref && typeof window !== 'undefined') window.location.assign(safeHref);
+      }
     },
   }), [layout.hitSeriesId, usable, onPointClick]);
   const notEnough = !layout.enough

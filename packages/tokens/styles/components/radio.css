@@ -2,8 +2,8 @@
 @layer uix.components {
   .uix-radio-group { display: flex; flex-direction: column; gap: var(--uix-space-2); }
   /* position: relative makes the label the hidden input's containing block, so the input scrolls with
-     it inside any scroller (HAR-2708) */
-  .uix-radio { position: relative; display: inline-flex; align-items: center; gap: var(--uix-space-2); cursor: pointer; font-size: var(--uix-text-body); color: var(--uix-text); }
+     it inside any scroller (HAR-2708); 24px min target (WCAG 2.5.8) */
+  .uix-radio { position: relative; display: inline-flex; align-items: center; gap: var(--uix-space-2); min-inline-size: var(--uix-space-6); min-block-size: var(--uix-space-6); cursor: pointer; font-size: var(--uix-text-body); color: var(--uix-text); }
   .uix-radio > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .uix-radio__dot {
     width: 18px; height: 18px; flex: none; border-radius: 50%;

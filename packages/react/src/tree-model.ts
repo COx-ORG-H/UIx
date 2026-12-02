@@ -41,13 +41,20 @@ export function flattenTree<T extends TreeLike<T>>(
   level = 1,
 ): FlatNode<T>[] {
   const out: FlatNode<T>[] = [];
-  const setsize = nodes.length;
-  nodes.forEach((node, i) => {
-    const hasChildren = Array.isArray(node.children) && node.children.length > 0;
-    const isExpanded = hasChildren && expanded.has(node.id);
-    out.push({ node, level, setsize, posinset: i + 1, hasChildren, isExpanded });
-    if (isExpanded) out.push(...flattenTree(node.children as T[], expanded, level + 1));
-  });
+  const walk = (list: readonly T[], depth: number, ancestors: Set<string>) => {
+    const setsize = list.length;
+    list.forEach((node, i) => {
+      const hasChildren = Array.isArray(node.children) && node.children.length > 0 && !ancestors.has(node.id);
+      const isExpanded = hasChildren && expanded.has(node.id);
+      out.push({ node, level: depth, setsize, posinset: i + 1, hasChildren, isExpanded });
+      if (isExpanded) {
+        ancestors.add(node.id);
+        walk(node.children as T[], depth + 1, ancestors);
+        ancestors.delete(node.id);
+      }
+    });
+  };
+  walk(nodes, level, new Set());
   return out;
 }
 

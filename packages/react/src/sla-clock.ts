@@ -26,7 +26,12 @@ function clear() {
 }
 
 function schedule() {
-  if (waiters.size === 0 || hidden()) {
+  if (waiters.size === 0) {
+    clear();
+    listen(false);
+    return;
+  }
+  if (hidden()) {
     clear();
     return;
   }

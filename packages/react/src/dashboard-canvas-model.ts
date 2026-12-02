@@ -211,9 +211,16 @@ export function resizeCanvasItem<T extends DashboardCanvasItem>(items: readonly 
  */
 export function compactCanvas<T extends DashboardCanvasItem>(items: readonly T[]): T[] {
   const settled: T[] = [];
+  const colBottom = new Array<number>(DASHBOARD_CANVAS_COLUMNS).fill(0);
   for (const item of canvasReadingOrder(normalizeCanvas(items))) {
-    let row = item.row;
-    while (row > 0 && !settled.some((other) => canvasItemsOverlap({ ...item, row: row - 1 }, other))) row -= 1;
+    let targetRow = 0;
+    const endCol = item.col + item.w;
+    for (let col = item.col; col < endCol; col += 1) {
+      if (colBottom[col]! > targetRow) targetRow = colBottom[col]!;
+    }
+    const row = Math.min(item.row, targetRow);
+    const bottom = row + item.h;
+    for (let col = item.col; col < endCol; col += 1) colBottom[col] = bottom;
     settled.push(row === item.row ? item : { ...item, row });
   }
   return inInputOrder(items, settled);

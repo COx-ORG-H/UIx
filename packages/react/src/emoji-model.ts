@@ -75,7 +75,54 @@ export function buildEmojiData(locale: EmojiLocale, compact: ReadonlyArray<Compa
     // Quick picks are often written without the emoji presentation selector.
     names.set(item.unicode.replace(/️/g, ''), item.label);
   }
-  return { locale, groups, emojis, names };
+  const result: EmojiData = { locale, groups, emojis, names };
+  indexEmojiData(result);
+  return result;
+}
+
+interface IndexedEmoji {
+  entry: EmojiEntry;
+  names: ReadonlyArray<string>;
+  words: ReadonlyArray<string>;
+}
+
+interface EmojiIndex {
+  context: FoldContext;
+  entries: ReadonlyArray<IndexedEmoji>;
+  byGroup: ReadonlyArray<ReadonlyArray<string>>;
+}
+
+const indexCache = new WeakMap<EmojiData, EmojiIndex>();
+
+function indexEmojiData(data: EmojiData): EmojiIndex {
+  let cached = indexCache.get(data);
+  if (cached) return cached;
+  const context = foldContext(data.locale);
+  const byGroup: string[][] = data.groups.map(() => []);
+  const entries: IndexedEmoji[] = data.emojis.map((entry) => {
+    byGroup[entry.group]?.push(entry.emoji);
+    const names = foldKeys(entry.name, context);
+    const words: string[] = [];
+    for (const name of names) {
+      for (const word of name.split(/[\s:,-]+/)) {
+        if (word) words.push(word);
+      }
+    }
+    for (const tag of entry.tags) {
+      for (const foldedTag of foldKeys(tag, context)) {
+        if (foldedTag) words.push(foldedTag);
+      }
+    }
+    return { entry, names, words };
+  });
+  cached = { context, entries, byGroup };
+  indexCache.set(data, cached);
+  return cached;
+}
+
+/** @internal Pre-grouped emoji strings per category index in `data.groups`. */
+export function emojiGroupsOf(data: EmojiData): ReadonlyArray<ReadonlyArray<string>> {
+  return indexEmojiData(data).byGroup;
 }
 
 const cache = new Map<EmojiLocale, Promise<EmojiData>>();
@@ -104,24 +151,26 @@ export const loadEmojiData: EmojiDataLoader = (locale) => {
   return pending;
 };
 
-const fold = (s: string, context: FoldContext): string => foldKeys(s, context)[0]!;
-
 /**
  * Search by name and tags. Word-prefix matches rank before substring matches;
  * dataset order breaks ties. Case and diacritics are folded like every kit search (`foldForSearch`),
- * so "uberr" finds "Überraschung" and "strasse" finds "Straße".
+ * so "uberr" and "ueberr" find "Überraschung" and "strasse" finds "Straße".
  */
 export function searchEmoji(data: EmojiData, query: string, limit = 64): EmojiEntry[] {
-  const context = foldContext(data.locale);
-  const q = fold(query.trim(), context);
-  if (!q) return [];
+  const { context, entries } = indexEmojiData(data);
+  const queries = foldKeys(query.trim(), context).filter(Boolean);
+  if (queries.length === 0) return [];
   const prefix: EmojiEntry[] = [];
   const contains: EmojiEntry[] = [];
-  for (const entry of data.emojis) {
-    const name = fold(entry.name, context);
-    const words = [...name.split(/[\s:,-]+/), ...entry.tags.map((tag) => fold(tag, context))];
-    if (words.some((w) => w.startsWith(q)) || name.startsWith(q)) prefix.push(entry);
-    else if (name.includes(q)) contains.push(entry);
+  for (const item of entries) {
+    if (
+      item.names.some((name) => queries.some((q) => name.startsWith(q))) ||
+      item.words.some((word) => queries.some((q) => word.startsWith(q)))
+    ) {
+      prefix.push(item.entry);
+    } else if (item.names.some((name) => queries.some((q) => name.includes(q)))) {
+      contains.push(item.entry);
+    }
     if (prefix.length >= limit) break;
   }
   return [...prefix, ...contains].slice(0, limit);
@@ -129,13 +178,26 @@ export function searchEmoji(data: EmojiData, query: string, limit = 64): EmojiEn
 
 export const DEFAULT_RECENT_KEY = 'uix-emoji-recent';
 const RECENT_MAX = 16;
+const RECENT_MAX_LENGTH = 32;
+
+const isValidRecent = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= RECENT_MAX_LENGTH && value.trim() !== '';
 
 /** Recently used emoji from localStorage; empty when storage is unavailable. */
 export function readRecentEmoji(key: string = DEFAULT_RECENT_KEY): string[] {
   try {
     const raw = globalThis.localStorage?.getItem(key);
     const list: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list.filter((e): e is string => typeof e === 'string').slice(0, RECENT_MAX) : [];
+    if (!Array.isArray(list)) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of list) {
+      if (!isValidRecent(item) || seen.has(item)) continue;
+      seen.add(item);
+      out.push(item);
+      if (out.length >= RECENT_MAX) break;
+    }
+    return out;
   } catch {
     return [];
   }
@@ -143,7 +205,9 @@ export function readRecentEmoji(key: string = DEFAULT_RECENT_KEY): string[] {
 
 /** Move `emoji` to the front of the recent list and persist it (best effort). */
 export function pushRecentEmoji(emoji: string, key: string = DEFAULT_RECENT_KEY): string[] {
-  const next = [emoji, ...readRecentEmoji(key).filter((e) => e !== emoji)].slice(0, RECENT_MAX);
+  const existing = readRecentEmoji(key);
+  if (!isValidRecent(emoji)) return existing;
+  const next = [emoji, ...existing.filter((e) => e !== emoji)].slice(0, RECENT_MAX);
   try {
     globalThis.localStorage?.setItem(key, JSON.stringify(next));
   } catch {
@@ -171,5 +235,7 @@ export function emojiGridMove(index: number, key: string, count: number, columns
 
 /** Fill `{name}` placeholders in a label template. */
 export function formatLabel(template: string, values: Readonly<Record<string, string | number>>): string {
-  return template.replace(/\{(\w+)\}/g, (match, name: string) => (name in values ? String(values[name]) : match));
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match,
+  );
 }

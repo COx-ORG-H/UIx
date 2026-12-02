@@ -6,9 +6,10 @@ import { cx } from '../cx.js';
 import { Popover } from './Popover.js';
 import type { Placement } from '../overlay-position.js';
 import {
-  DEFAULT_RECENT_KEY, emojiGridMove, loadEmojiData, pushRecentEmoji, readRecentEmoji, searchEmoji,
+  DEFAULT_RECENT_KEY, emojiGridMove, emojiGroupsOf, loadEmojiData, pushRecentEmoji, readRecentEmoji, searchEmoji,
 } from '../emoji-model.js';
 import type { EmojiData, EmojiDataLoader, EmojiLocale } from '../emoji-model.js';
+import { normalizeEmojiImageBaseUrl } from '../emoji-image.js';
 import { useEmojiRenderer } from './EmojiGlyph.js';
 
 export interface EmojiPickerLabels {
@@ -71,6 +72,9 @@ export interface EmojiPickerProps {
 /** Fixed column count; the CSS grid uses the same number. */
 export const EMOJI_GRID_COLUMNS = 8;
 
+/** Number of fallback emoji canvas probes per visible section per animation frame. */
+const EMOJI_PROBE_BATCH = 64;
+
 interface Section {
   key: string;
   title: string;
@@ -104,6 +108,7 @@ export function EmojiPicker({
   onSelect, trigger, labels: labelOverrides, locale = 'en', quickPicks, loadData = loadEmojiData,
   recentStorageKey = DEFAULT_RECENT_KEY, placement = 'bottom-start', onOpenChange, className, emojiImageBaseUrl,
 }: EmojiPickerProps) {
+  const hasEmojiImages = useMemo(() => normalizeEmojiImageBaseUrl(emojiImageBaseUrl) !== undefined, [emojiImageBaseUrl]);
   const renderEmoji = useEmojiRenderer(emojiImageBaseUrl);
   const labels = { ...DEFAULT_EMOJI_PICKER_LABELS, ...labelOverrides };
   const id = useId();
@@ -122,6 +127,8 @@ export function EmojiPicker({
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
   const [active, setActive] = useState(0);
+  const [visibleSections, setVisibleSections] = useState<ReadonlySet<string>>(() => new Set());
+  const [probeBudget, setProbeBudget] = useState<ReadonlyMap<string, number>>(() => new Map());
 
   const popoverEl = () => (typeof document === 'undefined' ? null : document.getElementById(popoverId));
   const isOpen = (el: Element | null | undefined): boolean => {
@@ -142,6 +149,8 @@ export function EmojiPicker({
         setRecent(readRecentEmoji(recentStorageKey));
         setQuery('');
         setActive(0);
+        setVisibleSections(new Set());
+        setProbeBudget(new Map());
         requestAnimationFrame(() => searchRef.current?.focus({ preventScroll: true }));
       } else if (closedByAnchor.current) {
         // The trigger scrolled away: leave focus with the page, never pull it (and the page) back.
@@ -176,18 +185,25 @@ export function EmojiPicker({
     if (el && isOpen(el)) el.hidePopover();
   };
 
+  /** Base category sections memoized separately from quick picks and recents. */
+  const categorySections: Section[] = useMemo(() => {
+    if (!data) return [];
+    const byGroup = emojiGroupsOf(data);
+    return data.groups.map((group, index) => ({
+      key: group.key,
+      title: group.name,
+      emojis: byGroup[index] ?? [],
+    }));
+  }, [data]);
+
   /** Quick picks, recents and the categories: the grid without a search, and the category bar. */
   const browseSections: Section[] = useMemo(() => {
     const list: Section[] = [];
     if (quickPicks?.length) list.push({ key: 'quick', title: labels.quickPicks, emojis: [...new Set(quickPicks)] });
     if (recent.length) list.push({ key: 'recent', title: labels.recent, emojis: recent });
-    if (data) {
-      data.groups.forEach((group, index) => {
-        list.push({ key: group.key, title: group.name, emojis: data.emojis.filter((e) => e.group === index).map((e) => e.emoji) });
-      });
-    }
+    if (categorySections.length) list.push(...categorySections);
     return list;
-  }, [data, quickPicks, recent, labels.quickPicks, labels.recent]);
+  }, [categorySections, quickPicks, recent, labels.quickPicks, labels.recent]);
 
   const sections: Section[] = useMemo(() => {
     if (!query.trim()) return browseSections;
@@ -202,6 +218,66 @@ export function EmojiPicker({
     return starts;
   }, [sections]);
   const activeIndex = Math.min(active, Math.max(flat.length - 1, 0));
+
+  const activeSectionKey = useMemo(() => {
+    let at = 0;
+    for (const section of sections) {
+      if (activeIndex < at + section.emojis.length) return section.key;
+      at += section.emojis.length;
+    }
+    return undefined;
+  }, [sections, activeIndex]);
+
+  const firstSectionKey = sections[0]?.key;
+  const isSectionVisible = useCallback((key: string): boolean =>
+    key === 'quick' || key === 'recent' || key === 'results' || key === firstSectionKey || key === activeSectionKey || visibleSections.has(key),
+  [firstSectionKey, activeSectionKey, visibleSections]);
+
+  // Observe sections near the grid viewport so offscreen categories defer canvas probing when emojiImageBaseUrl is set.
+  useEffect(() => {
+    if (!open || !hasEmojiImages) return undefined;
+    const grid = gridRef.current;
+    if (!grid || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entered: string[] = [];
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const key = (entry.target as HTMLElement).dataset.section;
+          if (key) entered.push(key);
+        }
+        if (entered.length === 0) return;
+        setVisibleSections((prev) => {
+          let changed = false;
+          for (const key of entered) if (!prev.has(key)) { changed = true; break; }
+          if (!changed) return prev;
+          const next = new Set(prev);
+          for (const key of entered) next.add(key);
+          return next;
+        });
+      },
+      { root: grid, rootMargin: '200px 0px' },
+    );
+    for (const el of Array.from(grid.querySelectorAll<HTMLElement>('[data-section]'))) observer.observe(el);
+    return () => observer.disconnect();
+  }, [open, hasEmojiImages, sections]);
+
+  // Spread canvas readbacks across animation frames for large visible sections instead of blocking on open.
+  useEffect(() => {
+    if (!open || !hasEmojiImages || typeof requestAnimationFrame === 'undefined') return undefined;
+    const pending = sections.find((s) => isSectionVisible(s.key) && (probeBudget.get(s.key) ?? EMOJI_PROBE_BATCH) < s.emojis.length);
+    if (!pending) return undefined;
+    const frame = requestAnimationFrame(() => {
+      setProbeBudget((prev) => {
+        const current = prev.get(pending.key) ?? EMOJI_PROBE_BATCH;
+        if (current >= pending.emojis.length) return prev;
+        const next = new Map(prev);
+        next.set(pending.key, current + EMOJI_PROBE_BATCH);
+        return next;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, hasEmojiImages, sections, isSectionVisible, probeBudget]);
 
   const choose = (emoji: string) => {
     setRecent(pushRecentEmoji(emoji, recentStorageKey));
@@ -228,6 +304,9 @@ export function EmojiPicker({
     const grid = gridRef.current;
     const section = grid?.querySelector<HTMLElement>(`[data-section="${key}"]`);
     if (!grid || !section) return;
+    if (hasEmojiImages) {
+      setVisibleSections((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
+    }
     grid.scrollTop += section.getBoundingClientRect().top - grid.getBoundingClientRect().top;
     const start = sectionStart.get(key);
     if (start !== undefined) focusCell(start, false);
@@ -372,12 +451,15 @@ export function EmojiPicker({
                 offset += section.emojis.length;
                 if (!section.emojis.length) return null;
                 const headingId = `${id}-${section.key}`;
+                const sectionVisible = !hasEmojiImages || isSectionVisible(section.key);
+                const sectionLimit = probeBudget.get(section.key) ?? EMOJI_PROBE_BATCH;
                 return (
                   <section key={section.key} className="uix-emoji-picker__section" data-section={section.key} aria-labelledby={headingId}>
                     <h3 id={headingId} className="uix-emoji-picker__heading">{section.title}</h3>
                     <div className="uix-emoji-picker__cells" role="group" aria-labelledby={headingId}>
                       {section.emojis.map((emoji, i) => {
                         const index = start + i;
+                        const shouldProbe = !hasEmojiImages || (sectionVisible && (i < sectionLimit || Math.abs(index - activeIndex) < EMOJI_PROBE_BATCH / 2));
                         return (
                           <button
                             key={`${section.key}-${emoji}`}
@@ -390,7 +472,7 @@ export function EmojiPicker({
                             onClick={() => choose(emoji)}
                             onFocus={() => setActive(index)}
                           >
-                            {renderEmoji(emoji)}
+                            {shouldProbe ? renderEmoji(emoji) : emoji}
                           </button>
                         );
                       })}

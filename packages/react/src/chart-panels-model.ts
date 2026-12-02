@@ -230,7 +230,7 @@ export function chartPanelsModel(spec: ChartPanelsSpec, tokens: UixChartTokens, 
     const usable = values.filter(Number.isFinite);
     const dataMax = usable.length ? Math.max(...usable) : 1;
     const dataMin = usable.length ? Math.min(...usable) : 0;
-    const max = niceCeil(dataMax * 1.08);
+    const max = dataMax > 0 ? niceCeil(dataMax * 1.08) : dataMin === 0 ? 1 : 0;
     const min = dataMin < 0 ? -niceCeil(-dataMin * 1.08) : 0;
 
     xAxes.push(xAxisBase(gridIndex, isLast));

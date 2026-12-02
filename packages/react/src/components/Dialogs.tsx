@@ -279,8 +279,8 @@ export function Popconfirm({
   const confirmId = confirmProps?.id ?? `${id}-confirm`;
   const cancelRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const latest = useRef({ onCancel, onEscapeKeyDown });
-  latest.current = { onCancel, onEscapeKeyDown };
+  const latest = useRef({ onCancel, onEscapeKeyDown, pending: !!pending });
+  latest.current = { onCancel, onEscapeKeyDown, pending: !!pending };
   /** This step's place in the overlay stack while it is open. */
   const layer = useRef<object | null>(null);
   /** A field in the content holds text: the step does not close itself when its anchor scrolls away. */
@@ -300,6 +300,7 @@ export function Popconfirm({
     if (!panel) return undefined;
     const shown = () => { try { return panel.matches(':popover-open'); } catch { return false; } };
     if (!open) {
+      setHoldsInput(false);
       if (shown()) {
         const focusInside = panel.contains(document.activeElement);
         try { panel.hidePopover(); } catch { /* already closed */ }
@@ -325,6 +326,7 @@ export function Popconfirm({
       cancelOnEscape(event);
     };
     const onPointer = (event: PointerEvent) => {
+      if (latest.current.pending) return;
       const target = event.target as Node;
       if (panel.contains(target) || resolveAnchor(anchor)?.contains(target)) return;
       if (!isTopLayer(token)) return;
@@ -345,6 +347,11 @@ export function Popconfirm({
    * cancel. Either way it goes no further, so a Drawer or Modal around the step does not see it.
    */
   const cancelOnEscape = (event: KeyboardEvent) => {
+    if (latest.current.pending) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     latest.current.onEscapeKeyDown?.(event);
     event.stopPropagation();
     if (event.defaultPrevented) return;
@@ -471,6 +478,7 @@ export function PromptDialog({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending) return;
     const found = validate?.(value);
     setIssue(found);
     if (found == null) void onSubmit(value);
@@ -480,6 +488,7 @@ export function PromptDialog({
     id: inputId,
     value,
     placeholder,
+    disabled: pending,
     'aria-describedby': error != null ? errorId : undefined,
     invalid: error != null,
     ref: fieldRef,
@@ -489,6 +498,7 @@ export function PromptDialog({
     <Modal
       open={open}
       onClose={onCancel}
+      pending={pending}
       title={title}
       closeLabel={closeLabel}
       role={role ?? (destructive ? 'alertdialog' : 'dialog')}

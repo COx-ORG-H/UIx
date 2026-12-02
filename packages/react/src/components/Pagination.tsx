@@ -74,6 +74,7 @@ interface Control {
   label?: string;
   current?: boolean;
   disabled?: boolean;
+  isLink?: boolean;
   href?: string;
   onClick?: () => void;
 }
@@ -85,13 +86,13 @@ export function Pagination({
 }: PaginationProps) {
   const labels = { ...DEFAULT_PAGINATION_LABELS, ...labelOverrides };
 
-  const render = ({ key, content, label, current, disabled, href, onClick }: Control) => {
-    if (href != null && !disabled) {
-      return <Fragment key={key}>{renderUixLink(renderLink, {
-        href, className: 'uix-pagination__btn', 'aria-label': label, 'aria-current': current ? 'page' : undefined, children: content,
-      })}</Fragment>;
-    }
-    if (href != null || (disabled && onClick == null)) {
+  const render = ({ key, content, label, current, disabled, isLink, href, onClick }: Control) => {
+    if (isLink) {
+      if (href && !disabled) {
+        return <Fragment key={key}>{renderUixLink(renderLink, {
+          href, className: 'uix-pagination__btn', 'aria-label': label, 'aria-current': current ? 'page' : undefined, children: content,
+        })}</Fragment>;
+      }
       // A link pager's unavailable control: no href, announced as an unavailable link.
       return <a key={key} className="uix-pagination__btn" role="link" aria-disabled="true" aria-label={label}>{content}</a>;
     }
@@ -107,20 +108,20 @@ export function Pagination({
     const linked = firstHref != null || previousHref != null || nextHref != null;
     controls = (
       <>
-        {(onFirst || firstHref != null) && render({ key: 'first', content: <ChevronsLeftIcon />, label: labels.first, disabled: !hasPrevious, href: linked ? firstHref ?? '' : undefined, onClick: onFirst })}
-        {render({ key: 'prev', content: <ChevronLeftIcon />, label: labels.previous, disabled: !hasPrevious, href: linked ? previousHref ?? '' : undefined, onClick: onPrevious })}
+        {(onFirst || firstHref != null) && render({ key: 'first', content: <ChevronsLeftIcon />, label: labels.first, disabled: !hasPrevious || (linked && !firstHref), isLink: linked, href: firstHref, onClick: onFirst })}
+        {render({ key: 'prev', content: <ChevronLeftIcon />, label: labels.previous, disabled: !hasPrevious || (linked && !previousHref), isLink: linked, href: previousHref, onClick: onPrevious })}
         {summary != null && <span className="uix-pagination__summary">{summary}</span>}
-        {render({ key: 'next', content: <ChevronRightIcon />, label: labels.next, disabled: !hasNext, href: linked ? nextHref ?? '' : undefined, onClick: onNext })}
+        {render({ key: 'next', content: <ChevronRightIcon />, label: labels.next, disabled: !hasNext || (linked && !nextHref), isLink: linked, href: nextHref, onClick: onNext })}
       </>
     );
   } else {
-    const go = (target: number) => (hrefFor ? { href: hrefFor(target) } : { onClick: () => onChange?.(target) });
+    const go = (target: number) => (hrefFor ? { isLink: true, href: hrefFor(target) } : { onClick: () => onChange?.(target) });
     controls = (
       <>
         {render({ key: 'prev', content: <ChevronLeftIcon />, label: labels.previous, disabled: page <= 1, ...go(page - 1) })}
         {getPageNumbers(page, pageCount).map((p, i) =>
           p === 'ellipsis'
-            ? <span key={`e${i}`} className="uix-pagination__ellipsis">…</span>
+            ? <span key={`e${i}`} className="uix-pagination__ellipsis" aria-hidden="true">…</span>
             : render({ key: `p${p}`, content: p, current: p === page, ...go(p) }),
         )}
         {render({ key: 'next', content: <ChevronRightIcon />, label: labels.next, disabled: page >= pageCount, ...go(page + 1) })}

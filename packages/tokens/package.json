@@ -20,18 +20,23 @@
     "themes/*.css",
     "tokens",
     "styles/components/*.css",
+    "styles/base.css",
     "styles/utilities.css",
     "styles/motion.css",
-    "styles/scroll-edge.css"
+    "styles/scroll-edge.css",
+    "styles/forced-colors.css"
   ],
   "exports": {
     "./css": "./build/css/tokens.css",
     "./styles": "./build/css/components.css",
     "./bundle": "./build/css/styles.css",
     "./components/*": "./styles/components/*.css",
+    "./components/*.css": "./styles/components/*.css",
+    "./base": "./styles/base.css",
     "./utilities": "./styles/utilities.css",
     "./motion": "./styles/motion.css",
     "./scroll-edge": "./styles/scroll-edge.css",
+    "./forced-colors": "./styles/forced-colors.css",
     "./tailwind": "./build/tailwind/theme.css",
     "./tailwind/preset": "./build/tailwind/preset.cjs",
     "./ts": {

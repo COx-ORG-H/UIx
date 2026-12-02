@@ -149,7 +149,7 @@ export function isFilterEmpty(value: FilterValue | undefined): boolean {
   switch (value.kind) {
     case 'enum': case 'reference': case 'tags': return value.values.length === 0;
     case 'text': return value.text.trim() === '';
-    case 'number': return value.value === undefined || (value.operator === 'between' && value.to === undefined);
+    case 'number': return value.value === undefined || !Number.isFinite(value.value) || (value.operator === 'between' && (value.to === undefined || !Number.isFinite(value.to)));
     case 'date-range': return !value.from && !value.to;
     case 'date': return !value.from || (value.operator === 'between' && !value.to);
     case 'boolean': return value.value === undefined;
@@ -160,7 +160,7 @@ export function isFilterEmpty(value: FilterValue | undefined): boolean {
 function addDays(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number);
   const next = new Date(Date.UTC(y, m - 1, d + days));
-  return next.toISOString().slice(0, 10);
+  return Number.isFinite(next.getTime()) ? next.toISOString().slice(0, 10) : date;
 }
 
 /**

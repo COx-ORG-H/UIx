@@ -43,7 +43,7 @@ const footerGutter = (viewport: HTMLElement, footer: HTMLElement | null): number
   footer && footer.parentElement === viewport ? Math.min(footer.offsetHeight, viewport.clientHeight) : 0;
 
 function initialView(layout: LayeredLayout, size: Size): View {
-  if (size.width === 0 || size.height === 0 || layout.width === 0) return { x: 0, y: 0, zoom: 1 };
+  if (size.width === 0 || size.height === 0 || layout.width === 0 || layout.height === 0) return { x: 0, y: 0, zoom: 1 };
   const fit = Math.min(size.width / layout.width, size.height / layout.height);
   if (fit < READABLE_ZOOM) return { x: 0, y: 0, zoom: READABLE_ZOOM };
   const zoom = Math.min(fit, 1);
@@ -51,7 +51,7 @@ function initialView(layout: LayeredLayout, size: Size): View {
 }
 
 function fitView(layout: LayeredLayout, size: Size): View {
-  if (size.width === 0 || layout.width === 0) return { x: 0, y: 0, zoom: 1 };
+  if (size.width === 0 || size.height === 0 || layout.width === 0 || layout.height === 0) return { x: 0, y: 0, zoom: 1 };
   const zoom = clampZoom(Math.min(size.width / layout.width, size.height / layout.height, 1));
   return { x: (size.width - layout.width * zoom) / 2, y: Math.max(0, (size.height - layout.height * zoom) / 2), zoom };
 }
@@ -125,10 +125,20 @@ export function LayeredRelationshipGraph({
   const requestedFocus = focusId !== undefined ? (layout.itemOf[focusId] ?? focusId) : localFocus;
   const focusedId = requestedFocus !== undefined && itemById.has(requestedFocus) ? requestedFocus : rootItemId;
   const selectedItemId = selectedId !== undefined ? layout.itemOf[selectedId] : undefined;
-  const activeIds = useMemo(
-    () => new Set([hoverId, selectedItemId].filter((id): id is string => id !== undefined)),
-    [hoverId, selectedItemId],
-  );
+  const edgesByItem = useMemo(() => {
+    const map = new Map<string, RoutedEdge[]>();
+    for (const edge of layout.edges) {
+      let from = map.get(edge.source);
+      if (!from) { from = []; map.set(edge.source, from); }
+      from.push(edge);
+      if (edge.target !== edge.source) {
+        let to = map.get(edge.target);
+        if (!to) { to = []; map.set(edge.target, to); }
+        to.push(edge);
+      }
+    }
+    return map;
+  }, [layout]);
 
   // The free part of the viewport: above the map footer's band (compact controls), whose height
   // fit, the first view, Reset and zoom-about-the-centre leave clear, so they never put a node
@@ -426,12 +436,12 @@ export function LayeredRelationshipGraph({
   }, [bounded.edges, nodeLabelById, labels, showList]);
   const showRoot = markRoot ?? rootId !== undefined;
 
-  const showLabel = (edge: RoutedEdge): boolean => {
+  const showBaseLabel = (edge: RoutedEdge): boolean => {
     if (edgeLabels === 'never' || edge.label === undefined) return false;
     if (edgeLabels === 'always') return true;
     // Said once by the column header.
     if (edge.columnLabel) return false;
-    return edge.autoLabel || activeIds.has(edge.source) || activeIds.has(edge.target) || focusWithinId === edge.source || focusWithinId === edge.target;
+    return edge.autoLabel || selectedItemId === edge.source || selectedItemId === edge.target || focusWithinId === edge.source || focusWithinId === edge.target;
   };
 
   const viewportStyle = (height !== undefined ? { '--uix-relationship-graph-height': height } : {}) as CSSProperties;
@@ -453,9 +463,10 @@ export function LayeredRelationshipGraph({
   const zoomPercent = Math.round(view.zoom * 100);
   // Labels drawn now, at the size they take on screen: moved apart where two would overlap; one
   // that would drift too far or cover a node is left out. A label that says what others say (the
-  // same words) gives way first to a one-of-a-kind, toned or emphasised one.
+  // same words) gives way first to a one-of-a-kind, toned or emphasised one. Decoupled from
+  // `hoverId` so pointer hover never re-runs separateEdgeLabels across the whole graph.
   const labelPlacement = useMemo(() => {
-    const shown = layout.edges.filter(showLabel);
+    const shown = layout.edges.filter(showBaseLabel);
     const count = new Map<string, number>();
     for (const edge of shown) count.set(edge.label ?? '', (count.get(edge.label ?? '') ?? 0) + 1);
     const scales = new Map<string, number>();
@@ -468,13 +479,13 @@ export function LayeredRelationshipGraph({
       // the product asked for every label (edgeLabels="always", TENSOR's K3 map)
       if (edgeLabels !== 'always' && LABEL_FONT_PX * scale * zoomStep < MIN_LABEL_PX - 0.01) continue;
       scales.set(edge.id, scale);
-      const priority = (activeIds.has(edge.source) || activeIds.has(edge.target) ? 4 : 0) + (edge.tone || edge.emphasis ? 2 : 0) + (count.get(edge.label ?? '') === 1 ? 1 : 0);
+      const priority = (selectedItemId === edge.source || selectedItemId === edge.target ? 4 : 0) + (edge.tone || edge.emphasis ? 2 : 0) + (count.get(edge.label ?? '') === 1 ? 1 : 0);
       boxes.push({ id: edge.id, x: edge.labelX, y: edge.labelY, width: size.width * scale, height: size.height * scale, priority });
     }
     const placed = separateEdgeLabels(boxes, { maxShift: 48 / zoomStep, obstacles: layout.items });
     return new Map([...placed].map(([id, place]) => [id, { ...place, scale: scales.get(id) ?? 1 }]));
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- showLabel reads exactly these
-  }, [layout, edgeLabels, activeIds, focusWithinId, labels, zoomStep]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- showBaseLabel reads exactly these
+  }, [layout, edgeLabels, selectedItemId, focusWithinId, labels, zoomStep]);
 
   // HAR-1387: a pan or a zoom changes the stage's transform and nothing else. The edges, the
   // items and the list are kept from the last render unless what they show changed, so dragging
@@ -484,83 +495,187 @@ export function LayeredRelationshipGraph({
   const live = useRef({ activate, onItemKeyDown, onFocusChange, toggleCluster, onSelect });
   live.current = { activate, onItemKeyDown, onFocusChange, toggleCluster, onSelect };
 
-  const edgeLayer = useMemo(() => {
+  const orderedBaseEdges = useMemo(() => {
     // Active edges are drawn last, so a highlighted bus edge is not covered on the shared trunk.
-    const ordered = layout.edges
-      .map((edge) => ({ edge, active: activeIds.has(edge.source) || activeIds.has(edge.target) || edge.edgeIds.some((id) => highlightedEdgeIds.has(id)) }))
+    return layout.edges
+      .map((edge) => ({ edge, active: selectedItemId === edge.source || selectedItemId === edge.target || edge.edgeIds.some((id) => highlightedEdgeIds.has(id)) }))
       .sort((a, b) => Number(a.active) - Number(b.active));
-    const dimmed = (edge: RoutedEdge) => (dimmedNodeIds.has(edge.source) && dimmedNodeIds.has(edge.target)) || undefined;
-    return (
-      <svg ref={edgesRef} className="uix-relationship-graph__edges" width={layout.width} height={layout.height} aria-hidden="true" focusable="false">
-        {ordered.map(({ edge, active }) => {
-          const angle = (edge.arrowAngle * 180) / Math.PI;
-          return <g
-            key={edge.id}
-            className="uix-relationship-graph__link"
-            data-edge={edge.id}
-            data-kind={edge.kind}
-            data-bus={edge.bus || undefined}
-            data-active={active || undefined}
-            data-emphasis={edge.emphasis || undefined}
-            data-conflicted={edge.edgeIds.some((id) => conflictedEdgeIds.has(id)) || undefined}
-            data-dimmed={dimmed(edge)}
-            data-variant={edge.variant === 'dashed' ? 'dashed' : undefined}
-            data-tone={edge.tone}
-          >
-            <path d={edge.path} />
-            {edge.arrow !== 'none' && <polygon points={arrowPoints} transform={`translate(${edge.arrowX} ${edge.arrowY}) rotate(${angle})`} />}
-          </g>;
-        })}
-        {/* Labels above every line, each on a chip of the map's own surface, so no line runs through
-            the words (operator review 2026-10-23: a later edge was drawn over an earlier label). The
-            tone is the chip's border; the words keep the text colour. The chip is sized from the
-            estimate here and fitted to the measured text after layout. */}
-        <g className="uix-relationship-graph__edge-labels">
-          {ordered.map(({ edge, active }) => {
-            const placed = labelPlacement.get(edge.id);
-            if (!placed || placed.hidden) return null;
-            const lines = edge.kind === 'cycle' ? [...edge.labelLines, labels.cycle] : edge.labelLines;
-            const chip = edgeLabelSize(lines);
-            return <g
-              key={edge.id}
-              className="uix-relationship-graph__edge-label"
-              data-edge={edge.id}
-              data-active={active || undefined}
-              data-dimmed={dimmed(edge)}
-              data-tone={edge.tone}
-              data-moved={placed.y !== edge.labelY || undefined}
-              style={placed.scale !== 1 ? ({ '--uix-graph-label-scale': placed.scale } as CSSProperties) : undefined}
-            >
-              <rect x={placed.x - chip.width / 2} y={placed.y - chip.height / 2} width={chip.width} height={chip.height} rx={4} />
-              <text x={placed.x} y={placed.y} textAnchor="middle" dominantBaseline="central">
-                {lines.map((line, index) => (
-                  <tspan key={index} x={placed.x} dy={index === 0 ? `${-(lines.length - 1) * 0.6}em` : '1.2em'}>{line}</tspan>
-                ))}
-              </text>
-            </g>;
-          })}
-        </g>
-      </svg>
-    );
-  }, [layout, activeIds, highlightedEdgeIds, conflictedEdgeIds, dimmedNodeIds, labelPlacement, labels]);
+  }, [layout, selectedItemId, highlightedEdgeIds]);
 
-  // Fit each label's chip to its measured text before paint (the estimate keeps labels apart).
+  const baseEdgePaths = useMemo(() => {
+    const dimmed = (edge: RoutedEdge) => (dimmedNodeIds.has(edge.source) && dimmedNodeIds.has(edge.target)) || undefined;
+    return orderedBaseEdges.map(({ edge, active }) => {
+      const angle = (edge.arrowAngle * 180) / Math.PI;
+      return <g
+        key={edge.id}
+        className="uix-relationship-graph__link"
+        data-edge={edge.id}
+        data-kind={edge.kind}
+        data-bus={edge.bus || undefined}
+        data-active={active || undefined}
+        data-emphasis={edge.emphasis || undefined}
+        data-conflicted={edge.edgeIds.some((id) => conflictedEdgeIds.has(id)) || undefined}
+        data-dimmed={dimmed(edge)}
+        data-variant={edge.variant === 'dashed' ? 'dashed' : undefined}
+        data-tone={edge.tone}
+      >
+        <path d={edge.path} />
+        {edge.arrow !== 'none' && <polygon points={arrowPoints} transform={`translate(${edge.arrowX} ${edge.arrowY}) rotate(${angle})`} />}
+      </g>;
+    });
+  }, [orderedBaseEdges, conflictedEdgeIds, dimmedNodeIds]);
+
+  const baseEdgeLabels = useMemo(() => {
+    const dimmed = (edge: RoutedEdge) => (dimmedNodeIds.has(edge.source) && dimmedNodeIds.has(edge.target)) || undefined;
+    return <g className="uix-relationship-graph__edge-labels">
+      {orderedBaseEdges.map(({ edge, active }) => {
+        const placed = labelPlacement.get(edge.id);
+        if (!placed || placed.hidden) return null;
+        const lines = edge.kind === 'cycle' ? [...edge.labelLines, labels.cycle] : edge.labelLines;
+        const chip = edgeLabelSize(lines);
+        return <g
+          key={edge.id}
+          className="uix-relationship-graph__edge-label"
+          data-edge={edge.id}
+          data-active={active || undefined}
+          data-dimmed={dimmed(edge)}
+          data-tone={edge.tone}
+          data-moved={placed.y !== edge.labelY || undefined}
+          style={placed.scale !== 1 ? ({ '--uix-graph-label-scale': placed.scale } as CSSProperties) : undefined}
+        >
+          <rect x={placed.x - chip.width / 2} y={placed.y - chip.height / 2} width={chip.width} height={chip.height} rx={4} />
+          <text x={placed.x} y={placed.y} textAnchor="middle" dominantBaseline="central">
+            {lines.map((line, index) => (
+              <tspan key={index} x={placed.x} dy={index === 0 ? `${-(lines.length - 1) * 0.6}em` : '1.2em'}>{line}</tspan>
+            ))}
+          </text>
+        </g>;
+      })}
+    </g>;
+  }, [orderedBaseEdges, dimmedNodeIds, labelPlacement, labels]);
+
+  // Lightweight hover overlay: highlights only the few edges incident to `hoverId` on top of the
+  // base layer without rebuilding `baseEdgePaths` or re-running `separateEdgeLabels`.
+  const hoverOverlay = useMemo(() => {
+    if (hoverId === undefined) return null;
+    const incident = edgesByItem.get(hoverId);
+    if (!incident || incident.length === 0) return null;
+    const dimmed = (edge: RoutedEdge) => (dimmedNodeIds.has(edge.source) && dimmedNodeIds.has(edge.target)) || undefined;
+    const extraLabels: ReactNode[] = [];
+    if (edgeLabels === 'auto') {
+      for (const edge of incident) {
+        if (edge.label === undefined || edge.columnLabel) continue;
+        const existing = labelPlacement.get(edge.id);
+        if (existing && !existing.hidden) continue;
+        const lines = edge.kind === 'cycle' ? [...edge.labelLines, labels.cycle] : edge.labelLines;
+        const chip = edgeLabelSize(lines);
+        const scale = Math.max(1, Math.min(1 / zoomStep, edge.labelRoom / chip.width));
+        if (LABEL_FONT_PX * scale * zoomStep < MIN_LABEL_PX - 0.01) continue;
+        extraLabels.push(
+          <g
+            key={`hover-label-${edge.id}`}
+            className="uix-relationship-graph__edge-label"
+            data-hover-label=""
+            data-edge={edge.id}
+            data-active="true"
+            data-dimmed={dimmed(edge)}
+            data-tone={edge.tone}
+            style={scale !== 1 ? ({ '--uix-graph-label-scale': scale } as CSSProperties) : undefined}
+          >
+            <rect x={edge.labelX - chip.width / 2} y={edge.labelY - chip.height / 2} width={chip.width} height={chip.height} rx={4} />
+            <text x={edge.labelX} y={edge.labelY} textAnchor="middle" dominantBaseline="central">
+              {lines.map((line, index) => (
+                <tspan key={index} x={edge.labelX} dy={index === 0 ? `${-(lines.length - 1) * 0.6}em` : '1.2em'}>{line}</tspan>
+              ))}
+            </text>
+          </g>,
+        );
+      }
+    }
+    return <>
+      {incident.map((edge) => {
+        const angle = (edge.arrowAngle * 180) / Math.PI;
+        return <g
+          key={`hover-link-${edge.id}`}
+          className="uix-relationship-graph__link"
+          data-hover-link=""
+          data-edge={edge.id}
+          data-kind={edge.kind}
+          data-bus={edge.bus || undefined}
+          data-active="true"
+          data-emphasis={edge.emphasis || undefined}
+          data-conflicted={edge.edgeIds.some((id) => conflictedEdgeIds.has(id)) || undefined}
+          data-dimmed={dimmed(edge)}
+          data-variant={edge.variant === 'dashed' ? 'dashed' : undefined}
+          data-tone={edge.tone}
+        >
+          <path d={edge.path} />
+          {edge.arrow !== 'none' && <polygon points={arrowPoints} transform={`translate(${edge.arrowX} ${edge.arrowY}) rotate(${angle})`} />}
+        </g>;
+      })}
+      {extraLabels.length > 0 && <g className="uix-relationship-graph__edge-labels">{extraLabels}</g>}
+    </>;
+  }, [hoverId, edgesByItem, dimmedNodeIds, conflictedEdgeIds, edgeLabels, labelPlacement, labels, zoomStep]);
+
+  const edgeLayer = (
+    <svg ref={edgesRef} className="uix-relationship-graph__edges" width={layout.width} height={layout.height} aria-hidden="true" focusable="false">
+      {baseEdgePaths}
+      {/* Labels above every line, each on a chip of the map's own surface, so no line runs through
+          the words (operator review 2026-10-23: a later edge was drawn over an earlier label). The
+          tone is the chip's border; the words keep the text colour. The chip is sized from the
+          estimate here and fitted to the measured text after layout. */}
+      {baseEdgeLabels}
+      {hoverOverlay}
+    </svg>
+  );
+
+  // Mark already-placed base labels of hovered edges active without rebuilding `baseEdgeLabels`.
   useIsomorphicLayoutEffect(() => {
     const svg = edgesRef.current;
+    if (!svg || hoverId === undefined) return;
+    const incident = edgesByItem.get(hoverId);
+    if (!incident || incident.length === 0) return;
+    const incidentIds = new Set(incident.map((edge) => edge.id));
+    const marked: SVGGElement[] = [];
+    for (const group of Array.from(svg.querySelectorAll<SVGGElement>('.uix-relationship-graph__edge-label:not([data-hover-label])'))) {
+      const edgeId = group.dataset.edge;
+      if (edgeId && incidentIds.has(edgeId) && !group.hasAttribute('data-active')) {
+        group.setAttribute('data-active', 'true');
+        marked.push(group);
+      }
+    }
+    return () => {
+      for (const group of marked) group.removeAttribute('data-active');
+    };
+  }, [hoverId, edgesByItem, baseEdgeLabels]);
+
+  // Fit each label's chip to its measured text before paint (batching all reads before writes).
+  const fitLabelChips = (selector: string) => {
+    const svg = edgesRef.current;
     if (!svg) return;
-    for (const group of Array.from(svg.querySelectorAll<SVGGElement>('.uix-relationship-graph__edge-label'))) {
+    const measurements: Array<{ rect: SVGRectElement; box: DOMRect }> = [];
+    for (const group of Array.from(svg.querySelectorAll<SVGGElement>(selector))) {
       const text = group.querySelector('text');
       const rect = group.querySelector('rect');
       if (!text || !rect || typeof text.getBBox !== 'function') continue;
       let box: DOMRect;
       try { box = text.getBBox(); } catch { continue; }
       if (box.width === 0) continue;
+      measurements.push({ rect, box });
+    }
+    for (const { rect, box } of measurements) {
       rect.setAttribute('x', String(box.x - LABEL_CHIP_PAD_X));
       rect.setAttribute('y', String(box.y - LABEL_CHIP_PAD_Y));
       rect.setAttribute('width', String(box.width + 2 * LABEL_CHIP_PAD_X));
       rect.setAttribute('height', String(box.height + 2 * LABEL_CHIP_PAD_Y));
     }
-  }, [edgeLayer]);
+  };
+  useIsomorphicLayoutEffect(() => {
+    fitLabelChips('.uix-relationship-graph__edge-label:not([data-hover-label])');
+  }, [baseEdgeLabels]);
+  useIsomorphicLayoutEffect(() => {
+    if (hoverOverlay) fitLabelChips('.uix-relationship-graph__edge-label[data-hover-label]');
+  }, [hoverOverlay]);
   const itemLayer = useMemo(() => <>
     {layout.columns.map((column) => <div
       key={column.depth}

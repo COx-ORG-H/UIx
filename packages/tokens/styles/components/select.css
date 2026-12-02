@@ -3,19 +3,21 @@
    trigger, a <button role="combobox"> that opens a UIx-drawn listbox (HAR-1572). */
 @layer uix.components {
   .uix-select {
-    height: var(--uix-control-h); width: 100%; padding: 0 var(--uix-space-8) 0 var(--uix-space-3); appearance: none;
+    height: var(--uix-control-h); width: 100%; padding-block: 0; padding-inline: var(--uix-space-3) var(--uix-space-8); appearance: none;
     border: 1px solid var(--uix-control-border); border-radius: var(--uix-radius-md);
     background-color: var(--uix-surface); color: var(--uix-text); font: inherit; font-size: var(--uix-text-body); cursor: pointer;
     background-repeat: no-repeat; background-position: right 12px center;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     transition: border-color var(--uix-dur-fast) var(--uix-ease-out);
   }
+  .uix-select:dir(rtl) { background-position: left 12px center; }
   .uix-select:hover { border-color: var(--uix-control-border-hover); }
   .uix-select:focus { outline: none; border-color: var(--uix-ring); box-shadow: 0 0 0 3px var(--uix-brand-muted); }
   .uix-select:disabled { opacity: .55; cursor: not-allowed; background-color: var(--uix-bg-subtle); }
   .uix-select--sm { height: 28px; font-size: var(--uix-text-meta); }
   /* lg: 44 px, beside Input and Button lg on a public page (HAR-1812) */
-  .uix-select--lg { height: 44px; padding: 0 calc(var(--uix-space-8) + var(--uix-space-1)) 0 var(--uix-space-4); background-position: right 14px center; font-size: var(--uix-text-h3); }
+  .uix-select--lg { height: 44px; padding-block: 0; padding-inline: var(--uix-space-4) calc(var(--uix-space-8) + var(--uix-space-1)); background-position: right 14px center; font-size: var(--uix-text-h3); }
+  .uix-select--lg:dir(rtl) { background-position: left 14px center; }
 
   /* command-palette-style rich select: a trigger that opens a .uix-cmdk popover (search + options) */
   .uix-select-trigger { display: inline-flex; align-items: center; gap: var(--uix-space-2); height: var(--uix-control-h); padding: 0 var(--uix-space-3); min-width: 220px;
@@ -30,7 +32,7 @@
   .uix-select[aria-expanded="true"] { border-color: var(--uix-ring); box-shadow: 0 0 0 3px var(--uix-brand-muted); }
   .uix-select[aria-invalid="true"] { border-color: var(--uix-danger); }
   .uix-select[aria-invalid="true"]:focus, .uix-select[aria-invalid="true"][aria-expanded="true"] { box-shadow: 0 0 0 3px var(--uix-danger-bg); }
-  .uix-select[aria-readonly="true"] { cursor: default; background-color: var(--uix-bg-subtle); background-image: none; padding-right: var(--uix-space-3); }
+  .uix-select[aria-readonly="true"] { cursor: default; background-color: var(--uix-bg-subtle); background-image: none; padding-inline-end: var(--uix-space-3); }
   /* the trigger's chevron is the icon set's chevron-down through a mask, in the muted text colour of
      the theme (HAR-1576). A native <select> cannot hold a pseudo-element: it keeps the image above,
      a mid grey that clears 3:1 on the light and the dark surface. */
@@ -109,7 +111,7 @@
   .uix-select__search { flex: none; margin-bottom: var(--uix-space-1); }
   .uix-select__toolbar {
     flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--uix-space-3);
-    padding: var(--uix-space-1) var(--uix-space-2) var(--uix-space-1) var(--uix-space-3); margin-bottom: var(--uix-space-1);
+    padding-block: var(--uix-space-1); padding-inline: var(--uix-space-3) var(--uix-space-2); margin-bottom: var(--uix-space-1);
     border-bottom: 1px solid var(--uix-border); color: var(--uix-text-muted); font-size: var(--uix-text-meta);
   }
   .uix-select__state {
@@ -125,7 +127,12 @@
   .uix-select__sheet .uix-listbox__option { min-height: 44px; }
 
   @media (prefers-reduced-motion: reduce) {
-    [popover].uix-select__popup { transition: none; }
+    [popover].uix-select__popup { transition: none; transform: none; }
+    @starting-style { [popover].uix-select__popup:popover-open { transform: none; } }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-motion="reduce"] [popover].uix-select__popup { transition: none; transform: none; }
+    @starting-style { :root[data-motion="reduce"] [popover].uix-select__popup:popover-open { transform: none; } }
   }
 }
 

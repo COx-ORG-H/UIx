@@ -27,6 +27,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -68,10 +69,24 @@ jobs:
           cp -R packages/react/etc _site/react/etc
           touch _site/.nojekyll
 
+      - name: Resolve Playwright version
+        id: playwright-version
+        shell: bash
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: node node_modules/playwright/cli.js install chromium
+
       - name: Verify assembled documentation links and metadata
-        run: |
-          node node_modules/playwright/cli.js install chromium
-          UIX_DOCS_SITE_DIR=_site node --test tests/docs/docs-artifact.test.mjs
+        run: UIX_DOCS_SITE_DIR=_site node --test tests/docs/docs-artifact.test.mjs
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5

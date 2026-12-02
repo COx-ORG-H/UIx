@@ -5,12 +5,13 @@
      large corners, over the blurred scrim. The bottom sheet stays edge to edge. */
   :is(.uix-drawer, .uix-peek) {
     --uix-drawer-gap: var(--uix-space-2);
-    margin: var(--uix-drawer-gap) var(--uix-drawer-gap) var(--uix-drawer-gap) auto;
+    --uix-drawer-dir: 1;
+    margin-block: var(--uix-drawer-gap); margin-inline: auto var(--uix-drawer-gap);
     height: calc(100dvh - 2 * var(--uix-drawer-gap)); max-height: calc(100dvh - 2 * var(--uix-drawer-gap));
     width: min(420px, calc(100vw - 2 * var(--uix-drawer-gap))); padding: 0; color: var(--uix-text);
     border: 1px solid var(--uix-border); border-radius: var(--uix-radius-lg);
     background: var(--uix-surface); box-shadow: var(--uix-shadow-overlay);
-    transform: translateX(calc(100% + 2 * var(--uix-drawer-gap))); opacity: 0;
+    transform: translateX(calc(var(--uix-drawer-dir) * (100% + 2 * var(--uix-drawer-gap)))); opacity: 0;
     /* the closed state's timings are the exit's; [open] carries the enter. 2.60 (animate-ui's drawer,
        operator 2026-11-08): it leaves in --uix-dur-drawer-out, speeding up as it goes, and stays in the
        top layer for --uix-dur-overlay so the scrim can fade out behind it. The fade, at the very end of
@@ -33,7 +34,8 @@
                 translate var(--uix-dur-exit-slow) var(--uix-ease-out),
                 overlay var(--uix-dur-drawer) allow-discrete, display var(--uix-dur-drawer) allow-discrete;
   }
-  @starting-style { :is(.uix-drawer, .uix-peek)[open] { transform: translateX(calc(100% + 2 * var(--uix-drawer-gap))); opacity: 0; } }
+  :is(.uix-drawer, .uix-peek):dir(rtl) { --uix-drawer-dir: -1; }
+  @starting-style { :is(.uix-drawer, .uix-peek)[open] { transform: translateX(calc(var(--uix-drawer-dir) * (100% + 2 * var(--uix-drawer-gap)))); opacity: 0; } }
   /* a drag in progress follows the finger exactly */
   :is(.uix-drawer, .uix-peek)[data-swiping] { transition: none; user-select: none; }
   /* 2.60: the page behind softens under --uix-scrim-blur while the dim fades in; a swipe in progress
@@ -49,10 +51,10 @@
   :is(.uix-drawer, .uix-peek)[open]::backdrop { opacity: calc(1 - var(--uix-drawer-swipe, 0)); }
   :is(.uix-drawer, .uix-peek)[data-swiping]::backdrop { transition: none; }
   @starting-style { :is(.uix-drawer, .uix-peek)[open]::backdrop { opacity: 0; } }
-  /* side="start" — the phone navigation drawer, from the left edge (HAR-1351) */
-  .uix-drawer--start { margin: var(--uix-drawer-gap) auto var(--uix-drawer-gap) var(--uix-drawer-gap); transform: translateX(calc(-100% - 2 * var(--uix-drawer-gap))); }
+  /* side="start" — the phone navigation drawer, from the inline-start edge (HAR-1351) */
+  .uix-drawer--start { margin-block: var(--uix-drawer-gap); margin-inline: var(--uix-drawer-gap) auto; transform: translateX(calc(var(--uix-drawer-dir) * (-100% - 2 * var(--uix-drawer-gap)))); }
   .uix-drawer--start[open] { transform: none; }
-  @starting-style { .uix-drawer--start[open] { transform: translateX(calc(-100% - 2 * var(--uix-drawer-gap))); opacity: 0; } }
+  @starting-style { .uix-drawer--start[open] { transform: translateX(calc(var(--uix-drawer-dir) * (-100% - 2 * var(--uix-drawer-gap)))); opacity: 0; } }
   /* side="bottom" — a bottom sheet: full width, content height, capped at 85% of the viewport */
   .uix-drawer--bottom {
     margin: auto 0 0 0; width: 100%; max-width: 100%; height: fit-content; max-height: 85dvh;
@@ -61,6 +63,15 @@
   }
   .uix-drawer--bottom[open] { transform: none; }
   @starting-style { .uix-drawer--bottom[open] { transform: translateY(100%); opacity: 0; } }
+  /* reduced motion fades only (else closed/starting transforms snap while opacity fades) */
+  @media (prefers-reduced-motion: reduce) {
+    :is(.uix-drawer, .uix-peek), .uix-drawer--start, .uix-drawer--bottom { transform: none; }
+    @starting-style { :is(.uix-drawer, .uix-peek)[open], .uix-drawer--start[open], .uix-drawer--bottom[open] { transform: none; } }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-motion="reduce"] :is(.uix-drawer, .uix-peek, .uix-drawer--start, .uix-drawer--bottom) { transform: none; }
+    @starting-style { :root[data-motion="reduce"] :is(.uix-drawer, .uix-peek, .uix-drawer--start, .uix-drawer--bottom)[open] { transform: none; } }
+  }
   /* the sheet is dragged down by its header (or a body scrolled to the top): no browser pan there */
   .uix-drawer--bottom .uix-drawer__header { touch-action: none; }
   .uix-drawer__header { display: flex; align-items: center; gap: var(--uix-space-3); padding: var(--uix-space-4) var(--uix-space-5); border-bottom: 1px solid var(--uix-border); }

@@ -120,6 +120,7 @@ export function TagInput({
     return suggestions.filter((s) => !value.some((v) => same(v, s, locale)) && found(s)).slice(0, 50);
   }, [suggestions, text, value, locale]);
   const showing = open && matches.length > 0 && !disabled;
+  const activeIndex = active < matches.length ? active : -1;
 
   /** Refuse with a reason: shown under the field and announced (the shown line is not a live region:
    * one that mounts with its text in it is often not read). */
@@ -188,7 +189,10 @@ export function TagInput({
       if (!matches.length) return;
       event.preventDefault();
       if (!showing) { setOpen(true); setActive(key === 'ArrowDown' ? 0 : matches.length - 1); return; }
-      setActive((i) => (i < 0 ? (key === 'ArrowDown' ? 0 : matches.length - 1) : Math.max(0, Math.min(matches.length - 1, i + (key === 'ArrowDown' ? 1 : -1)))));
+      setActive((i) => {
+        const current = i < matches.length ? i : -1;
+        return current < 0 ? (key === 'ArrowDown' ? 0 : matches.length - 1) : Math.max(0, Math.min(matches.length - 1, current + (key === 'ArrowDown' ? 1 : -1)));
+      });
       return;
     }
     if (key === 'Escape' && showing) {
@@ -199,9 +203,9 @@ export function TagInput({
       return;
     }
     if (separators.includes(key)) {
-      if (key === 'Enter' && showing && active >= 0) {
+      if (key === 'Enter' && showing && activeIndex >= 0 && matches[activeIndex] != null) {
         event.preventDefault();
-        if (!add([matches[active]!])) { setText(''); setActive(-1); }
+        if (!add([matches[activeIndex]!])) { setText(''); setActive(-1); }
         return;
       }
       // Enter in an empty field is left to the form.
@@ -260,9 +264,9 @@ export function TagInput({
   }, [showing]);
   useAnchoredPosition(boxRef, popupRef, { open: showing, placement: 'bottom-start', offset: 4, padding: 8 });
   useIsomorphicLayoutEffect(() => {
-    if (!showing || active < 0) return;
-    popupRef.current?.ownerDocument.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' });
-  }, [showing, active]);
+    if (!showing || activeIndex < 0) return;
+    popupRef.current?.ownerDocument.getElementById(optionId(activeIndex))?.scrollIntoView?.({ block: 'nearest' });
+  }, [showing, activeIndex]);
 
   const isInvalid = !!invalid || ariaInvalid === true || ariaInvalid === 'true';
   const countId = `${uid}-count`;
@@ -312,7 +316,7 @@ export function TagInput({
           aria-autocomplete={suggestions ? 'list' : undefined}
           aria-expanded={suggestions ? showing : undefined}
           aria-controls={suggestions ? listId : undefined}
-          aria-activedescendant={showing && active >= 0 ? optionId(active) : undefined}
+          aria-activedescendant={showing && activeIndex >= 0 ? optionId(activeIndex) : undefined}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={describedBy}
@@ -354,10 +358,10 @@ export function TagInput({
                 key={suggestion}
                 id={optionId(index)}
                 role="option"
-                aria-selected={index === active}
+                aria-selected={index === activeIndex}
                 className="uix-listbox__option"
-                data-active={index === active || undefined}
-                onPointerMove={() => { if (index !== active) setActive(index); }}
+                data-active={index === activeIndex || undefined}
+                onPointerMove={() => { if (index !== activeIndex) setActive(index); }}
                 onClick={() => { if (!add([suggestion])) { setText(''); setActive(-1); } inputRef.current?.focus(); }}
               >
                 <span className="uix-listbox__label">{suggestion}</span>

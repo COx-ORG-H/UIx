@@ -44,9 +44,11 @@ export function MetricInput({
   const id = providedId ?? generatedId;
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
+  const unitId = `${id}-unit`;
   const showError = Boolean(invalid && errorMessage);
   // The hint stays and the error joins it: both are read with the input (HAR-1819).
-  const describedBy = [hint ? hintId : null, showError ? errorId : null].filter(Boolean).join(' ') || undefined;
+  const describedBy = [unit ? unitId : null, hint ? hintId : null, showError ? errorId : null].filter(Boolean).join(' ') || undefined;
+  const valueText = unit && value != null ? `${format(value)} ${unit}` : undefined;
   const [text, setText] = useState(() => format(value));
 
   useEffect(() => setText(format(value)), [value, format]);
@@ -63,9 +65,18 @@ export function MetricInput({
     setText(format(next));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (disabled || readOnly) return;
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
       stepBy(event.key === 'ArrowUp' ? 1 : -1);
+    } else if (event.key === 'Home' && min != null && Number.isFinite(min)) {
+      event.preventDefault();
+      onValueChange(min);
+      setText(format(min));
+    } else if (event.key === 'End' && max != null && Number.isFinite(max)) {
+      event.preventDefault();
+      onValueChange(max);
+      setText(format(max));
     }
   };
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -90,6 +101,7 @@ export function MetricInput({
           inputMode="decimal"
           role="spinbutton"
           aria-valuenow={value ?? undefined}
+          aria-valuetext={valueText}
           aria-valuemin={min}
           aria-valuemax={max}
           aria-describedby={describedBy}
@@ -105,9 +117,9 @@ export function MetricInput({
           <button type="button" className="uix-metric-input__step" onClick={() => stepBy(-1)} disabled={disabled || readOnly} aria-label={`Decrease ${label}`}><MinusIcon /></button>
         </span>
       </div>
-      {unit && <span className="uix-visually-hidden">Unit: {unit}</span>}
+      {unit && <span id={unitId} className="uix-visually-hidden">Unit: {unit}</span>}
       {hint && <span id={hintId} className="uix-field__hint">{hint}</span>}
-      {showError && <span id={errorId} className="uix-field__error">{errorMessage}</span>}
+      {showError && <span id={errorId} className="uix-field__error" role="alert">{errorMessage}</span>}
     </div>
   );
 }

@@ -56,13 +56,14 @@ export const underPrefix = (rel, prefix) => {
   const p = prefix.replace(/\/+$/, '');
   return rel === p || rel.startsWith(`${p}/`);
 };
-const SOURCE_RE = /\.(tsx|jsx|ts|js|mjs|css)$/;
+const SOURCE_RE = /\.(tsx|jsx|ts|js|mjs|cjs|mts|cts|css)$/;
 const NOT_SOURCE_RE = /\.(test|spec|stories)\.[cm]?[jt]sx?$|\.d\.ts$/;
 
 /** A config problem: the CLI reports it and exits 2, never 0. */
 export class ConfigError extends Error {}
 
-const toPosix = (p) => p.split(sep).join('/');
+const toPosix = (p) => p.split(sep).join('/').replaceAll('\\', '/');
+const normConfigPath = (p) => toPosix(p).replace(/^(?:\.\/)+/, '');
 const isStringArray = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string' && x.length > 0);
 const isReasonMap = (v) =>
   v !== null && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((r) => typeof r === 'string' && r.trim().length > 0);
@@ -107,14 +108,19 @@ export function loadConfig(root, file = CONFIG_FILE) {
     }
   }
   return {
-    roots: raw.roots.map((r) => toPosix(r).replace(/\/+$/, '')),
+    roots: raw.roots.map((r) => normConfigPath(r).replace(/\/+$/, '') || '.'),
     baseline: raw.baseline ?? DEFAULT_BASELINE,
-    skip: raw.skip ?? {},
+    skip: Object.fromEntries(Object.entries(raw.skip ?? {}).map(([k, v]) => [normConfigPath(k), v])),
     options: {
       genericToneHelpers: raw.genericToneHelpers ?? [...DEFAULT_OPTIONS.genericToneHelpers],
       pageTitleComponents: raw.pageTitleComponents ?? [...DEFAULT_OPTIONS.pageTitleComponents],
       rowMenuComponents: raw.rowMenuComponents ?? [...DEFAULT_OPTIONS.rowMenuComponents],
-      exempt: raw.exempt ?? {},
+      exempt: Object.fromEntries(
+        Object.entries(raw.exempt ?? {}).map(([rule, files]) => [
+          rule,
+          Object.fromEntries(Object.entries(files).map(([f, reason]) => [normConfigPath(f), reason])),
+        ]),
+      ),
     },
   };
 }

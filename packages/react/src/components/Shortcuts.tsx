@@ -5,10 +5,10 @@ import type { HTMLAttributes, ReactNode, RefObject } from 'react';
 import { ariaKeyShortcutsFor, useKbdPlatform } from './Kbd.js';
 import type { KbdPlatform } from './Kbd.js';
 import {
-  ShortcutRegistryContext, ShortcutScopeContext, useShortcutKeys, useShortcutRegistryInstance, useShortcutSnapshot,
+  ShortcutRegistryContext, ShortcutScopeContext, useShortcutKeys, useShortcutSnapshot,
 } from '../shortcut-hooks.js';
 import {
-  DEFAULT_SEQUENCE_TIMEOUT_MS, SHORTCUT_PREFERENCES_CHANGE_EVENT, ShortcutRegistry, readShortcutPreferences, writeShortcutPreferences,
+  DEFAULT_SEQUENCE_TIMEOUT_MS, SHORTCUT_PREFERENCES_CHANGE_EVENT, ShortcutRegistry, defaultShortcutRegistry, readShortcutPreferences, writeShortcutPreferences,
 } from '../shortcut-registry.js';
 import type { ShortcutDefinition, ShortcutPreferencesChangeDetail, ShortcutScopeRef, ShortcutSheetGroup } from '../shortcut-registry.js';
 import {
@@ -20,6 +20,16 @@ import type {
 
 // useLayoutEffect warns during SSR; fall back to useEffect on the server.
 const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
+
+/** Provider's registry, else lazily create and attach the document's default registry on the client. */
+function useOrCreateShortcutRegistry(): ShortcutRegistry | null {
+  const own = useContext(ShortcutRegistryContext);
+  const wanted = !own && typeof document !== 'undefined';
+  const [fallback] = useState(() => (wanted ? defaultShortcutRegistry(document) : null));
+  if (own) return own;
+  if (!wanted) return null;
+  return fallback ?? defaultShortcutRegistry(document);
+}
 
 const mergeDefaults = (defaults?: Partial<ShortcutPreferenceValues>): ShortcutPreferenceValues => ({
   characterKeys: defaults?.characterKeys ?? DEFAULT_SHORTCUT_PREFERENCES.characterKeys,
@@ -210,7 +220,7 @@ export interface UseShortcutResult {
  * the same keys. Returns the keys for your own hint.
  */
 export function useShortcut(options: UseShortcutOptions): UseShortcutResult {
-  const registry = useShortcutRegistryInstance();
+  const registry = useOrCreateShortcutRegistry();
   const contextScope = useContext(ShortcutScopeContext);
   const latest = useRef(options);
   latest.current = options;
@@ -259,7 +269,7 @@ const SERVER_API: ShortcutsApi = {
 
 /** The registry in force here (the provider's, else the document's default), re-rendering on every change. */
 export function useShortcuts(): ShortcutsApi {
-  const registry = useShortcutRegistryInstance();
+  const registry = useOrCreateShortcutRegistry();
   const snapshot = useShortcutSnapshot(registry);
   return useMemo<ShortcutsApi>(() => {
     if (!registry) return SERVER_API;

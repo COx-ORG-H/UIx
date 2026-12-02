@@ -111,7 +111,7 @@ function useSwipeToDismiss(onClose: (() => void) | undefined, own: {
         if (Math.abs(dx) < SWIPE_SLOP) return;
         if (Math.abs(e.clientY - d.y0) > Math.abs(dx)) { drag.current = null; return; } // a vertical scroll
         d.active = true;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
+        try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* pointer no longer active */ }
         e.currentTarget.setAttribute('data-swiping', '');
       }
       d.samples = [...d.samples.filter((s) => e.timeStamp - s.t <= SWIPE_WINDOW), { p: e.clientX, t: e.timeStamp }];
@@ -487,7 +487,10 @@ export function Toaster({
       const active = document.activeElement;
       const focusedElement = region.contains(active) ? active as HTMLElement : null;
       const dialog = topModalDialog();
-      if (typeof region.hidePopover === 'function' && region.matches(':popover-open')) region.hidePopover();
+      const isPopoverOpen = () => { try { return region.matches(':popover-open'); } catch { return false; } };
+      if (typeof region.hidePopover === 'function' && isPopoverOpen()) {
+        try { region.hidePopover(); } catch { /* already closed */ }
+      }
       if (dialog) {
         dialog.append(portalHost);
       } else {
@@ -495,7 +498,7 @@ export function Toaster({
       }
       if (dialog && typeof region.showPopover === 'function') {
         region.setAttribute('popover', 'manual');
-        region.showPopover();
+        try { region.showPopover(); } catch { /* unsupported or disconnected */ }
       } else {
         region.removeAttribute('popover');
       }
@@ -536,10 +539,18 @@ export function Toaster({
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented || event.key !== 'Escape') return;
-    const id = (event.target as HTMLElement).closest<HTMLElement>('[data-toast-id]')?.dataset.toastId;
+    const toastEl = (event.target as HTMLElement).closest<HTMLElement>('[data-toast-id]');
+    const id = toastEl?.dataset.toastId;
     if (!id) return;
     event.preventDefault();
     event.stopPropagation();
+    const region = regionRef.current;
+    const closeBtn = toastEl?.querySelector<HTMLButtonElement>('.uix-toast__close');
+    if (region && closeBtn) {
+      const closes = Array.from(region.querySelectorAll<HTMLButtonElement>('.uix-toast:not([data-leaving]) .uix-toast__close'));
+      const i = closes.indexOf(closeBtn);
+      (closes[i + 1] ?? closes[i - 1])?.focus();
+    }
     store.dismiss(id, 'close');
   };
 

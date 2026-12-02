@@ -172,7 +172,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
   };
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (locked) return;
+    if (locked || event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       show();

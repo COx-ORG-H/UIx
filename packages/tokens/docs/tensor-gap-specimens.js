@@ -46,7 +46,7 @@ export const STAT_ROW_TILES = [
 export const statRowTile = (tile) => (tile.id
   ? statButton(tile)
   : tile.href
-    ? `<a href="${tile.href}" class="uix-stat uix-stat--compact uix-stat--interactive uix-stat--link"><span class="uix-stat__label"><span>${tile.label}</span>${STAT_GO}</span><span class="uix-stat__value">${tile.value}</span></a>`
+    ? `<a href="${tile.href}" class="uix-stat uix-stat--compact uix-stat--interactive uix-stat--link"><span class="uix-stat__label"><span>${tile.label}</span>${STAT_GO}</span><span class="uix-visually-hidden">: </span> <span class="uix-stat__value">${tile.value}</span></a>`
     : `<div class="uix-stat uix-stat--compact"><div class="uix-stat__label"><span>${tile.label}</span></div><div class="uix-stat__value">${tile.value}</div></div>`);
 
 export const TENSOR_GAP_SPECIMENS = {

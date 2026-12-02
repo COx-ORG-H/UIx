@@ -29,6 +29,7 @@ import {
 import type { MarkdownSource } from '../rich-text/pipeline.js';
 import type { MentionCandidate } from '../rich-text/mention.js';
 import { isMentionId } from '../markdown-model.js';
+import { normalizeUrl } from '../url-policy.js';
 import { Composer, ComposerBar } from './Composer.js';
 import { EditorIcon } from './EditorIcons.js';
 import type { EditorIconName } from './EditorIcons.js';
@@ -450,6 +451,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
   const mentionState = useRef({ mention, mentionIndex });
   mentionState.current = { mention, mentionIndex };
   const mentionSeq = useRef(0);
+  useEffect(() => () => { mentionSeq.current += 1; }, []);
   const mentionBridge = useRef<MentionBridge>({ update: () => {}, keyDown: () => false });
   mentionBridge.current = {
     update: (p) => {
@@ -686,17 +688,27 @@ export function RichTextEditor(props: RichTextEditorProps) {
     latest.current.onChange(next);
   };
 
+  const uploadsInFlight = useRef(0);
   const uploadImage = async (ed: Editor, file: File) => {
     const upload = latest.current.onUploadImage;
     if (!upload || !file.type.startsWith('image/')) return;
+    uploadsInFlight.current += 1;
     setStatus({ kind: 'busy', text: labels.imageUploading });
+    let errorText: string | null = null;
     try {
       const { src, alt } = await upload(file);
+      if (ed.isDestroyed || editorRef.current !== ed) return;
       ed.chain().focus().setImage({ src, alt }).run();
-      setStatus(null);
     } catch (error) {
+      if (ed.isDestroyed || editorRef.current !== ed) return;
       const message = error instanceof Error && error.message ? error.message : '';
-      setStatus({ kind: 'error', text: message ? `${labels.imageFailed} ${message}` : labels.imageFailed });
+      errorText = message ? `${labels.imageFailed} ${message}` : labels.imageFailed;
+    } finally {
+      uploadsInFlight.current = Math.max(0, uploadsInFlight.current - 1);
+      if (!ed.isDestroyed && editorRef.current === ed) {
+        if (errorText) setStatus({ kind: 'error', text: errorText });
+        else if (uploadsInFlight.current === 0) setStatus((s) => (s?.kind === 'busy' ? null : s));
+      }
     }
   };
 
@@ -837,7 +849,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
 
   const applyLink = () => {
     if (!editor) return;
-    const url = linkUrl.trim();
+    const url = normalizeUrl(linkUrl);
     if (!url) {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();
       closeLink();
@@ -987,12 +999,6 @@ export function RichTextEditor(props: RichTextEditorProps) {
     );
   };
 
-  // Keep one tool tabbable when the enabled set shrinks.
-  useEffect(() => {
-    const count = tools().length;
-    if (count && rovingIndex >= count) setRovingIndex(0);
-  });
-
   const toolbar = readOnly ? null : (
     <div
       ref={toolbarRef}
@@ -1110,6 +1116,12 @@ export function RichTextEditor(props: RichTextEditorProps) {
       ) : null}
     </div>
   );
+
+  const enabledTools = enabledCount.value;
+  // Keep one tool tabbable when the enabled set shrinks.
+  useEffect(() => {
+    if (enabledTools && rovingIndex >= enabledTools) setRovingIndex(0);
+  }, [enabledTools, rovingIndex]);
 
   const surface = (
     <div className="uix-rich-text__surface">

@@ -86,8 +86,8 @@ test('the policy props replace the default URL rule', () => {
 test('strikethrough, task lists and tables', () => {
   const html = render('~~old~~\n\n- [x] done\n- [ ] open\n\n| A | B |\n|:--|--:|\n| 1 | 2 |');
   assert.match(html, /<del>old<\/del>/);
-  assert.match(html, /<input type="checkbox" disabled="" aria-label="done" checked=""\/>/);
-  assert.match(html, /<input type="checkbox" disabled="" aria-label="open"\/>/);
+  assert.match(html, /<input type="checkbox" disabled="" readOnly="" aria-label="done" checked=""\/>/);
+  assert.match(html, /<input type="checkbox" disabled="" readOnly="" aria-label="open"\/>/);
   assert.match(html, /<div class="uix-markdown__table" tabindex="0"><table><thead><tr><th scope="col" style="text-align:left">A<\/th>/);
   assert.match(html, /<td style="text-align:right">2<\/td>/);
 });

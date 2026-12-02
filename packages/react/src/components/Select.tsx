@@ -300,12 +300,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const holdTimer = useRef<number | null>(null);
   // a key pressed while the list holds open means the person is still choosing: the hold ends and
   // the list stays (the delayed close must never overtake a key move)
-  const onHoldKey = () => clearHold();
-  const clearHold = () => {
-    document.removeEventListener('keydown', onHoldKey, true);
+  const onHoldKeyRef = useRef<() => void>(() => {});
+  const clearHold = useCallback(() => {
+    if (typeof document !== 'undefined') document.removeEventListener('keydown', onHoldKeyRef.current, true);
     if (holdTimer.current != null) { clearTimeout(holdTimer.current); holdTimer.current = null; }
-  };
-  useEffect(() => clearHold, []);
+  }, []);
+  const onHoldKey = useCallback(() => { clearHold(); }, [clearHold]);
+  onHoldKeyRef.current = onHoldKey;
+  useEffect(() => clearHold, [clearHold]);
   // the trigger's value rises in when it changes, never on the first render (2.60): the value span is
   // keyed by the value, so only a new value makes a new element, and only those carry the mark
   const valueKey = values.join('|');
@@ -556,6 +558,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
 
   /** Keys on an open list. `editable`: the filter field has focus (it keeps Home/End/Space and letters). */
   const onOpenKey = (e: KeyboardEvent, editable: boolean): void => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     const { key, altKey } = e;
     const retryable = asyncState.status === 'error' && !entries.length;
     switch (key) {

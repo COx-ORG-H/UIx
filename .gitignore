@@ -41,3 +41,7 @@ packages/tokens/docs/live/dist/
 
 # tests/perf/bench.mjs reports (CI uploads them as artifacts)
 perf-report/
+
+# Local scratch scripts and editor/agent local settings
+.*-tmp.*
+.claude/settings.local.json

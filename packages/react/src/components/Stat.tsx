@@ -113,12 +113,13 @@ export const Stat = forwardRef<HTMLElement, StatProps>(function Stat(
         {interactive && haspopup !== false && <Chevron />}
         {linked && <Go />}
       </Row>
-      {/* Keep text boundaries in DOM order as well as in the computed name. */}
-      {interactive && ' '}
+      {/* Keep text boundaries in DOM order as well as in the computed name (both button and link tiles). */}
+      {linked && <span className="uix-visually-hidden">{': '}</span>}
+      {(interactive || linked) && ' '}
       <Row className="uix-stat__value" id={interactive ? `${id}-value` : undefined}>{value}</Row>
       {(meta != null || trend != null) && (
         <>
-          {interactive && ' '}
+          {(interactive || linked) && ' '}
           <Row className="uix-stat__meta" id={interactive ? `${id}-meta` : undefined}>
             {trend != null && (
               <span className={cx('uix-stat__trend', `uix-stat__trend--${trend.direction}`, trend.sentiment != null && trend.sentiment !== 'neutral' && `uix-stat__trend--${trend.sentiment}`)}>
@@ -130,7 +131,7 @@ export const Stat = forwardRef<HTMLElement, StatProps>(function Stat(
                 {trend.label}
               </span>
             )}
-            {interactive && trend != null && meta != null && ' '}
+            {(interactive || linked) && trend != null && meta != null && ' '}
             {meta}
           </Row>
         </>

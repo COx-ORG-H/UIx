@@ -16,6 +16,12 @@
 /* reduced transparency (display-preferences.css): no blur, a firmer veil instead */
 @layer uix.components {
   :root:is([data-transparency="reduce"], [data-contrast="more"]) .uix-overlay-progress { backdrop-filter: none; background: color-mix(in srgb, var(--uix-bg-app) 85%, transparent); }
+  @media (prefers-reduced-transparency: reduce) {
+    :root:not([data-transparency="standard"]) .uix-overlay-progress { backdrop-filter: none; background: color-mix(in srgb, var(--uix-bg-app) 85%, transparent); }
+  }
+  @media (prefers-contrast: more) {
+    :root:not([data-contrast="standard"]) .uix-overlay-progress { backdrop-filter: none; background: color-mix(in srgb, var(--uix-bg-app) 85%, transparent); }
+  }
 }
 
 /* the in-app reduced-motion preference (HAR-1372, <html data-motion="reduce">): the same pulse */

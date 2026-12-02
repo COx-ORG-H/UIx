@@ -115,8 +115,9 @@ export function normalQuantile(p: number): number {
 
 /** Student-t quantile by the Cornish–Fisher expansion around the normal (good to ~1e-3 from 3 df). */
 export function studentTQuantile(p: number, df: number): number {
+  if (!(df > 0)) return Number.NaN;
   const z = normalQuantile(p);
-  if (!Number.isFinite(z) || !(df > 0)) return z;
+  if (!Number.isFinite(z)) return z;
   const z3 = z ** 3;
   const z5 = z ** 5;
   const z7 = z ** 7;
@@ -132,8 +133,16 @@ export function studentTQuantile(p: number, df: number): number {
  * collapses onto the line.
  */
 export function predictionBand(fit: LinearFit, xs: readonly number[], level = 0.8): PredictionBandPoint[] {
-  const coverage = Math.max(0.01, Math.min(0.999, level));
+  if (
+    !finite(fit.slope) || !finite(fit.intercept) || !finite(fit.xMean) || !finite(fit.sxx)
+    || !(fit.sxx > 0) || !finite(fit.n) || fit.n < 2 || !finite(fit.residualStdError) || fit.residualStdError < 0
+  ) {
+    return [];
+  }
+  const safeLevel = finite(level) ? level : 0.8;
+  const coverage = Math.max(0.01, Math.min(0.999, safeLevel));
   const t = fit.n > 2 ? studentTQuantile(1 - (1 - coverage) / 2, fit.n - 2) : 0;
+  if (!finite(t)) return [];
   return xs.filter(finite).map((x) => {
     const y = fit.intercept + fit.slope * x;
     const spread = t * fit.residualStdError * Math.sqrt(1 + 1 / fit.n + (x - fit.xMean) ** 2 / fit.sxx);

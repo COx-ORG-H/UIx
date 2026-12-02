@@ -7,6 +7,9 @@ import { fillLabel } from '../fill-label.js';
 import { useDialog } from '../hooks/useDialog.js';
 import { useUixLabels } from '../labels-context.js';
 
+// useLayoutEffect warns during SSR; fall back to useEffect on the server.
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
+
 export interface LightboxItem {
   src: string;
   /** Alternative text for an image; the video's name for a video. */
@@ -134,6 +137,12 @@ export function Lightbox({
   const [overlayBox, setOverlayBox] = useState<Box | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
+  // Capture the opener before useDialog's layout effect calls showModal() and moves focus inside.
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current && typeof document !== 'undefined') {
+    returnTo.current = document.activeElement as HTMLElement | null;
+  }
+  wasOpen.current = open;
   const swipe = useRef<{ x: number; id: number } | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const total = items.length;
@@ -143,7 +152,6 @@ export function Lightbox({
 
   useEffect(() => {
     if (open) {
-      returnTo.current = document.activeElement as HTMLElement | null;
       closeRef.current?.focus();
     } else if (returnTo.current) {
       returnTo.current.focus?.();
@@ -169,7 +177,7 @@ export function Lightbox({
     const box = containedBox(media);
     setOverlayBox((prev) => (prev && prev.left === box.left && prev.top === box.top && prev.width === box.width && prev.height === box.height ? prev : box));
   }, []);
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!open || !hasOverlay) return;
     measure();
     const media = mediaRef.current;

@@ -197,6 +197,8 @@ const FitIcon = () => (
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const Ring = () => <span className="uix-spinner uix-spinner--sm" aria-hidden="true" />;
+const cssEscape = (value: string) =>
+  typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(value) : value.replace(/["\\]/g, '\\$&');
 
 interface RenderContext {
   expanded: ReadonlySet<string>;
@@ -242,9 +244,10 @@ function StatusItem({ parent, kind, level, ctx }: { parent: string; kind: 'loadi
   );
 }
 
-function OrgChartItem({ node, level, size, pos, ctx }: { node: OrgChartNode; level: number; size: number; pos: number; ctx: RenderContext }) {
-  const known = node.children ?? ctx.loaded.get(node.id);
-  const expandable = isExpandable(node, known, ctx.lazy);
+function OrgChartItem({ node, level, size, pos, ctx, ancestors }: { node: OrgChartNode; level: number; size: number; pos: number; ctx: RenderContext; ancestors?: ReadonlySet<string> }) {
+  const cyclic = ancestors?.has(node.id) ?? false;
+  const known = cyclic ? undefined : (node.children ?? ctx.loaded.get(node.id));
+  const expandable = !cyclic && isExpandable(node, known, ctx.lazy);
   const open = expandable && ctx.expanded.has(node.id);
   const count = known ? known.length : (node.reportCount ?? 0);
   const nameId = idRef(ctx.chartId, node.id, 'name');
@@ -253,6 +256,7 @@ function OrgChartItem({ node, level, size, pos, ctx }: { node: OrgChartNode; lev
   const waiting = open && !known;
   const status: 'loading' | 'error' | null = waiting ? (ctx.failed.has(node.id) ? 'error' : 'loading') : null;
   const children = open && known && known.length > 0 ? known : null;
+  const nextAncestors = children ? new Set(ancestors).add(node.id) : undefined;
   const stack = ctx.stackLeaves && children !== null
     && children.every((c) => !isExpandable(c, c.children ?? ctx.loaded.get(c.id), ctx.lazy));
 
@@ -316,7 +320,7 @@ function OrgChartItem({ node, level, size, pos, ctx }: { node: OrgChartNode; lev
       ) : children ? (
         <ul role="group" className="uix-org-chart__group" data-stack={stack ? '' : undefined}>
           {children.map((child, i) => (
-            <OrgChartItem key={child.id} node={child} level={level + 1} size={children.length} pos={i + 1} ctx={ctx} />
+            <OrgChartItem key={child.id} node={child} level={level + 1} size={children.length} pos={i + 1} ctx={ctx} ancestors={nextAncestors} />
           ))}
         </ul>
       ) : null}
@@ -409,19 +413,22 @@ export function OrgChart({
   // `defaultExpanded` and a controlled `expanded` (a revealed reporting line) alike.
   useEffect(() => {
     if (!loadChildren) return;
-    const visit = (list: OrgChartNode[]) => {
+    const visit = (list: OrgChartNode[], ancestors: Set<string>) => {
       for (const node of list) {
-        if (!expanded.has(node.id)) continue;
+        if (ancestors.has(node.id) || !expanded.has(node.id)) continue;
         const known = node.children ?? loaded.get(node.id);
-        if (known) visit(known);
-        else if ((node.reportCount ?? 0) > 0 && !failed.has(node.id)) load(node);
+        if (known) {
+          ancestors.add(node.id);
+          visit(known, ancestors);
+          ancestors.delete(node.id);
+        } else if ((node.reportCount ?? 0) > 0 && !failed.has(node.id)) load(node);
       }
     };
-    visit(nodes);
+    visit(nodes, new Set());
   }, [nodes, expanded, loaded, failed, loadChildren, load]);
 
   const itemEl = useCallback((id: string) =>
-    treeRef.current?.querySelector<HTMLElement>(`[role="treeitem"][data-id="${CSS.escape(id)}"]`) ?? null, []);
+    treeRef.current?.querySelector<HTMLElement>(`[role="treeitem"][data-id="${cssEscape(id)}"]`) ?? null, []);
   const cardOf = (el: HTMLElement | null) => el?.querySelector<HTMLElement>(':scope > .uix-org-chart__node, :scope > .uix-org-chart__status') ?? el;
 
   useEffect(() => {
@@ -432,11 +439,17 @@ export function OrgChart({
     itemEl(id)?.focus();
   }, [loaded, failed, loading, itemEl]);
 
-  const findPath = useCallback((id: string, list: OrgChartNode[] = nodes, path: OrgChartNode[] = []): OrgChartNode[] | null => {
+  const findPath = useCallback((id: string, list: OrgChartNode[] = nodes, path: OrgChartNode[] = [], ancestors = new Set<string>()): OrgChartNode[] | null => {
     for (const node of list) {
       if (node.id === id) return [...path, node];
-      const inside = findPath(id, node.children ?? loaded.get(node.id) ?? [], [...path, node]);
-      if (inside) return inside;
+      if (ancestors.has(node.id)) continue;
+      const children = node.children ?? loaded.get(node.id);
+      if (children) {
+        ancestors.add(node.id);
+        const inside = findPath(id, children, [...path, node], ancestors);
+        ancestors.delete(node.id);
+        if (inside) return inside;
+      }
     }
     return null;
   }, [nodes, loaded]);
@@ -464,7 +477,7 @@ export function OrgChart({
     // Held while the loading row stands in for the reports: their arrival is the last size
     // change of this opening.
     if (!card || (!inFlight.current.has(a.id) && !itemEl(a.id + LOADING))) anchor.current = null;
-  });
+  }, [expanded, loaded, failed, loading, nodes, itemEl]);
 
   const toggle = useCallback((id: string) => {
     const opening = !expanded.has(id);
@@ -504,16 +517,19 @@ export function OrgChart({
   // ── focus: one tab stop ──
   const rendered = useMemo(() => {
     const ids = new Set<string>();
-    const visit = (list: OrgChartNode[]) => {
+    const visit = (list: OrgChartNode[], ancestors: Set<string>) => {
       for (const node of list) {
         ids.add(node.id);
-        if (!expanded.has(node.id)) continue;
+        if (ancestors.has(node.id) || !expanded.has(node.id)) continue;
         const known = node.children ?? loaded.get(node.id);
-        if (known) visit(known);
-        else if (lazy && (node.reportCount ?? 0) > 0) ids.add(node.id + (failed.has(node.id) ? FAILED : LOADING));
+        if (known) {
+          ancestors.add(node.id);
+          visit(known, ancestors);
+          ancestors.delete(node.id);
+        } else if (lazy && (node.reportCount ?? 0) > 0) ids.add(node.id + (failed.has(node.id) ? FAILED : LOADING));
       }
     };
-    visit(nodes);
+    visit(nodes, new Set());
     return ids;
   }, [nodes, expanded, loaded, failed, lazy]);
   const tabbableId = (focusedId && rendered.has(focusedId) ? focusedId : undefined)
@@ -603,7 +619,7 @@ export function OrgChart({
     }
     settledWidth.current = width;
     if (viewport.scrollWidth > viewport.clientWidth) scrollFrame((viewport.scrollWidth - viewport.clientWidth) / 2, viewport.scrollTop);
-  });
+  }, [nodes, expanded, loaded, failed, defaultZoom, zoom, stackLeaves, fitZoom]);
   // A scroll the chart did not make (scrollbar, keyboard, a focus scroll) is the reader's.
   const onScroll = () => {
     const viewport = viewportRef.current;

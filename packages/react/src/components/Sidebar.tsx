@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useId, useRef, useState } from 'react';
+import { forwardRef, useEffect, useId, useRef, useState, version as reactVersion } from 'react';
 import type { ReactNode, HTMLAttributes, AnchorHTMLAttributes, Ref } from 'react';
 import { cx } from '../cx.js';
 import { useUixLabels } from '../labels-context.js';
@@ -92,7 +92,7 @@ export function Sidebar({ collapsed, nav, onToggle, brand, toggleIcon, actions, 
           {brand && <div className="uix-sidebar__brand">{brand}</div>}
           {actions != null && <div className="uix-sidebar__actions">{actions}</div>}
           {onToggle && (
-            <button type="button" className="uix-sidebar__toggle" onClick={onToggle} aria-label={isCollapsed ? expandLabel : collapseLabel}>
+            <button type="button" className="uix-sidebar__toggle" onClick={onToggle} aria-expanded={!isCollapsed} aria-label={isCollapsed ? expandLabel : collapseLabel}>
               {toggleIcon ?? (
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
                   <rect x="3" y="4" width="12" height="1.5" rx=".75" />
@@ -278,7 +278,14 @@ export function NavGroup({ icon, label, children, defaultExpanded = true, expand
         <span className="uix-navitem__label">{label}</span>
         <ChevronIcon />
       </button>
-      <div ref={panelRef} id={panelId} className="uix-navgroup__panel" aria-hidden={!expanded}>
+      {/* React 18 treats `inert` as an HTML string attribute while React 19 treats it as boolean. */}
+      <div
+        ref={panelRef}
+        id={panelId}
+        className="uix-navgroup__panel"
+        aria-hidden={!expanded}
+        {...(!expanded ? ({ inert: reactVersion.startsWith('18.') ? '' : true } as Record<string, unknown>) : undefined)}
+      >
         <div>{children}</div>
       </div>
     </div>

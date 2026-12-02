@@ -170,6 +170,8 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions): SessionTim
   const shift = useRef(0);
   const hiddenAt = useRef<number | null>(null);
   const extendingRef = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   // A new expiry from the product replaces one an extension returned, and starts unpaused.
   useEffect(() => { override.current = null; shift.current = 0; }, [expiry]);
@@ -207,7 +209,10 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions): SessionTim
           try { result = persist('expire'); } catch { setDrafts('failed'); result = undefined; }
           if (result && typeof (result as Promise<unknown>).then === 'function') {
             setDrafts('saving');
-            (result as Promise<unknown>).then(() => setDrafts('kept'), () => setDrafts('failed'));
+            (result as Promise<unknown>).then(
+              () => { if (mounted.current && phaseRef.current === 'expired') setDrafts('kept'); },
+              () => { if (mounted.current && phaseRef.current === 'expired') setDrafts('failed'); },
+            );
           } else setDrafts((state) => (state === 'failed' ? state : 'kept'));
         }
         latest.current.onExpire?.();
@@ -281,9 +286,6 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions): SessionTim
     for (const name of names) window.addEventListener(name, touch, { capture: true, passive: true });
     return () => { for (const name of names) window.removeEventListener(name, touch, { capture: true }); };
   }, [idleTimeout, eventsKey, touch]);
-
-  const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const extend = useCallback(async () => {
     if (phaseRef.current === 'expired' || extendingRef.current) return;
@@ -418,6 +420,7 @@ export function SessionTimeout({ onSignOut, onSignIn, labels: labelsProp, locale
         key={`warning-${attempt}`}
         ref={dialogRef}
         open
+        pending={extending}
         role="alertdialog"
         title={labels.title}
         aria-describedby={`${descId} ${timeId}`}

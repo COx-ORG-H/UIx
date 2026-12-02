@@ -73,7 +73,10 @@ export function codeGroups(code: string, groupSize: number | readonly number[] =
   const sizes = typeof groupSize === 'number' ? [groupSize] : groupSize;
   const groups: string[] = [];
   for (let i = 0, at = 0; at < trimmed.length; i += 1) {
-    const size = Math.max(1, Math.floor(sizes[Math.min(i, sizes.length - 1)] ?? trimmed.length));
+    const rawSize = sizes[Math.min(i, sizes.length - 1)];
+    const size = typeof rawSize === 'number' && Number.isFinite(rawSize)
+      ? Math.max(1, Math.floor(rawSize))
+      : Math.max(1, trimmed.length);
     groups.push(trimmed.slice(at, at + size));
     at += size;
   }
@@ -82,7 +85,7 @@ export function codeGroups(code: string, groupSize: number | readonly number[] =
 
 /** `m:ss`, or `h:mm:ss` from an hour up, for a number of whole seconds. */
 export function formatCountdown(seconds: number): string {
-  const s = Math.max(0, Math.ceil(seconds));
+  const s = Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : 0;
   const hours = Math.floor(s / 3600);
   const minutes = Math.floor((s % 3600) / 60);
   const rest = String(s % 60).padStart(2, '0');
@@ -107,7 +110,7 @@ export function CodeDisplay({
   const [now, setNow] = useState(() => Date.now());
   const remaining = deadline === undefined || Number.isNaN(deadline) ? undefined : deadline - now;
   const expired = remaining !== undefined && remaining <= 0;
-  const warnAt = Math.max(0, warnBefore) * 1000;
+  const warnAt = (Number.isFinite(warnBefore) ? Math.max(0, warnBefore) : 0) * 1000;
   const phase = remaining === undefined ? 'live' : remaining <= 0 ? 'expired' : remaining <= warnAt ? 'soon' : 'live';
   // The countdown is never a live region (a screen reader would hear every second). Two moments
   // are said, once each, and only when they happen on screen: "one minute left" and "expired".

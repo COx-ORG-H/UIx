@@ -136,6 +136,8 @@ export function EntityPicker({
   const [fatal, setFatal] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const latest = useRef(0);
+  const latestCallbacks = useRef({ onSearch, isRetryable, forbidden: labels.forbidden });
+  latestCallbacks.current = { onSearch, isRetryable, forbidden: labels.forbidden };
   const inputRef = useRef<HTMLInputElement | null>(null);
   const valueButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
@@ -155,7 +157,7 @@ export function EntityPicker({
     // must not pick one for a query that has changed.
     setStatus('loading');
     const timer = window.setTimeout(() => {
-      onSearch(q).then(
+      Promise.resolve().then(() => latestCallbacks.current.onSearch(q)).then(
         (found) => {
           if (run !== latest.current) return;
           const list = 'options' in found ? found.options : found;
@@ -168,17 +170,21 @@ export function EntityPicker({
           if (run !== latest.current) return;
           // `{ retryable: false, message? }` says so itself (and may bring its words); isRetryable
           // decides for any other shape, and then the words are the forbidden label, never a raw error.
+          const { isRetryable: checkRetryable, forbidden } = latestCallbacks.current;
           const declared = typeof error === 'object' && error !== null && (error as { retryable?: unknown }).retryable === false;
-          const retryable = isRetryable ? isRetryable(error) : !declared;
+          const retryable = checkRetryable ? checkRetryable(error) : !declared;
           const message = declared ? (error as { message?: unknown }).message : undefined;
-          setFatal(retryable ? null : (typeof message === 'string' && message ? message : labels.forbidden));
+          setFatal(retryable ? null : (typeof message === 'string' && message ? message : forbidden));
           setResults([]);
           setHasMore(false);
           setStatus('error');
         },
       );
     }, delay);
-    return () => window.clearTimeout(timer);
+    return () => {
+      latest.current += 1;
+      window.clearTimeout(timer);
+    };
   }, [editing, query, attempt, minQueryLength, delay, disabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -240,7 +246,15 @@ export function EntityPicker({
 
   return (
     <div className={cx('uix-entity-picker', 'uix-entity-picker--editing', className)} data-invalid={invalid || undefined}
-      onKeyDown={(event) => { if (event.key === 'Escape' && value && !query) { event.preventDefault(); returnFocus.current = true; setEditing(false); } }}>
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        if (event.key === 'Escape' && value && !query) {
+          event.preventDefault();
+          event.stopPropagation();
+          returnFocus.current = true;
+          setEditing(false);
+        }
+      }}>
       <SearchSuggest
         inputId={id}
         inputDescribedBy={describedBy}

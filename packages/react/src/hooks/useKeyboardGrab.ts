@@ -54,6 +54,7 @@ export interface UseKeyboardGrabResult {
 // One item at a time is picked up, page-wide: a store keyed by id survives the item remounting.
 let grabbedId: string | null = null;
 let refocusId: string | null = null;
+const mountedCounts = new Map<string, number>();
 const listeners = new Set<() => void>();
 const setGrabbedId = (id: string | null) => { grabbedId = id; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
@@ -100,9 +101,25 @@ export function useKeyboardGrab({ id, label, onMove, onDrop, onCancel, labels }:
   }, [grabbed, cancel]);
 
   const ref = useCallback((el: HTMLElement | null) => {
+    const prev = element.current;
     element.current = el;
+    const currentId = live.current.id;
+    if (el && !prev) {
+      mountedCounts.set(currentId, (mountedCounts.get(currentId) ?? 0) + 1);
+    } else if (!el && prev) {
+      const remaining = (mountedCounts.get(currentId) ?? 1) - 1;
+      if (remaining <= 0) mountedCounts.delete(currentId);
+      else mountedCounts.set(currentId, remaining);
+      if (remaining <= 0) {
+        queueMicrotask(() => {
+          if (!mountedCounts.get(currentId) && grabbedId === currentId && refocusId !== currentId) {
+            setGrabbedId(null);
+          }
+        });
+      }
+    }
     // remounted by a move (another list): focus comes back to it
-    if (el && refocusId === live.current.id) {
+    if (el && refocusId === currentId) {
       refocusId = null;
       el.focus({ preventScroll: false });
     }
@@ -150,6 +167,8 @@ export function useKeyboardGrab({ id, label, onMove, onDrop, onCancel, labels }:
   };
 }
 
+const settleHandlers = new WeakMap<HTMLElement, (event: AnimationEvent) => void>();
+
 /**
  * Let a dropped item land (HAR-2590): `data-uix-settle` for one short ease-out from the lifted
  * scale to rest. Call it on the item's element once it is in its new place (after the commit
@@ -157,6 +176,12 @@ export function useKeyboardGrab({ id, label, onMove, onDrop, onCancel, labels }:
  */
 export function settleDrop(el: HTMLElement | null | undefined): void {
   if (!el) return;
+  const prev = settleHandlers.get(el);
+  if (prev) {
+    el.removeEventListener('animationend', prev);
+    el.removeEventListener('animationcancel', prev);
+    settleHandlers.delete(el);
+  }
   if (el.hasAttribute('data-uix-settle')) {
     el.removeAttribute('data-uix-settle');
     void el.offsetWidth;
@@ -172,7 +197,9 @@ export function settleDrop(el: HTMLElement | null | undefined): void {
     el.removeAttribute('data-uix-settle');
     el.removeEventListener('animationend', done);
     el.removeEventListener('animationcancel', done);
+    if (settleHandlers.get(el) === done) settleHandlers.delete(el);
   };
+  settleHandlers.set(el, done);
   el.addEventListener('animationend', done);
   el.addEventListener('animationcancel', done);
 }

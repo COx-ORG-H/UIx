@@ -14,7 +14,11 @@ export interface LicensePositionBarProps extends Omit<HTMLAttributes<HTMLDivElem
   formatValue?: (value: number) => string;
 }
 
-const defaultCapacityFormat = (value: number) => new Intl.NumberFormat().format(value);
+let defaultNumberFormat: Intl.NumberFormat | null = null;
+const defaultCapacityFormat = (value: number) => {
+  defaultNumberFormat ??= new Intl.NumberFormat();
+  return defaultNumberFormat.format(value);
+};
 
 /** Capacity-versus-limit recipe with a visible and textual over-allocation state. */
 export function LicensePositionBar({
@@ -22,8 +26,8 @@ export function LicensePositionBar({
   availableLabel = 'available', overLabel = 'over limit', unit = '',
   formatValue = defaultCapacityFormat, className, ...props
 }: LicensePositionBarProps) {
-  const safeConsumed = Math.max(0, consumed);
-  const safeEntitled = Math.max(0, entitled);
+  const safeConsumed = Number.isFinite(consumed) ? Math.max(0, consumed) : 0;
+  const safeEntitled = Number.isFinite(entitled) ? Math.max(0, entitled) : 0;
   const over = Math.max(0, safeConsumed - safeEntitled);
   const available = Math.max(0, safeEntitled - safeConsumed);
   const percent = safeEntitled === 0 ? (safeConsumed > 0 ? 100 : 0) : (safeConsumed / safeEntitled) * 100;

@@ -1408,6 +1408,9 @@ function WorkspaceTable<T>({
     for (const group of groups) if (!collapsed.has(group.id)) for (const row of group.rows) out.push(getRowId(row));
     return out;
   }, [groups, collapsed, ids, getRowId]);
+  const indexById = useMemo(() => new Map(ids.map((rowId, index) => [rowId, index])), [ids]);
+  const navIdSet = useMemo(() => new Set(navIds), [navIds]);
+  const navIndexById = useMemo(() => new Map(navIds.map((rowId, index) => [rowId, index])), [navIds]);
   const mountedIds = useMemo(() => new Set(windowed ? ids.slice(start, start + mountedRows.length) : navIds), [windowed, ids, start, mountedRows.length, navIds]);
   /** The tab stop must be a row in the DOM: the active one, else the first mounted one. */
   const tabStop = active != null && mountedIds.has(active) ? active : navIds.find((rowId) => mountedIds.has(rowId)) ?? null;
@@ -1416,12 +1419,8 @@ function WorkspaceTable<T>({
   /** The row that had focus, while focus is in a row: a refetch that drops it hands focus to the tab stop. */
   const focusedRow = useRef<string | null>(null);
 
-  const rowElement = (rowId: string) => {
-    for (const el of Array.from(wrapRef.current?.querySelectorAll<HTMLElement>('tbody > tr[data-uix-row-id]') ?? [])) {
-      if (el.getAttribute('data-uix-row-id') === rowId) return el;
-    }
-    return null;
-  };
+  const rowElement = (rowId: string) =>
+    wrapRef.current?.querySelector<HTMLElement>(`tbody > tr[data-uix-row-id="${cssEscape(rowId)}"]`) ?? null;
   /** Scroll the row into view by the least amount, clear of the sticky header in a windowed body
    *  and of the fixed layers (toasts, the task tray) over the wrap or the page (WCAG 2.2 SC 2.4.11). */
   const reveal = (el: HTMLElement) => {
@@ -1441,13 +1440,13 @@ function WorkspaceTable<T>({
   };
   /** Moves the tab stop and focus to a row on screen; a row that is not (gone, or in a collapsed group) is left alone. */
   const focusRow = (rowId: string, { take = true } = {}) => {
-    if (!navIds.includes(rowId)) return;
+    if (!navIdSet.has(rowId)) return;
     setActive(rowId);
     if (!take) return;
     const el = rowElement(rowId);
     if (el) { el.focus({ preventScroll: true }); reveal(el); return; }
     // Windowed and outside the window: scroll it in, focus it after the render.
-    const index = ids.indexOf(rowId);
+    const index = indexById.get(rowId) ?? -1;
     if (index >= 0 && wrapRef.current && virtual && windowed) {
       pendingFocus.current = rowId;
       virtual.scrollToIndex(index);
@@ -1457,7 +1456,7 @@ function WorkspaceTable<T>({
     if (!nav) return;
     const pending = pendingFocus.current;
     if (pending != null) {
-      if (!ids.includes(pending)) { pendingFocus.current = null; return; }
+      if (!indexById.has(pending)) { pendingFocus.current = null; return; }
       const el = rowElement(pending);
       if (el) { pendingFocus.current = null; el.focus({ preventScroll: true }); reveal(el); }
       return;
@@ -1471,14 +1470,14 @@ function WorkspaceTable<T>({
     if (el && wrap && focused === wrap) { el.focus({ preventScroll: true }); return; }
     if (el || !(focused == null || focused === document.body)) return;
     // Focus was on a row that is no longer in the DOM; the page would drop it on <body>.
-    if (windowed && ids.includes(had) && wrap) {
+    if (windowed && indexById.has(had) && wrap) {
       // Only scrolled out of the window: park focus on the scrolling body, the row stays active.
       wrap.focus({ preventScroll: true });
     } else if (tabStop != null) {
       // A new page or a refetch without it: the tab stop (the first row) takes focus.
       rowElement(tabStop)?.focus({ preventScroll: true });
     }
-  });
+  }, [nav, indexById, mountedIds, windowed, tabStop]); // eslint-disable-line react-hooks/exhaustive-deps
   // A product that moves the active row from its own shortcut (j / k) moves focus with it, when
   // focus is in the table or nowhere; a person typing in the search keeps their field.
   const lastActiveProp = useRef(activeRowId);
@@ -1502,9 +1501,9 @@ function WorkspaceTable<T>({
   const pendingCue = useRef<string | null>(null);
   useIsomorphicLayoutEffect(() => {
     if (peekRowId == null) return;
-    const at = navIds.indexOf(peekRowId);
+    const at = navIndexById.get(peekRowId) ?? -1;
     peekOpen.current = { id: peekRowId, at: at >= 0 ? at : peekOpen.current?.id === peekRowId ? peekOpen.current.at : -1 };
-  }, [peekRowId, navIds]);
+  }, [peekRowId, navIndexById]);
   useIsomorphicLayoutEffect(() => {
     if (peekRowId != null) { pendingCue.current = null; return; }
     const was = peekOpen.current;
@@ -1512,7 +1511,7 @@ function WorkspaceTable<T>({
     peekOpen.current = null;
     const focused = document.activeElement;
     const mayTake = focused == null || focused === document.body || (wrapRef.current?.contains(focused) ?? false);
-    const target = navIds.includes(was.id) ? was.id : navIds[Math.min(Math.max(was.at, 0), navIds.length - 1)];
+    const target = navIdSet.has(was.id) ? was.id : navIds[Math.min(Math.max(was.at, 0), navIds.length - 1)];
     if (target == null) return;
     if (mayTake) {
       if (nav) focusRow(target);
@@ -1531,10 +1530,10 @@ function WorkspaceTable<T>({
   useIsomorphicLayoutEffect(() => {
     const id = pendingCue.current;
     if (id == null) return;
-    if (!ids.includes(id)) { pendingCue.current = null; return; }
+    if (!indexById.has(id)) { pendingCue.current = null; return; }
     const el = rowElement(id);
     if (el) { pendingCue.current = null; playArrival(el); }
-  });
+  }, [indexById, mountedIds]);
 
   // ── the per-row action panel (roadmap #10) ───────────────────────────────────────────────
   // One panel for the whole table, opened on the focused row. Only the tab-stop row's actions are
@@ -1544,10 +1543,10 @@ function WorkspaceTable<T>({
   const actionsOn = getRowActions != null && nav && !actionsDisabled;
   const rowOf = (el: HTMLElement): T | undefined => {
     const rowId = el.getAttribute('data-uix-row-id');
-    const at = rowId == null ? -1 : ids.indexOf(rowId);
+    const at = rowId == null ? -1 : (indexById.get(rowId) ?? -1);
     return at >= 0 ? rows[at] : undefined;
   };
-  const tabStopRow = actionsOn && tabStop != null ? rows[ids.indexOf(tabStop)] : undefined;
+  const tabStopRow = actionsOn && tabStop != null ? rows[indexById.get(tabStop) ?? -1] : undefined;
   const verbs = useMemo(() => (tabStopRow !== undefined ? getRowActions?.(tabStopRow) ?? null : null), [tabStopRow, getRowActions]);
   const panelLabels = useActionPanelLabels();
   const actionHost = useActionPanelHost({
@@ -1577,7 +1576,7 @@ function WorkspaceTable<T>({
     key: (rowId: string, event: ReactKeyboardEvent<HTMLTableRowElement>) => {
       // A key pressed on a control inside the row is the control's.
       if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
-      const at = navIds.indexOf(rowId);
+      const at = navIndexById.get(rowId) ?? -1;
       const to = event.key === 'ArrowDown' ? at + 1 : event.key === 'ArrowUp' ? at - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? navIds.length - 1 : null;
       if (to != null) {
         event.preventDefault();
@@ -1585,7 +1584,7 @@ function WorkspaceTable<T>({
         if (target != null) focusRow(target);
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        const row = rows[ids.indexOf(rowId)];
+        const row = rows[indexById.get(rowId) ?? -1];
         if (onRowActivate) { if (row !== undefined) onRowActivate(row); return; }
         // Else the row's primary action (asking first when it must), from getRowActions.
         if (actionHost.runPrimary(event.currentTarget)) return;
@@ -1613,7 +1612,7 @@ function WorkspaceTable<T>({
         if (box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) return;
       }
       if (typeof window !== 'undefined' && (window.getSelection?.()?.toString() ?? '') !== '') return;
-      const row = rows[ids.indexOf(rowId)];
+      const row = rows[indexById.get(rowId) ?? -1];
       if (row !== undefined) onRowActivate?.(row);
     },
     focus: (rowId: string) => { focusedRow.current = rowId; setActive(rowId); },
@@ -1650,7 +1649,7 @@ function WorkspaceTable<T>({
     const from = (event?.target ?? (typeof document !== 'undefined' ? document.activeElement : null)) as Element | null;
     const tr = from?.closest?.('tbody > tr[data-uix-row-id]');
     const rowId = tr && wrapRef.current?.contains(tr) ? tr.getAttribute('data-uix-row-id') : null;
-    return rowId != null && navIds.includes(rowId) ? rowId : null;
+    return rowId != null && navIdSet.has(rowId) ? rowId : null;
   };
   const toggleFocused = (range: boolean) => (event: KeyboardEvent | null) => {
     const rowId = focusedRowId(event);
@@ -1864,7 +1863,7 @@ function WorkspaceTable<T>({
   const exact = resizeOn && Object.keys(sized).length > 0 && !slackTaker(sized, null);
   const colWidths = exact ? [
     ...(selectable ? ['var(--uix-selcol-w)'] : []),
-    ...(idColumn ? [setPx(idKey) ?? idColumn.width!] : []),
+    ...(idColumn ? [setPx(idKey) ?? columnFloor(idColumn.width, idColumn.minWidth, undefined)] : []),
     ...shown.map((column) => setPx(column.id) ?? column.width ?? columnFloor(undefined, column.minWidth, column.className)),
     ...(hasActions ? [actionsCol] : []),
   ] : [];
@@ -1919,7 +1918,6 @@ function WorkspaceTable<T>({
       />
     );
   };
-  const indexById = useMemo(() => new Map(ids.map((rowId, index) => [rowId, index])), [ids]);
   // A body whose rows are mostly replaced (a new page, filter, sort key's first answer, saved view)
   // is a new list, not a changed one: remount it so nothing enters or leaves. A few rows arriving
   // or leaving, or the same rows in a new order, animate.
@@ -2293,7 +2291,7 @@ function PopoverButton({ id, label, name, title, variant, children }: { id: stri
     const onToggle = (event: Event) => setOpen((event as ToggleEvent).newState === 'open');
     el.addEventListener('toggle', onToggle);
     return () => el.removeEventListener('toggle', onToggle);
-  });
+  }, [id]);
   return (
     <span ref={anchor} className="uix-data-workspace__menu">
       <Button size="sm" variant={variant} title={title} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={() => popover()?.togglePopover?.()}>{label}</Button>

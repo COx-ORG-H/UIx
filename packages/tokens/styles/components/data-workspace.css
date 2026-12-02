@@ -118,6 +118,7 @@
   .uix-data-workspace__group-name { font-weight: 600; color: var(--uix-text); }
   .uix-data-workspace__group-count, .uix-data-workspace__group-agg { color: var(--uix-text-muted); font-size: var(--uix-text-meta); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .uix-data-workspace__group-toggle svg { transition: none; } }
+  @media (prefers-reduced-motion: no-preference) { :root[data-motion="reduce"] .uix-data-workspace__group-toggle svg { transition: none; } }
 
   /* the keyboard row model: one row in the tab order; its ring sits inside the row, so moving
      focus never shifts the layout and the wrap's edge never clips it */

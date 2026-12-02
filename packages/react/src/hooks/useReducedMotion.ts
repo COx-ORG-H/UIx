@@ -10,14 +10,13 @@ import { useSyncExternalStore } from 'react';
 const QUERY = '(prefers-reduced-motion: reduce)';
 
 function subscribe(onChange: () => void) {
-  if (typeof matchMedia === 'undefined') return () => {};
-  const mql = matchMedia(QUERY);
-  mql.addEventListener('change', onChange);
+  const mql = typeof matchMedia === 'function' ? matchMedia(QUERY) : null;
+  mql?.addEventListener('change', onChange);
   // the in-app preference (HAR-1372): <html data-motion="reduce">, set by useDisplayPreferences
   const observer = typeof MutationObserver === 'function' && typeof document !== 'undefined'
     ? new MutationObserver(onChange) : null;
   observer?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
-  return () => { mql.removeEventListener('change', onChange); observer?.disconnect(); };
+  return () => { mql?.removeEventListener('change', onChange); observer?.disconnect(); };
 }
 
 /**

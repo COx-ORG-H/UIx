@@ -45,8 +45,11 @@ export const Mention = Node.create({
       getAttrs: (el) => {
         const node = el as HTMLElement;
         const id = node.getAttribute('data-mention-id') ?? '';
-        const label = node.getAttribute('data-mention-label') ?? node.textContent?.replace(/^@/, '') ?? '';
-        return formatMention({ id, label }) ? { id, label } : false;
+        const rawLabel = node.getAttribute('data-mention-label') ?? node.textContent?.replace(/^@/, '') ?? '';
+        const formatted = formatMention({ id, label: rawLabel });
+        if (!formatted) return false;
+        const parsed = readMention(formatted);
+        return parsed ? { id: parsed.id, label: parsed.label } : false;
       },
     }];
   },

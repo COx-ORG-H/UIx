@@ -145,7 +145,13 @@ export function BuilderCanvas({
         : error ? <div className="uix-builder-canvas__state" role="alert"><p>{error}</p>{onRetry && <button type="button" className="uix-btn uix-btn--secondary" onClick={onRetry}>{labels.retry}</button>}</div>
         : items.length === 0 ? <div className="uix-builder-canvas__state"><p>{emptyMessage}</p>{palette[0] && <button type="button" className="uix-btn uix-btn--primary" onClick={() => add(palette[0]!)}>{fillLabel(labels.addFirst, { label: palette[0].label })}</button>}</div>
         : <ol className="uix-builder-canvas__items">{items.map((item, index) => <li
-          key={item.id} draggable onDragStart={() => setDraggedId(item.id)} onDragEnd={() => setDraggedId(undefined)}
+          key={item.id} draggable onDragStart={(event) => {
+            if (event.dataTransfer) {
+              event.dataTransfer.setData('text/plain', item.id);
+              event.dataTransfer.effectAllowed = 'move';
+            }
+            setDraggedId(item.id);
+          }} onDragEnd={() => setDraggedId(undefined)}
           onDragOver={(event) => event.preventDefault()} onDrop={(event) => drop(event, item.id)}
           className={cx('uix-builder-canvas__item', selectedId === item.id && 'uix-builder-canvas__item--selected')}
         >

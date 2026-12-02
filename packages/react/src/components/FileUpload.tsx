@@ -160,7 +160,7 @@ export function FileUpload({
         className="uix-dropzone"
         data-dragover={over || undefined}
         onDragOver={(event) => { if (disabled) return; event.preventDefault(); setOver(true); }}
-        onDragLeave={() => setOver(false)}
+        onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); }}
         onDrop={onDrop}
         onClick={(event) => { if (event.target === event.currentTarget) inputRef.current?.click(); }}
       >

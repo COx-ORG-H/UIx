@@ -95,12 +95,25 @@ export function MotionList<T>({ items, getKey, renderItem, as = 'ul', onExited, 
   const measuredFor = useRef<unknown>(null);
   if (measuredFor.current !== entries && containerRef.current) {
     measuredFor.current = entries;
-    boxes.current = measure(containerRef.current);
+    boxes.current = prefersReducedMotion() ? new Map() : measure(containerRef.current);
     // the list's own child that holds focus (a nested list's items are not ours)
     let holder: Element | null = typeof document !== 'undefined' ? document.activeElement : null;
     while (holder && holder.parentElement !== containerRef.current) holder = holder.parentElement;
     focusedKey.current = holder?.getAttribute('data-uix-key') ?? null;
   }
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+    const onAnimationEnd = (event: AnimationEvent) => {
+      const el = event.target as HTMLElement | null;
+      if (el && el.parentElement === container && el.hasAttribute('data-uix-entering')) {
+        el.removeAttribute('data-uix-entering');
+      }
+    };
+    container.addEventListener('animationend', onAnimationEnd);
+    return () => container.removeEventListener('animationend', onAnimationEnd);
+  }, []);
 
   useIsomorphicLayoutEffect(() => {
     const container = containerRef.current;
@@ -164,9 +177,21 @@ export function MotionList<T>({ items, getKey, renderItem, as = 'ul', onExited, 
       if (moves.length) void container.offsetWidth;
       for (const { el } of moves) { el.setAttribute('data-uix-moving', ''); el.style.transform = ''; }
     }
+    const entering: HTMLElement[] = [];
     for (const el of elements) {
       const key = el.getAttribute('data-uix-key') as string;
-      if (!was.has(key) && !byKey.get(key)?.exiting) replay(el, 'data-uix-entering');
+      if (!was.has(key) && !byKey.get(key)?.exiting) entering.push(el);
+    }
+    if (entering.length) {
+      let needsReflow = false;
+      for (const el of entering) {
+        if (el.hasAttribute('data-uix-entering')) {
+          el.removeAttribute('data-uix-entering');
+          needsReflow = true;
+        }
+      }
+      if (needsReflow) void container.offsetWidth;
+      for (const el of entering) el.setAttribute('data-uix-entering', '');
     }
   }, [entries]);
 
@@ -237,16 +262,33 @@ function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
  */
 function merge<T>(items: readonly T[], getKey: (item: T) => Key, before: Entry<T>[], exiting: Map<Key, T>): Entry<T>[] {
   const list: Entry<T>[] = items.map((item) => ({ key: getKey(item), item, exiting: false }));
-  before.forEach((e, i) => {
-    if (!exiting.has(e.key)) return;
-    let at = -1;
-    for (let j = i - 1; j >= 0 && at < 0; j -= 1) {
-      const k = before[j].key;
-      at = list.findIndex((x) => x.key === k);
+  if (exiting.size === 0) return list;
+  const liveKeys = new Set<Key>(list.map((e) => e.key));
+  const leading: Entry<T>[] = [];
+  const after = new Map<Key, Entry<T>[]>();
+  let anchor: Key | null = null;
+  for (const e of before) {
+    if (liveKeys.has(e.key)) {
+      anchor = e.key;
+    } else if (exiting.has(e.key)) {
+      const entry: Entry<T> = { key: e.key, item: exiting.get(e.key) as T, exiting: true };
+      if (anchor === null) leading.push(entry);
+      else {
+        const bucket = after.get(anchor);
+        if (bucket) bucket.push(entry);
+        else after.set(anchor, [entry]);
+      }
     }
-    list.splice(at + 1, 0, { key: e.key, item: exiting.get(e.key) as T, exiting: true });
-  });
-  return list;
+  }
+  const out: Entry<T>[] = leading;
+  for (const e of list) {
+    out.push(e);
+    const followers = after.get(e.key);
+    if (followers) {
+      for (const f of followers) out.push(f);
+    }
+  }
+  return out;
 }
 
 function measure(container: HTMLElement): Map<string, Box> {
@@ -258,18 +300,4 @@ function measure(container: HTMLElement): Map<string, Box> {
     map.set(el.getAttribute('data-uix-key') as string, { x: r.left - origin.left, y: r.top - origin.top });
   }
   return map;
-}
-
-function replay(el: HTMLElement, attribute: string) {
-  if (el.hasAttribute(attribute)) {
-    el.removeAttribute(attribute);
-    void el.offsetWidth;
-  }
-  el.setAttribute(attribute, '');
-  const done = (event: AnimationEvent) => {
-    if (event.target !== el) return;
-    el.removeAttribute(attribute);
-    el.removeEventListener('animationend', done);
-  };
-  el.addEventListener('animationend', done);
 }

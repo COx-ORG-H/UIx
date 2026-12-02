@@ -1,10 +1,13 @@
 /* uix number stepper — depends only on --uix-* tokens. */
 @layer uix.components {
   .uix-stepper { display: inline-flex; align-items: center; width: fit-content; height: var(--uix-control-h); overflow: hidden;
-    border: 1px solid var(--uix-border); border-radius: var(--uix-radius-md); background: var(--uix-surface); }
+    border: 1px solid var(--uix-control-border); border-radius: var(--uix-radius-md); background: var(--uix-surface);
+    transition: border-color var(--uix-dur-fast) var(--uix-ease-out); }
+  .uix-stepper:hover { border-color: var(--uix-control-border-hover); }
   .uix-stepper__btn { width: 32px; align-self: stretch; border: 0; background: transparent; color: var(--uix-text); cursor: pointer;
     display: grid; place-items: center; transition: background-color var(--uix-dur-fast) var(--uix-ease-out); }
   .uix-stepper__btn:hover { background: var(--uix-bg-hover); }
+  .uix-stepper__btn:focus-visible, .uix-stepper__input:focus-visible { outline-offset: -2px; }
   .uix-stepper__btn svg { width: var(--uix-icon-sm); height: var(--uix-icon-sm); }
   .uix-stepper__input { width: 52px; text-align: center; border: 0; height: 100%; background: transparent; color: var(--uix-text);
     font: inherit; border-inline: 1px solid var(--uix-border); -moz-appearance: textfield; }

@@ -119,7 +119,7 @@ export function useHoverGlide(
     const keyRow = (): HTMLElement | null => {
       const focused = document.activeElement;
       if (focused instanceof HTMLElement && focused !== container && container.contains(focused) && focused.matches(itemSelector)) return focused;
-      const active = container.querySelector<HTMLElement>(`${itemSelector}[data-active]`);
+      const active = container.querySelector<HTMLElement>(`:is(${itemSelector})[data-active]`);
       return active && container.contains(active) ? active : null;
     };
     // the pointer leaves: back to the keyboard's row when there is one, else gone

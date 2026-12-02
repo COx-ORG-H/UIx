@@ -83,8 +83,11 @@ function Cell({ line, side, kind, labels }: { line?: TextDiffLine; side: 'before
   );
 }
 
+const EMPTY_OPEN: ReadonlySet<number> = new Set();
+
 function Rows({ rows, view, labels, focusFirst }: { rows: TextDiffRow[]; view: 'split' | 'unified'; labels: TextDiffLabels; focusFirst?: boolean }) {
-  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
+  const [foldState, setFoldState] = useState<{ rows: TextDiffRow[]; open: ReadonlySet<number> }>(() => ({ rows, open: EMPTY_OPEN }));
+  const open = foldState.rows === rows ? foldState.open : EMPTY_OPEN;
   const locale = useUixLocale();
   const first = useRef<HTMLDivElement>(null);
   // The fold button is replaced by the lines it hid: keep keyboard focus there, not on <body>.
@@ -97,7 +100,7 @@ function Rows({ rows, view, labels, focusFirst }: { rows: TextDiffRow[]; view: '
           if (open.has(index)) return <Rows key={index} rows={row.rows} view={view} labels={labels} focusFirst />;
           return (
             <div key={index} className="uix-text-diff__row" data-kind="fold">
-              <button type="button" className="uix-text-diff__fold" onClick={() => setOpen((s) => new Set(s).add(index))}>
+              <button type="button" className="uix-text-diff__fold" onClick={() => setFoldState((s) => ({ rows, open: new Set(s.rows === rows ? s.open : undefined).add(index) }))}>
                 {fillLabel(countLabel(labels.showUnchanged, row.count, locale), { count: row.count })}
               </button>
             </div>

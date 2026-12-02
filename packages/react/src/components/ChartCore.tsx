@@ -140,6 +140,7 @@ export function ChartCore({
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ECharts | null>(null);
   const appliedOptionRef = useRef<ChartOption | null>(null);
+  const appliedThemeRef = useRef<'uix' | 'none' | null>(null);
   const onEventsRef = useRef(onEvents);
   onEventsRef.current = onEvents;
   const latestOptionRef = useRef(option);
@@ -160,15 +161,16 @@ export function ChartCore({
 
     const chart = engine.init(element, null, { renderer: 'svg' });
     chartRef.current = chart;
-    chart.setOption(motionSafe(themed(latestOptionRef.current, themeRef.current, element)));
+    chart.setOption(motionSafe(themed(latestOptionRef.current, themeRef.current, element)), { notMerge: true });
     appliedOptionRef.current = latestOptionRef.current;
+    appliedThemeRef.current = themeRef.current;
     onReadyRef.current?.(chart);
 
     // Re-read the tokens when the page theme flips (class / data-theme on <html>, or the OS scheme),
     // so a mounted chart recolours in place instead of remounting.
     const retheme = () => {
-      if (themeRef.current === 'none') return;
-      chart.setOption(motionSafe(themed(latestOptionRef.current, themeRef.current, element)));
+      if (themeRef.current === 'none' && typeof latestOptionRef.current !== 'function') return;
+      chart.setOption(motionSafe(themed(latestOptionRef.current, themeRef.current, element)), { notMerge: true });
     };
     const themeObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(retheme);
     themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
@@ -205,6 +207,7 @@ export function ChartCore({
       chart.dispose();
       chartRef.current = null;
       appliedOptionRef.current = null;
+      appliedThemeRef.current = null;
     };
   }, [engine, hasEmpty]);
 
@@ -238,9 +241,11 @@ export function ChartCore({
   useEffect(() => {
     const chart = chartRef.current;
     const element = containerRef.current;
-    if (!chart || !element || appliedOptionRef.current === option) return;
-    chart.setOption(motionSafe(themed(option, theme, element)), { notMerge: false });
+    if (!chart || !element) return;
+    if (appliedOptionRef.current === option && appliedThemeRef.current === theme) return;
+    chart.setOption(motionSafe(themed(option, theme, element)), { notMerge: true });
     appliedOptionRef.current = option;
+    appliedThemeRef.current = theme;
   }, [option, theme]);
 
   const heightValue = typeof height === 'number' ? `${height}px` : height;

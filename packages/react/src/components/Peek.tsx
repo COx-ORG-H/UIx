@@ -5,7 +5,7 @@ import type { ReactNode, HTMLAttributes } from 'react';
 import { cx } from '../cx.js';
 import { useUixLabels } from '../labels-context.js';
 import { useDialog } from '../hooks/useDialog.js';
-import { backdropDismiss } from '../hooks/backdropDismiss.js';
+import { useBackdropDismiss } from '../hooks/backdropDismiss.js';
 import { useDrawerSwipe } from './Drawer.js';
 import { ButtonLink } from './Button.js';
 import type { UixRenderLink } from '../link.js';
@@ -81,6 +81,7 @@ export function Peek({ open, onClose, title, children, footer, onNavPrev, onNavN
   const swipe = useDrawerSwipe('end', !!onClose, () => { onClose?.(); return true; });
   // a panel thrown out stays out until the dialog has closed; reopening starts clean
   useEffect(() => { const el = ref.current; if (open && el) swipe.settle(el); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const backdrop = useBackdropDismiss();
 
   return (
     <dialog
@@ -88,11 +89,15 @@ export function Peek({ open, onClose, title, children, footer, onNavPrev, onNavN
       className={cx('uix-peek', className)}
       aria-labelledby={title || recordId != null ? titleId : undefined}
       {...rest}
-      onClick={backdropDismiss(onClose, onClick)}
-      onPointerDown={(event) => { onPointerDown?.(event); swipe.handlers.onPointerDown(event); }}
+      onClick={(event) => {
+        onClick?.(event);
+        const onBackdrop = backdrop.isBackdropClick(event);
+        if (onClose && onBackdrop) onClose();
+      }}
+      onPointerDown={(event) => { onPointerDown?.(event); backdrop.onPointerDown(event); swipe.handlers.onPointerDown(event); }}
       onPointerMove={(event) => { onPointerMove?.(event); swipe.handlers.onPointerMove(event); }}
       onPointerUp={(event) => { onPointerUp?.(event); swipe.handlers.onPointerUp(event); }}
-      onPointerCancel={(event) => { onPointerCancel?.(event); swipe.handlers.onPointerCancel(event); }}
+      onPointerCancel={(event) => { onPointerCancel?.(event); backdrop.onPointerCancel(); swipe.handlers.onPointerCancel(event); }}
     >
       <div className="uix-peek__header">
         {hasNav && (
