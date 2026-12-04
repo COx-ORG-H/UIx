@@ -82,9 +82,9 @@
       "brotli": 915
     },
     "styles/components/card.css": {
-      "raw": 9851,
-      "gzip": 2678,
-      "brotli": 2289
+      "raw": 10372,
+      "gzip": 2788,
+      "brotli": 2397
     },
     "styles/components/change-highlight.css": {
       "raw": 5469,

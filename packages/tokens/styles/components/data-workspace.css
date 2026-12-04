@@ -33,7 +33,7 @@
   /* maximized: the workspace takes the full viewport; Escape or the exit bar restores it */
   .uix-data-workspace--maximized {
     position: fixed; inset: 0; z-index: var(--uix-z-overlay); align-content: start; overflow: auto;
-    width: 100vw; max-width: none; box-sizing: border-box;
+    max-width: none; box-sizing: border-box;
     padding: var(--uix-space-4) var(--uix-space-5); background: var(--uix-bg-app);
     /* it scrolls under the fixed layers like the page does (WCAG 2.2 SC 2.4.11, base.css) */
     scroll-padding-block: var(--uix-sticky-top, 0) var(--uix-sticky-bottom, 0);
@@ -64,13 +64,6 @@
   .uix-data-workspace__maximized-actions {
     display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--uix-space-2);
     flex: none;
-  }
-  .uix-data-workspace__maximized-hint {
-    display: inline-flex; align-items: center; gap: var(--uix-space-1);
-    color: var(--uix-text-muted); font-size: var(--uix-text-meta);
-  }
-  @media (hover: none) and (pointer: coarse) {
-    .uix-data-workspace__maximized-hint { display: none; }
   }
   @media (forced-colors: active) {
     .uix-data-workspace--maximized { background: Canvas; }

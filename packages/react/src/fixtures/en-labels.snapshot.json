@@ -139,7 +139,7 @@
     "saveView": "Save changes",
     "saveViewAs": "Save as…",
     "maximize": "Maximize",
-    "restore": "Restore size",
+    "restore": "Exit maximize",
     "selectAll": "Select all rows on this page",
     "selectRow": "Select {label}",
     "selected": "{count} selected",

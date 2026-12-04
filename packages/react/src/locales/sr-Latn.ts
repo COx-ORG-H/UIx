@@ -749,7 +749,7 @@ export const srLatn: UixLabelPack = {
     saveView: 'Sačuvaj izmene',
     saveViewAs: 'Sačuvaj kao…',
     maximize: 'Maksimizuj',
-    restore: 'Vrati veličinu',
+    restore: 'Izađi iz uvećanog prikaza',
     more: 'Još',
     selectAll: 'Izaberi sve redove na ovoj stranici',
     selectRow: 'Izaberi: {label}',

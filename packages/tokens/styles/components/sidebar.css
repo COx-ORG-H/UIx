@@ -11,6 +11,7 @@
   .uix-sidebar[data-uix-indicator] .uix-navitem[aria-current="page"] { background: transparent; }
   @media (forced-colors: active) { .uix-sidebar__mark { display: none; } }
   .uix-sidebar__eyebrow,
+  .uix-favourites__heading,
   .uix-navgroup__label,
   .uix-navgroup[data-plain] > .uix-navgroup__trigger {
     font-family: var(--uix-font-sans); font-size: var(--uix-text-meta); font-weight: 500;
@@ -21,8 +22,7 @@
     padding: var(--uix-space-3) var(--uix-space-3) var(--uix-space-1);
   }
   .uix-navgroup[data-plain] > .uix-navgroup__trigger:is(:hover, :focus-visible),
-  .uix-navitem:is(:hover, :focus-visible) .uix-navgroup__label,
-  .uix-favourites__heading:is(:hover, :focus-visible) .uix-navgroup__label { color: var(--uix-text); }
+  .uix-navitem:is(:hover, :focus-visible) .uix-navgroup__label { color: var(--uix-text); }
 
   /* top icon toolbar — horizontal in full mode, pixel-aligned vertical rail track in rail mode */
   .uix-sidebar__toolbar {
@@ -43,8 +43,9 @@
   .uix-sidebar__toolbar-badge {
     position: absolute; top: 2px; inset-inline-end: 2px; transform: none; pointer-events: none;
     display: inline-flex; align-items: center; justify-content: center;
-    min-width: 16px; height: 16px; padding-inline: var(--uix-space-1);
-    border-radius: var(--uix-radius-pill); font-size: calc(var(--uix-text-meta) * 0.8);
+    /* em, not px: the badge grows with the text at 200% zoom and in the large-text lanes */
+    min-width: 1.5em; height: 1.5em; padding-inline: var(--uix-space-1);
+    border-radius: var(--uix-radius-pill); font-size: var(--uix-text-eyebrow);
     line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums;
     background: var(--uix-info-bg); color: var(--uix-info-text); border: 1px solid var(--uix-bg-subtle);
   }
@@ -142,8 +143,9 @@
     /* on the 4 px grid (HAR-3092): the 6 px gap and empty-state inset were calc(space-1 * 1.5) */
     display: flex; width: 100%; align-items: center; gap: var(--uix-space-2);
     padding: var(--uix-space-2) var(--uix-space-1) var(--uix-space-1);
-    border: 0; background: transparent; cursor: pointer; color: inherit;
+    border: 0; background: transparent; cursor: pointer; color: var(--uix-text-hushed);
   }
+  .uix-favourites__heading:is(:hover, :focus-visible) { color: var(--uix-text); }
   .uix-favourites__list { display: flex; flex-direction: column; gap: calc(var(--uix-space-1) / 4); list-style: none; margin: 0; padding: 0; }
   .uix-favourites__empty { padding: var(--uix-space-2); color: var(--uix-text-hushed); }
   .uix-favourites__row { position: relative; display: flex; align-items: center; }

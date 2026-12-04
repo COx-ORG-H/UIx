@@ -756,7 +756,7 @@ export const srCyrl: UixLabelPack = {
     saveView: 'Сачувај измене',
     saveViewAs: 'Сачувај као…',
     maximize: 'Максимизуј',
-    restore: 'Врати величину',
+    restore: 'Изађи из увећаног приказа',
     more: 'Још',
     selectAll: 'Изабери све редове на овој страници',
     selectRow: 'Изабери: {label}',

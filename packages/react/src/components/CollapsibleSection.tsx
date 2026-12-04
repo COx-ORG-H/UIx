@@ -52,14 +52,19 @@ export interface CollapsibleSectionProps extends Omit<DetailsHTMLAttributes<HTML
    */
   headerStatus?: ReactNode;
   /**
-   * Action controls rendered right-aligned in the `<summary>` row right before the chevron.
-   * Clicks inside do not toggle the disclosure.
+   * Buttons or links rendered right-aligned in the `<summary>` row, before the chevron. Clicks on
+   * them do not toggle the disclosure. Only buttons and links: a text field, select or checkbox
+   * inside a `<summary>` is invalid HTML, and Chromium toggles the section on Space in a field.
+   * Their text joins the summary's accessible name, so keep it short ("Edit", "Review").
    */
   headerActions?: ReactNode;
   /**
-   * Pixel height threshold above which the section automatically collapses once on mount.
-   * Ignored when `open` is set, `defaultOpen` is explicitly `false`, or `persistKey` already
-   * holds a stored preference. Never re-collapses after the user toggles the section.
+   * Starts the section open and, once on mount, collapses it when its body is taller than this
+   * many pixels. Applies when the section would start open (`defaultOpen` unset or `true`).
+   * Ignored when `open` is set, `defaultOpen` is `false`, `openRequest` asks for it open, or
+   * `lazy` is set (a lazy body is not mounted just to be measured). A choice remembered under
+   * `persistKey` wins and is applied before paint. Measured once: it never re-collapses after
+   * the person toggles it, and a body that is still a skeleton at mount is measured as such.
    */
   autoCollapseHeight?: number;
 }

@@ -345,25 +345,29 @@ test('maximize header bar (maximizedHeader), exit button focus restore, and docu
   assert.ok(bar, 'maximized header bar renders when maximized');
   assert.equal(bar.querySelector('.uix-data-workspace__maximized-title').textContent, 'Incidents');
   assert.equal(bar.querySelector('.extra-cols').textContent, '+3 columns shown');
-  assert.equal(bar.querySelector('.uix-data-workspace__maximized-hint kbd.uix-kbd').textContent, 'Esc');
+  assert.equal(bar.querySelector('button').getAttribute('aria-keyshortcuts'), 'Escape', 'the exit button names its key');
 
-  // an external overlay or open dialog blocks Escape from exiting maximize
-  const overlay = document.createElement('div');
-  overlay.setAttribute('data-uix-overlay-open', '');
-  document.body.append(overlay);
-  keydown(document.body, 'Escape');
-  assert.ok(t.host.querySelector('.uix-data-workspace--maximized'), 'data-uix-overlay-open holds Escape');
-  overlay.remove();
-
+  // a dialog opened over the workspace takes Escape first
   const dlg = document.createElement('dialog');
   dlg.setAttribute('open', '');
   document.body.append(dlg);
   keydown(document.body, 'Escape');
-  assert.ok(t.host.querySelector('.uix-data-workspace--maximized'), 'dialog[open] holds Escape');
+  assert.ok(t.host.querySelector('.uix-data-workspace--maximized'), 'a dialog over the workspace holds Escape');
   dlg.remove();
 
+  // a dialog that CONTAINS the workspace does not: Escape restores the workspace first
+  const outer = document.createElement('dialog');
+  outer.setAttribute('open', '');
+  t.host.parentNode.insertBefore(outer, t.host);
+  outer.append(t.host);
+  keydown(document.body, 'Escape');
+  assert.equal(t.host.querySelector('.uix-data-workspace--maximized'), null, 'a containing dialog does not hold Escape');
+  outer.parentNode.insertBefore(t.host, outer);
+  outer.remove();
+  click(maximizeItem(t.host));
+
   // clicking Exit maximize exits cleanly and restores focus rather than dropping it to body
-  const exitBtn = bar.querySelector('button');
+  const exitBtn = t.host.querySelector('.uix-data-workspace__maximized-bar button');
   assert.equal(exitBtn.textContent.trim(), 'Exit maximize');
   act(() => exitBtn.focus());
   click(exitBtn);

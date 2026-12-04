@@ -753,7 +753,7 @@ export const hr: UixLabelPack = {
     saveView: 'Spremi promjene',
     saveViewAs: 'Spremi kao…',
     maximize: 'Maksimiziraj',
-    restore: 'Vrati veličinu',
+    restore: 'Izađi iz uvećanog prikaza',
     more: 'Više',
     selectAll: 'Odaberi sve retke na ovoj stranici',
     selectRow: 'Odaberi {label}',

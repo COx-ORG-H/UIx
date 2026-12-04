@@ -37,7 +37,10 @@ export function CollapsibleSectionState({
   const summaryRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const initial = open ?? defaultOpen ?? (autoCollapseHeight !== undefined ? true : false);
+  // `autoCollapseHeight` starts a section open so it can be measured; `lazy` wins over it (a lazy
+  // body is not mounted just to be measured), so a lazy section keeps its closed default.
+  const autoCollapse = autoCollapseHeight !== undefined && Number.isFinite(autoCollapseHeight) && !lazy;
+  const initial = open ?? defaultOpen ?? autoCollapse;
   const [isOpen, setIsOpen] = useState(initial);
   const [hasOpened, setHasOpened] = useState(initial);
   const lastOpen = useRef(open);
@@ -51,9 +54,14 @@ export function CollapsibleSectionState({
   useIsomorphicLayoutEffect(() => {
     if (autoCollapseChecked.current) return;
     autoCollapseChecked.current = true;
-    if (autoCollapseHeight === undefined || !Number.isFinite(autoCollapseHeight)) return;
+    if (!autoCollapse) return;
     if (open !== undefined || defaultOpen === false || openRequest) return;
-    if (persistKey && readStored(persistStorage, persistKey) !== undefined) return;
+    if (persistKey) {
+      // A remembered choice wins, and is applied before paint so a section the person closed
+      // does not flash open (the effect below would only apply it after paint).
+      const stored = readStored(persistStorage, persistKey);
+      if (stored !== undefined) { setIsOpen(stored); return; }
+    }
     const body = bodyRef.current;
     if (body && body.scrollHeight > autoCollapseHeight) {
       setIsOpen(false);

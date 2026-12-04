@@ -190,6 +190,10 @@
       "subpath": "."
     },
     {
+      "name": "CommentActivityGroup",
+      "subpath": "."
+    },
+    {
       "name": "CommentComposer",
       "subpath": "."
     },
@@ -335,6 +339,10 @@
     },
     {
       "name": "EventRow",
+      "subpath": "."
+    },
+    {
+      "name": "ExpandableText",
       "subpath": "."
     },
     {
@@ -791,6 +799,14 @@
     },
     {
       "name": "SidebarSection",
+      "subpath": "."
+    },
+    {
+      "name": "SidebarToolbar",
+      "subpath": "."
+    },
+    {
+      "name": "SidebarToolbarBadge",
       "subpath": "."
     },
     {

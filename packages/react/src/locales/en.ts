@@ -666,7 +666,7 @@ export const en: UixLabelPack = {
     saveView: 'Save changes',
     saveViewAs: 'Save as…',
     maximize: 'Maximize',
-    restore: 'Restore size',
+    restore: 'Exit maximize',
     more: 'More',
     selectAll: 'Select all rows on this page',
     selectRow: 'Select {label}',

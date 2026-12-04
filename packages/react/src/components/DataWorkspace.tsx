@@ -34,7 +34,6 @@ import { Button } from './Button.js';
 import { Checkbox } from './Checkbox.js';
 import { Chip } from './Chip.js';
 import { FilterEditor } from './FilterEditor.js';
-import { Kbd } from './Kbd.js';
 import { Menu, MenuItem, MenuItemCheckbox } from './Menu.js';
 import { ToolbarMore } from './ToolbarMore.js';
 import { Columns3Icon, MoreHorizontalIcon } from '../icons/components.js';
@@ -813,8 +812,13 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
     if (!maximized || !onMaximizedChange) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      // An open overlay or modal dialog anywhere on the page takes Escape before the maximized workspace.
-      if (document.querySelector('[data-uix-overlay-open], dialog[open]')) return;
+      // A modal dialog opened over the workspace takes Escape first. A dialog that CONTAINS the
+      // workspace (a maximized list inside a Drawer or Modal) does not: there Escape restores the
+      // workspace first, and the next one closes the dialog.
+      const container = rootRef.current;
+      const overlaid = Array.from(document.querySelectorAll('dialog[open]'))
+        .some((dialog) => container == null || !dialog.contains(container));
+      if (overlaid) return;
       // A popover (View, saved views, a filter editor) or a menu closes on this Escape by itself
       // (light dismiss, after the event): the same key must not also restore the workspace.
       const root = rootRef.current;
@@ -1186,9 +1190,6 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
           </div>
           {onMaximizedChange && (
             <div className="uix-data-workspace__maximized-actions">
-              <span className="uix-data-workspace__maximized-hint" aria-hidden="true">
-                <Kbd>Esc</Kbd>
-              </span>
               <Button size="sm" variant="secondary" onClick={() => setMaximized(false)} aria-keyshortcuts="Escape">
                 <MaximizeIcon restore />
                 {labels.restore}

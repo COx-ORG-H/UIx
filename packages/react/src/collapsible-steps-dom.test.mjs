@@ -311,6 +311,98 @@ test('autoCollapseHeight: collapses tall bodies once on mount, respects explicit
   }
 });
 
+test('review: autoCollapseHeight yields to lazy, applies a remembered "closed" before paint, and keeps whitespace in the name', async () => {
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'scrollHeight');
+  Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get() { return this.classList?.contains('uix-collapsible__body') ? 900 : 0; },
+  });
+  try {
+    let mounted = 0;
+    const Probe = () => { mounted += 1; return h('p', null, 'lazy body'); };
+    const lazy = mount(h(ui.CollapsibleSection, { title: 'Lazy', lazy: true, autoCollapseHeight: 420 }, h(Probe)));
+    await frame();
+    assert.equal(lazy.host.querySelector('details').open, false, 'lazy keeps its closed default');
+    assert.equal(mounted, 0, 'a lazy body is not mounted just to be measured');
+    lazy.unmount();
+
+    window.sessionStorage.setItem(`${KEY}closed-pref`, '0');
+    const seen = [];
+    const Spy = () => { seen.push('render'); return 'Body'; };
+    const remembered = mount(h(ui.CollapsibleSection, { title: 'Closed', persistKey: 'closed-pref', autoCollapseHeight: 420 }, h(Spy)));
+    // the layout effect ran inside act(): the remembered state is already applied, no frame needed
+    assert.equal(remembered.host.querySelector('details').open, false, 'remembered closed applies before paint');
+    remembered.unmount();
+  } finally {
+    if (originalScrollHeight) Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', originalScrollHeight);
+    else delete window.HTMLElement.prototype.scrollHeight;
+  }
+  const html = renderToStaticMarkup(h(ui.CollapsibleSection, {
+    title: 'SLA', summary: '2 rules', headerStatus: h('span', null, 'On track'),
+  }, 'Body'));
+  const text = new dom.window.DOMParser().parseFromString(html, 'text/html').querySelector('summary').textContent;
+  assert.equal(text, 'SLA On track 2 rules', 'title, status and meta read as separate words');
+});
+
+test('ExpandableText: clamps only past lines + slack, toggles with aria-expanded/controls, takes labels', async () => {
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'scrollHeight');
+  let height = 200;
+  Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get() { return this.classList?.contains('uix-clamped') ? height : 0; },
+  });
+  const originalGcs = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = (el) => ({ ...originalGcs(el), lineHeight: '20px' });
+  try {
+    assert.equal(ui.expandableTextCollapses(81, 20), true);
+    assert.equal(ui.expandableTextCollapses(80, 20), false, 'one line over the limit is shown whole');
+    const t = mount(h(ui.ExpandableText, { labels: { more: 'Mehr lesen', less: 'Weniger' }, bodyClassName: 'lead' }, 'Long text'));
+    const body = t.host.querySelector('.uix-clamped');
+    assert.ok(body.classList.contains('lead'));
+    assert.equal(body.getAttribute('data-clamped'), 'true');
+    const toggle = t.host.querySelector('button');
+    assert.equal(toggle.textContent, 'Mehr lesen');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(toggle.getAttribute('aria-controls'), body.id);
+    act(() => toggle.click());
+    assert.equal(body.getAttribute('data-clamped'), 'false');
+    assert.equal(toggle.textContent, 'Weniger');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    t.unmount();
+    height = 60;
+    const short = mount(h(ui.ExpandableText, null, 'Short'));
+    assert.equal(short.host.querySelector('button'), null, 'a short text has no toggle');
+    assert.equal(short.host.querySelector('.uix-clamped').getAttribute('data-clamped'), 'false');
+    short.unmount();
+  } finally {
+    globalThis.getComputedStyle = originalGcs;
+    if (originalScrollHeight) Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', originalScrollHeight);
+    else delete window.HTMLElement.prototype.scrollHeight;
+  }
+});
+
+test('CommentActivityGroup and SidebarToolbar(+Badge): kit markup, no prop leaks', () => {
+  const group = renderToStaticMarkup(h(ui.CommentActivityGroup, { count: 4, label: 'changes' },
+    h(ui.TimelineItem, { title: 'Status changed' })));
+  const doc = new dom.window.DOMParser().parseFromString(group, 'text/html');
+  const details = doc.querySelector('details.uix-comment-activity-group');
+  assert.ok(details && !details.hasAttribute('open'), 'closed by default');
+  assert.equal(details.querySelector('summary').textContent, '4 changes');
+  assert.equal(details.querySelectorAll('ol.uix-timeline > li.uix-timeline__item').length, 1);
+  assert.doesNotMatch(group, /count=|label=/);
+
+  const bar = renderToStaticMarkup(h(ui.SidebarToolbar, { rail: true, 'aria-label': 'Shortcuts' },
+    h('button', { type: 'button' }, 'Bell', h(ui.SidebarToolbarBadge, { count: 120 }))));
+  const tb = new dom.window.DOMParser().parseFromString(bar, 'text/html').querySelector('.uix-sidebar__toolbar');
+  assert.equal(tb.getAttribute('data-rail'), '');
+  const badge = tb.querySelector('.uix-sidebar__toolbar-badge');
+  assert.equal(badge.textContent, '99+');
+  assert.equal(badge.getAttribute('aria-hidden'), 'true');
+  assert.equal(renderToStaticMarkup(h(ui.SidebarToolbarBadge, { count: 0 })), '', 'nothing at 0');
+  assert.equal(new dom.window.DOMParser().parseFromString(renderToStaticMarkup(h(ui.SidebarToolbar, null, 'x')), 'text/html')
+    .querySelector('.uix-sidebar__toolbar').hasAttribute('data-rail'), false);
+});
+
 // ── Steps ────────────────────────────────────────────────────────────────────
 
 test('Steps progress={false}: numbered sections that hold content, with no state drawn or announced', () => {

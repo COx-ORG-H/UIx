@@ -39,8 +39,8 @@ export function CollapsibleSummary({
     <summary ref={summaryRef} className="uix-collapsible__summary">
       <Heading className={headingClass}>
         <span id={headingLevel ? titleId : undefined} className="uix-collapsible__title">{title}</span>
-        {headerStatus}
-        {summary != null && <span className="uix-collapsible__meta">{summary}</span>}
+        {headerStatus != null && <>{' '}{headerStatus}</>}
+        {summary != null && <>{' '}<span className="uix-collapsible__meta">{summary}</span></>}
       </Heading>
       {headerActions != null && (
         <span
@@ -48,7 +48,9 @@ export function CollapsibleSummary({
           onClick={(e) => {
             e.stopPropagation();
             const target = e.target as { closest?: (selector: string) => unknown } | null;
-            if (!target?.closest?.('a[href], input, select, textarea, label, button[type="submit"]')) {
+            // Buttons and links only (see `headerActions`): a link keeps its navigation, a submit
+            // button its form; anything else must not also toggle the section.
+            if (!target?.closest?.('a[href], button[type="submit"]')) {
               e.preventDefault();
             }
           }}
