@@ -199,8 +199,9 @@ test('DataWorkspace: Maximize from the pointer morphs the workspace, back too; E
   expect(full.width, 'it takes the window').toBeGreaterThan(1200);
 
   seen = await watch(page);
-  await more().click();
-  await maximize().click();
+  // while maximized, Restore in the top bar is the control (HAR-4943): More has no Maximize item
+  await expect(more()).toHaveCount(0);
+  await workspace.locator('.uix-data-workspace__maximized-actions button').click();
   run = await seen();
   expect(run.cleared).toBe(true);
   await expect(workspace).not.toHaveClass(/uix-data-workspace--maximized/);

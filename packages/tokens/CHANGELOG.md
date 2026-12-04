@@ -1,5 +1,11 @@
 # @tensor_1/tokens
 
+## 2.78.1
+
+### Patch Changes
+
+- Released in step with `@tensor_1/react` 2.78.1 (no token changes).
+
 ## 2.78.0
 
 ### Minor Changes

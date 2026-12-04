@@ -710,6 +710,15 @@ const ladderAttrs = <T,>(on: boolean, column: DataWorkspaceColumn<T>, body: bool
   'data-label': body ? columnLabel(column) : undefined,
 } : {});
 
+/** What a maximized workspace leaves alone when it makes the page under it inert (HAR-4943). */
+const LIVE_SELECTOR = 'dialog, [popover], [aria-live], [role="alert"], [role="status"], [role="log"]';
+const staysLive = (el: Element, atBody: boolean): boolean => {
+  if (/^(SCRIPT|STYLE|TEMPLATE|LINK|META)$/.test(el.tagName)) return true;
+  if (el.matches(LIVE_SELECTOR)) return true;
+  // a portal at the body (a toaster, an open drawer) keeps working above the workspace
+  return atBody && el.querySelector(LIVE_SELECTOR) != null;
+};
+
 /**
  * The generic presentation half of a product's data table (HAR-1388; TENSOR `data-table.tsx`,
  * MOTUS `UixDataWorkspace.tsx`; UIx ADR-0005). Composes the kit's pieces in one order: saved
@@ -806,6 +815,26 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
       searchRef.current?.select();
     },
   });
+
+  // A maximized workspace covers the page, so what it covers leaves the tab order and the
+  // accessibility tree, as behind a modal (HAR-4943): the siblings of the workspace and of each of
+  // its ancestors go inert. Live regions, dialogs and popovers stay as they are, and so does a
+  // body-level portal holding one (a toaster), so announcements still reach the person. Only what
+  // this effect made inert is released.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!maximized || !root || typeof document === 'undefined') return;
+    const made: Element[] = [];
+    for (let node: Element = root; node.parentElement && node !== document.body; node = node.parentElement) {
+      const parent = node.parentElement;
+      for (const sibling of Array.from(parent.children)) {
+        if (sibling === node || sibling.hasAttribute('inert') || staysLive(sibling, parent === document.body)) continue;
+        sibling.setAttribute('inert', '');
+        made.push(sibling);
+      }
+    }
+    return () => { for (const el of made) el.removeAttribute('inert'); };
+  }, [maximized]);
 
   // Escape restores a maximized workspace, unless an overlay, dialog, popover, or menu takes it first.
   useEffect(() => {
@@ -1009,7 +1038,10 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
   const showSaveAs = onSaveViewAs != null && (viewChanged || saveViewAs === 'always');
   // No band when nothing would be in it (HAR-2632): a plain table on a detail or settings page
   // gets no empty toolbar landmark and no gap above it.
-  const hasMenu = showSaveAs || onMaximizedChange != null || (toolbarMenu != null && toolbarMenu !== false);
+  // While maximized, the top bar's Restore is the one control for it: the More menu drops its
+  // Maximize item, and with nothing else in it the menu goes too (HAR-4943).
+  const showMaximizeItem = onMaximizedChange != null && !maximized;
+  const hasMenu = showSaveAs || showMaximizeItem || (toolbarMenu != null && toolbarMenu !== false);
   const hasToolbar = savedViews != null || (viewChanged && onSaveView != null) || hasMenu || filters != null || search != null
     || viewMenu != null || (toolbarEnd != null && toolbarEnd !== false);
   // Ranked (HAR-3090, ADR-0005 addendum): the lead zone holds what a person uses on every visit,
@@ -1054,7 +1086,7 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
           <ToolbarMore label={labels.more /* unset: the provider's toolbar.more, then "More" */}>
             {showSaveAs && <MenuItem onSelect={() => onSaveViewAs?.()}>{labels.saveViewAs}</MenuItem>}
             {toolbarMenu}
-            {onMaximizedChange && (
+            {showMaximizeItem && (
               <MenuItemCheckbox checked={maximized} onCheckedChange={setMaximized} closeOnSelect icon={<MaximizeIcon restore={maximized} />}>
                 {labels.maximize}
               </MenuItemCheckbox>

@@ -1,5 +1,11 @@
 # @tensor_1/react
 
+## 2.78.1
+
+### Patch Changes
+
+- `DataWorkspace` maximized (HAR-4943): the page under the workspace is inert while it is maximized, as behind a modal, so Tab and Shift+Tab stay in the workspace and a screen reader does not read what it covers. Dialogs, popovers and live regions stay live, and so does a body-level portal holding one (a toaster). Only what the workspace made inert is released on restore. The More menu drops its Maximize item while maximized: the top bar's Restore button is the one control for it, so a toolbar with nothing else in its menu shows no More button.
+
 ## 2.78.0
 
 ### Minor Changes
