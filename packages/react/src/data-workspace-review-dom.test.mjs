@@ -253,3 +253,41 @@ test('review flake: a second Escape restores the maximized workspace even before
   assert.deepEqual(log, [false], 'the stale aria-expanded does not hold the Escape');
   t.unmount();
 });
+
+test('HAR-4943: a maximized workspace makes the page under it inert and drops the More menu; Restore gives it back', () => {
+  const header = document.createElement('header');
+  header.innerHTML = '<button type="button">New</button>';
+  const toaster = document.createElement('div');
+  toaster.innerHTML = '<div aria-live="polite"></div>';
+  const already = document.createElement('aside');
+  already.setAttribute('inert', '');
+  document.body.prepend(header, toaster, already);
+  const log = [];
+  function Max() {
+    const [maximized, setMaximized] = useState(false);
+    return h('main', null,
+      h('nav', null, h('button', { type: 'button' }, 'Filter')),
+      h(ui.DataWorkspace, base({ maximized, onMaximizedChange: (m) => { log.push(m); setMaximized(m); } })));
+  }
+  const t = mount(h(Max));
+  const nav = t.host.querySelector('nav');
+  assert.ok(t.host.querySelector('.uix-toolbar__more'), 'More holds Maximize while restored');
+  assert.equal(header.hasAttribute('inert'), false);
+
+  click(t.host.querySelector('.uix-toolbar__more'));
+  click([...t.host.querySelectorAll('[role="menuitemcheckbox"]')].find((el) => el.textContent.trim() === 'Maximize'));
+  assert.ok(t.host.querySelector('.uix-data-workspace--maximized'));
+  assert.equal(nav.hasAttribute('inert'), true, 'a sibling inside the page');
+  assert.equal(header.hasAttribute('inert'), true, 'a sibling at the body');
+  assert.equal(toaster.hasAttribute('inert'), false, 'a body-level live region keeps announcing');
+  assert.equal(t.host.querySelector('.uix-data-workspace').closest('[inert]'), null, 'the workspace itself stays live');
+  assert.equal(t.host.querySelector('.uix-toolbar__more'), null, 'no More menu: Restore in the top bar is the control');
+
+  click(t.host.querySelector('.uix-data-workspace__maximized-actions button'));
+  assert.deepEqual(log, [true, false]);
+  assert.equal(nav.hasAttribute('inert'), false);
+  assert.equal(header.hasAttribute('inert'), false);
+  assert.equal(already.hasAttribute('inert'), true, 'what was inert before stays inert');
+  t.unmount();
+  header.remove(); toaster.remove(); already.remove();
+});
