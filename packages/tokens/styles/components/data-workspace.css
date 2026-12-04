@@ -43,7 +43,7 @@
   .uix-data-workspace--maximized .uix-data-workspace__table {
     width: 100%; max-width: none;
   }
-  /* compact top bar shown only while maximized: title / optional status + exit button & Esc hint */
+  /* compact top bar shown only while maximized: title / optional status + the exit button */
   .uix-data-workspace__maximized-bar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: var(--uix-space-2) var(--uix-space-3); min-width: 0;

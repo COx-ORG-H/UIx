@@ -10562,6 +10562,7 @@ export interface UixLabels {
     // (undocumented)
     entityPicker?: Partial<EntityPickerLabels>;
     errorSummary?: Partial<ErrorSummaryLabels>;
+    expandableText?: Partial<ExpandableTextLabels>;
     fileDrop?: Partial<FileDropLabels>;
     fileKinds?: Partial<FileKindLabels>;
     fileRow?: Partial<FileRowLabels>;

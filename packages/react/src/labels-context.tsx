@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { PaginationLabels } from './components/Pagination.js';
+import type { ExpandableTextLabels } from './components/ExpandableText.js';
 import type { SchedulingCalendarLabels } from './components/SchedulingCalendar.js';
 import type { DateRangePickerLabels } from './components/DateRangePicker.js';
 import type { DatePickerLabels, DateTimePickerLabels } from './components/DatePicker.js';
@@ -177,6 +178,8 @@ export interface UixLabels {
    * `ProposalReview`, `AiOutputCard` and `AiActor`, and what the shared AI announcer says.
    */
   ai?: Partial<AiLabels>;
+  /** `ExpandableText` (2.78.0): the Show more / Show less toggle. */
+  expandableText?: Partial<ExpandableTextLabels>;
   /** `DataWorkspace` (HAR-1388): the toolbar, selection, footer and states. */
   dataWorkspace?: Partial<DataWorkspaceLabels>;
   /** `ActionPanel` (roadmap #10): the panel's title and search, the item's Mod+K, the confirm step. */

@@ -656,6 +656,10 @@ export const en: UixLabelPack = {
     confirmBody: 'This cannot be undone.',
     cancel: 'Cancel',
   },
+  expandableText: {
+    more: 'Show more',
+    less: 'Show less',
+  },
   dataWorkspace: {
     search: 'Search',
     searchPlaceholder: 'Search…',

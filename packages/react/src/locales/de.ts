@@ -671,6 +671,10 @@ export const de: UixLabelPack = {
     confirmBody: 'Das lässt sich nicht rückgängig machen.',
     cancel: 'Abbrechen',
   },
+  expandableText: {
+    more: 'Mehr anzeigen',
+    less: 'Weniger anzeigen',
+  },
   dataWorkspace: {
     search: 'Suchen',
     searchPlaceholder: 'Suchen…',

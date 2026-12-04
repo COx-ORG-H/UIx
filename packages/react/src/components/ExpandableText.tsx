@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { cx } from '../cx.js';
+import { useUixLabels } from '../labels-context.js';
 import { Button } from './Button.js';
 
 const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
@@ -29,7 +30,7 @@ export function expandableTextCollapses(scrollHeight: number, lineHeightPx: numb
 }
 
 export interface ExpandableTextProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-  /** The prose. Paragraphs stay paragraphs; nothing is cut mid-line or rewritten. */
+  /** The prose. Paragraphs stay paragraphs and nothing is rewritten; the fade covers the last visible line. */
   children: ReactNode;
   /** Lines shown while clamped. Default 3. */
   lines?: number;
@@ -48,7 +49,8 @@ export interface ExpandableTextProps extends Omit<HTMLAttributes<HTMLDivElement>
 /**
  * Long prose that shows its first lines and fades out softly under a "Show more" toggle. The body
  * is measured, not counted in characters, and measured again when its width changes; it clamps
- * only when the rendered text runs past `lines` by more than `slackLines`. The fade is an alpha
+ * only when the rendered text runs past `lines` by more than `slackLines`. Focus that moves into
+ * the hidden part opens it. The words come from `labels`, else `UixLabelsProvider` `expandableText`. The fade is an alpha
  * mask, so it works over any surface and theme; forced colours drop it. The toggle is a real
  * button with `aria-expanded` and `aria-controls`.
  */
@@ -56,7 +58,8 @@ export function ExpandableText({
   children, lines = 3, slackLines = 1, defaultCollapsible = false, bodyClassName, labels: labelOverrides,
   className, ...props
 }: ExpandableTextProps) {
-  const labels = { ...DEFAULT_EXPANDABLE_TEXT_LABELS, ...labelOverrides };
+  const provided = useUixLabels().expandableText;
+  const labels = { ...DEFAULT_EXPANDABLE_TEXT_LABELS, ...provided, ...labelOverrides };
   const bodyId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -68,7 +71,10 @@ export function ExpandableText({
     const el = bodyRef.current;
     if (!el) return;
     const measure = () => {
-      const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
+      const style = getComputedStyle(el);
+      // `line-height: normal` reads as NaN: take the usual 1.2 x the font size instead.
+      const parsed = Number.parseFloat(style.lineHeight);
+      const lineHeight = Number.isFinite(parsed) ? parsed : 1.2 * Number.parseFloat(style.fontSize);
       setCollapsible(expandableTextCollapses(el.scrollHeight, lineHeight, lines, slackLines));
     };
     measure();
@@ -87,6 +93,9 @@ export function ExpandableText({
         className={cx('uix-clamped', bodyClassName)}
         data-clamped={clamped ? 'true' : 'false'}
         style={{ '--uix-clamp-lines': lines } as CSSProperties}
+        // Focus moving into the hidden lines (Tab to a link, find-in-page) opens the text, so the
+        // clipped body never scrolls itself and strands its first lines.
+        onFocusCapture={clamped ? () => setExpanded(true) : undefined}
       >
         {children}
       </div>
@@ -97,7 +106,10 @@ export function ExpandableText({
           size="sm"
           aria-expanded={expanded}
           aria-controls={bodyId}
-          onClick={() => setExpanded((open) => !open)}
+          onClick={() => {
+            if (expanded && bodyRef.current) bodyRef.current.scrollTop = 0;
+            setExpanded(!expanded);
+          }}
         >
           {expanded ? labels.less : labels.more}
         </Button>

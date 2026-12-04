@@ -197,7 +197,7 @@ export function NavFavourites({
         aria-expanded={!collapsed}
         aria-controls={regionId}
         onClick={handleToggle}
-        className="uix-favourites__heading uix-text-eyebrow"
+        className="uix-favourites__heading"
       >
         {collapsed ? <ChevronRightIcon /> : <ChevronDownIcon />}
         {labels.heading}

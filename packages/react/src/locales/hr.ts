@@ -743,6 +743,10 @@ export const hr: UixLabelPack = {
     confirmBody: 'Ovo se ne može poništiti.',
     cancel: 'Otkaži',
   },
+  expandableText: {
+    more: 'Prikaži više',
+    less: 'Prikaži manje',
+  },
   dataWorkspace: {
     search: 'Traži',
     searchPlaceholder: 'Traži…',

@@ -252,6 +252,14 @@ test('headerStatus and headerActions: inline status beside title, trailing actio
   assert.equal(detailsClicks, 0, 'click does not bubble to details');
   assert.equal(btnEvent.defaultPrevented, true, 'native summary toggle is prevented for action buttons');
 
+  // Space released over a link would make the <summary> click itself: the actions span cancels it
+  const spaceUp = new window.KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+  act(() => { host.querySelector('.edit-link').dispatchEvent(spaceUp); });
+  assert.equal(spaceUp.defaultPrevented, true, 'Space on a link in headerActions does not reach the summary');
+  const spaceOnButton = new window.KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+  act(() => { host.querySelector('.edit-btn').dispatchEvent(spaceOnButton); });
+  assert.equal(spaceOnButton.defaultPrevented, false, 'a button keeps its own Space activation');
+
   const link = host.querySelector('.edit-link');
   const linkEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true });
   act(() => { link.dispatchEvent(linkEvent); });
@@ -368,7 +376,24 @@ test('ExpandableText: clamps only past lines + slack, toggles with aria-expanded
     assert.equal(body.getAttribute('data-clamped'), 'false');
     assert.equal(toggle.textContent, 'Weniger');
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    act(() => toggle.click());
+    assert.equal(body.getAttribute('data-clamped'), 'true', 'Show less clamps again');
     t.unmount();
+
+    // focus moving into the hidden lines opens the text
+    const withLink = mount(h(ui.ExpandableText, null, h('p', null, 'Text ', h('a', { href: '#x' }, 'deep link'))));
+    const linkBody = withLink.host.querySelector('.uix-clamped');
+    assert.equal(linkBody.getAttribute('data-clamped'), 'true');
+    act(() => withLink.host.querySelector('a').focus());
+    assert.equal(linkBody.getAttribute('data-clamped'), 'false', 'focus inside expands');
+    assert.equal(withLink.host.querySelector('button').getAttribute('aria-expanded'), 'true');
+    withLink.unmount();
+
+    // words from UixLabelsProvider
+    const provided = mount(h(ui.UixLabelsProvider, { labels: { expandableText: { more: 'Prikaži više', less: 'Prikaži manje' } } },
+      h(ui.ExpandableText, null, 'Long')));
+    assert.equal(provided.host.querySelector('button').textContent, 'Prikaži više');
+    provided.unmount();
     height = 60;
     const short = mount(h(ui.ExpandableText, null, 'Short'));
     assert.equal(short.host.querySelector('button'), null, 'a short text has no toggle');

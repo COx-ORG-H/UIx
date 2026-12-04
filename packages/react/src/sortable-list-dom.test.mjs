@@ -256,5 +256,9 @@ test('NavFavourites moves through the shared model and its announcement is trans
   key(row.querySelector('button, a'), 'ArrowDown', { altKey: true });
   assert.deepEqual(log, [['b', 'a']]);
   assert.equal(t.host.querySelector('[role="status"]').textContent, 'Vorfälle: Position 2 von 2');
+  // 2.78.0: the heading is a sidebar category label (sentence-case meta), not an uppercase eyebrow
+  const heading = t.host.querySelector('.uix-favourites__heading');
+  assert.ok(heading, 'the favourites heading renders');
+  assert.equal(heading.classList.contains('uix-text-eyebrow'), false);
   t.unmount();
 });

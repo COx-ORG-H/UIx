@@ -746,6 +746,10 @@ export const srCyrl: UixLabelPack = {
     confirmBody: 'Ово се не може поништити.',
     cancel: 'Откажи',
   },
+  expandableText: {
+    more: 'Прикажи више',
+    less: 'Прикажи мање',
+  },
   dataWorkspace: {
     search: 'Претрага',
     searchPlaceholder: 'Претражи…',

@@ -47,12 +47,26 @@ export function CollapsibleSummary({
           className="uix-collapsible__actions"
           onClick={(e) => {
             e.stopPropagation();
-            const target = e.target as { closest?: (selector: string) => unknown } | null;
-            // Buttons and links only (see `headerActions`): a link keeps its navigation, a submit
-            // button its form; anything else must not also toggle the section.
-            if (!target?.closest?.('a[href], button[type="submit"]')) {
-              e.preventDefault();
-            }
+            const target = e.target as Element | null;
+            // Buttons and links only (see `headerActions`): a link keeps its navigation, a button
+            // that submits a form keeps its submit; anything else must not also toggle the section.
+            const button = target?.closest?.('button') as HTMLButtonElement | null | undefined;
+            const submits = button != null && button.form != null && button.type === 'submit';
+            if (!target?.closest?.('a[href]') && !submits) e.preventDefault();
+          }}
+          // A <summary> clicks itself on Space released over a focused descendant that does not
+          // handle Space (a link): stop that here so only a button's own activation runs.
+          onKeyUp={(e) => {
+            if (e.key !== ' ') return;
+            const target = e.target as Element | null;
+            if (!target?.closest?.('button')) e.preventDefault();
+            e.stopPropagation();
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== ' ') return;
+            const target = e.target as Element | null;
+            if (!target?.closest?.('button')) e.preventDefault();
+            e.stopPropagation();
           }}
         >
           {headerActions}

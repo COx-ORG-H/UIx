@@ -314,6 +314,10 @@
     "typeToSearch": "Type to search.",
     "forbidden": "You do not have access to search these records."
   },
+  "DEFAULT_EXPANDABLE_TEXT_LABELS": {
+    "more": "Show more",
+    "less": "Show less"
+  },
   "DEFAULT_FILE_DROP_LABELS": {
     "prompt": "Dateien ablegen oder {choose}",
     "choose": "auswählen",
