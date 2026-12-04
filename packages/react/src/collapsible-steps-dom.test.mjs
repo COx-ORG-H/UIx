@@ -212,6 +212,222 @@ test('compact + headingLevel: a quiet row, the title a heading, the body a regio
   assert.doesNotMatch(leak, /persiststorage|headinglevel|defaultopen|compact=/i);
 });
 
+test('headerStatus and headerActions: inline status beside title, trailing actions stop toggle clicks and never leak', async () => {
+  const html = renderToStaticMarkup(h(ui.CollapsibleSection, {
+    title: 'SLA',
+    summary: '2 rules',
+    headingLevel: 3,
+    headerStatus: h('span', { className: 'status-badge' }, 'On track'),
+    headerActions: h('button', { type: 'button', className: 'edit-btn' }, 'Edit'),
+  }, 'Body'));
+  const doc = new dom.window.DOMParser().parseFromString(html, 'text/html');
+  const details = doc.querySelector('details');
+  assert.doesNotMatch(html, /headerstatus|headeractions|autocollapseheight/i);
+  const heading = details.querySelector('summary > h3');
+  assert.ok(heading, 'heading stays a direct child of summary');
+  assert.ok(heading.classList.contains('uix-collapsible__heading'));
+  assert.ok(heading.classList.contains('uix-collapsible__title-group'));
+  assert.equal(heading.querySelector('.status-badge')?.textContent, 'On track');
+  const summaryChildren = [...details.querySelector('summary').children];
+  const actionsIdx = summaryChildren.findIndex((el) => el.classList.contains('uix-collapsible__actions'));
+  const chevronIdx = summaryChildren.findIndex((el) => el.classList.contains('uix-collapsible__chevron'));
+  assert.ok(actionsIdx > 0 && actionsIdx === chevronIdx - 1, 'headerActions renders right before the chevron');
+
+  // Clicking a button inside headerActions invokes its handler without propagating to <summary> or toggling <details>.
+  let edited = 0;
+  let detailsClicks = 0;
+  const { host, unmount } = mount(h(ui.CollapsibleSection, {
+    title: 'SLA',
+    defaultOpen: false,
+    onClick: () => { detailsClicks += 1; },
+    headerActions: h('span', null,
+      h('button', { type: 'button', className: 'edit-btn', onClick: () => { edited += 1; } }, 'Edit'),
+      h('a', { href: '#edit', className: 'edit-link' }, 'Open'),
+    ),
+  }, 'Body'));
+  const btn = host.querySelector('.edit-btn');
+  const btnEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+  act(() => { btn.dispatchEvent(btnEvent); });
+  assert.equal(edited, 1, 'action button handler runs');
+  assert.equal(detailsClicks, 0, 'click does not bubble to details');
+  assert.equal(btnEvent.defaultPrevented, true, 'native summary toggle is prevented for action buttons');
+
+  // Space released over a link would make the <summary> click itself: the actions span cancels it
+  const spaceUp = new window.KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+  act(() => { host.querySelector('.edit-link').dispatchEvent(spaceUp); });
+  assert.equal(spaceUp.defaultPrevented, true, 'Space on a link in headerActions does not reach the summary');
+  const spaceOnButton = new window.KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+  act(() => { host.querySelector('.edit-btn').dispatchEvent(spaceOnButton); });
+  assert.equal(spaceOnButton.defaultPrevented, false, 'a button keeps its own Space activation');
+
+  const link = host.querySelector('.edit-link');
+  const linkEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+  act(() => { link.dispatchEvent(linkEvent); });
+  assert.equal(detailsClicks, 0, 'link click does not bubble to details');
+  assert.equal(linkEvent.defaultPrevented, false, 'link navigation is not prevented');
+  unmount();
+});
+
+test('autoCollapseHeight: collapses tall bodies once on mount, respects explicit/stored states, and never re-collapses after user toggle', async () => {
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'scrollHeight');
+  let measuredHeight = 600;
+  Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get() { return this.classList?.contains('uix-collapsible__body') ? measuredHeight : 0; },
+  });
+  try {
+    // 1. Tall body collapses automatically once on mount; user toggle keeps it open across rerenders.
+    const Tall = ({ label }) => h(ui.CollapsibleSection, { title: label, autoCollapseHeight: 420 }, 'Long body');
+    const tall = mount(h(Tall, { label: 'Logs' }));
+    await frame();
+    const tallDetails = tall.host.querySelector('details');
+    assert.equal(tallDetails.open, false, 'body taller than threshold auto-collapses');
+    toggle(tallDetails);
+    assert.equal(tallDetails.open, true, 'user opens it manually');
+    tall.rerender(h(Tall, { label: 'Logs (updated)' }));
+    await frame();
+    assert.equal(tallDetails.open, true, 'never re-collapses after manual toggle');
+    tall.unmount();
+
+    // 2. Short body stays open.
+    measuredHeight = 200;
+    const short = mount(h(ui.CollapsibleSection, { title: 'Short', autoCollapseHeight: 420 }, 'Short body'));
+    await frame();
+    assert.equal(short.host.querySelector('details').open, true, 'body within threshold stays open');
+    short.unmount();
+
+    // 3. Explicit open={true}, defaultOpen={false}, and stored persistKey win over autoCollapseHeight.
+    measuredHeight = 600;
+    const explicitOpen = mount(h(ui.CollapsibleSection, { title: 'Pinned', open: true, autoCollapseHeight: 420 }, 'Body'));
+    await frame();
+    assert.equal(explicitOpen.host.querySelector('details').open, true, 'explicit open wins');
+    explicitOpen.unmount();
+
+    const explicitClosed = mount(h(ui.CollapsibleSection, { title: 'Closed', defaultOpen: false, autoCollapseHeight: 420 }, 'Body'));
+    await frame();
+    assert.equal(explicitClosed.host.querySelector('details').open, false, 'defaultOpen={false} stays closed');
+    explicitClosed.unmount();
+
+    window.sessionStorage.setItem(`${KEY}tall-pref`, '1');
+    const remembered = mount(h(ui.CollapsibleSection, { title: 'Remembered', persistKey: 'tall-pref', autoCollapseHeight: 420 }, 'Body'));
+    await frame();
+    assert.equal(remembered.host.querySelector('details').open, true, 'stored persistKey preference wins over autoCollapseHeight');
+    remembered.unmount();
+  } finally {
+    if (originalScrollHeight) Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', originalScrollHeight);
+    else delete window.HTMLElement.prototype.scrollHeight;
+  }
+});
+
+test('review: autoCollapseHeight yields to lazy, applies a remembered "closed" before paint, and keeps whitespace in the name', async () => {
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'scrollHeight');
+  Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get() { return this.classList?.contains('uix-collapsible__body') ? 900 : 0; },
+  });
+  try {
+    let mounted = 0;
+    const Probe = () => { mounted += 1; return h('p', null, 'lazy body'); };
+    const lazy = mount(h(ui.CollapsibleSection, { title: 'Lazy', lazy: true, autoCollapseHeight: 420 }, h(Probe)));
+    await frame();
+    assert.equal(lazy.host.querySelector('details').open, false, 'lazy keeps its closed default');
+    assert.equal(mounted, 0, 'a lazy body is not mounted just to be measured');
+    lazy.unmount();
+
+    window.sessionStorage.setItem(`${KEY}closed-pref`, '0');
+    const seen = [];
+    const Spy = () => { seen.push('render'); return 'Body'; };
+    const remembered = mount(h(ui.CollapsibleSection, { title: 'Closed', persistKey: 'closed-pref', autoCollapseHeight: 420 }, h(Spy)));
+    // the layout effect ran inside act(): the remembered state is already applied, no frame needed
+    assert.equal(remembered.host.querySelector('details').open, false, 'remembered closed applies before paint');
+    remembered.unmount();
+  } finally {
+    if (originalScrollHeight) Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', originalScrollHeight);
+    else delete window.HTMLElement.prototype.scrollHeight;
+  }
+  const html = renderToStaticMarkup(h(ui.CollapsibleSection, {
+    title: 'SLA', summary: '2 rules', headerStatus: h('span', null, 'On track'),
+  }, 'Body'));
+  const text = new dom.window.DOMParser().parseFromString(html, 'text/html').querySelector('summary').textContent;
+  assert.equal(text, 'SLA On track 2 rules', 'title, status and meta read as separate words');
+});
+
+test('ExpandableText: clamps only past lines + slack, toggles with aria-expanded/controls, takes labels', async () => {
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'scrollHeight');
+  let height = 200;
+  Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get() { return this.classList?.contains('uix-clamped') ? height : 0; },
+  });
+  const originalGcs = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = (el) => ({ ...originalGcs(el), lineHeight: '20px' });
+  try {
+    assert.equal(ui.expandableTextCollapses(81, 20), true);
+    assert.equal(ui.expandableTextCollapses(80, 20), false, 'one line over the limit is shown whole');
+    const t = mount(h(ui.ExpandableText, { labels: { more: 'Mehr lesen', less: 'Weniger' }, bodyClassName: 'lead' }, 'Long text'));
+    const body = t.host.querySelector('.uix-clamped');
+    assert.ok(body.classList.contains('lead'));
+    assert.equal(body.getAttribute('data-clamped'), 'true');
+    const toggle = t.host.querySelector('button');
+    assert.equal(toggle.textContent, 'Mehr lesen');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(toggle.getAttribute('aria-controls'), body.id);
+    act(() => toggle.click());
+    assert.equal(body.getAttribute('data-clamped'), 'false');
+    assert.equal(toggle.textContent, 'Weniger');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    act(() => toggle.click());
+    assert.equal(body.getAttribute('data-clamped'), 'true', 'Show less clamps again');
+    t.unmount();
+
+    // focus moving into the hidden lines opens the text
+    const withLink = mount(h(ui.ExpandableText, null, h('p', null, 'Text ', h('a', { href: '#x' }, 'deep link'))));
+    const linkBody = withLink.host.querySelector('.uix-clamped');
+    assert.equal(linkBody.getAttribute('data-clamped'), 'true');
+    act(() => withLink.host.querySelector('a').focus());
+    assert.equal(linkBody.getAttribute('data-clamped'), 'false', 'focus inside expands');
+    assert.equal(withLink.host.querySelector('button').getAttribute('aria-expanded'), 'true');
+    withLink.unmount();
+
+    // words from UixLabelsProvider
+    const provided = mount(h(ui.UixLabelsProvider, { labels: { expandableText: { more: 'Prikaži više', less: 'Prikaži manje' } } },
+      h(ui.ExpandableText, null, 'Long')));
+    assert.equal(provided.host.querySelector('button').textContent, 'Prikaži više');
+    provided.unmount();
+    height = 60;
+    const short = mount(h(ui.ExpandableText, null, 'Short'));
+    assert.equal(short.host.querySelector('button'), null, 'a short text has no toggle');
+    assert.equal(short.host.querySelector('.uix-clamped').getAttribute('data-clamped'), 'false');
+    short.unmount();
+  } finally {
+    globalThis.getComputedStyle = originalGcs;
+    if (originalScrollHeight) Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', originalScrollHeight);
+    else delete window.HTMLElement.prototype.scrollHeight;
+  }
+});
+
+test('CommentActivityGroup and SidebarToolbar(+Badge): kit markup, no prop leaks', () => {
+  const group = renderToStaticMarkup(h(ui.CommentActivityGroup, { count: 4, label: 'changes' },
+    h(ui.TimelineItem, { title: 'Status changed' })));
+  const doc = new dom.window.DOMParser().parseFromString(group, 'text/html');
+  const details = doc.querySelector('details.uix-comment-activity-group');
+  assert.ok(details && !details.hasAttribute('open'), 'closed by default');
+  assert.equal(details.querySelector('summary').textContent, '4 changes');
+  assert.equal(details.querySelectorAll('ol.uix-timeline > li.uix-timeline__item').length, 1);
+  assert.doesNotMatch(group, /count=|label=/);
+
+  const bar = renderToStaticMarkup(h(ui.SidebarToolbar, { rail: true, 'aria-label': 'Shortcuts' },
+    h('button', { type: 'button' }, 'Bell', h(ui.SidebarToolbarBadge, { count: 120 }))));
+  const tb = new dom.window.DOMParser().parseFromString(bar, 'text/html').querySelector('.uix-sidebar__toolbar');
+  assert.equal(tb.getAttribute('data-rail'), '');
+  const badge = tb.querySelector('.uix-sidebar__toolbar-badge');
+  assert.equal(badge.textContent, '99+');
+  assert.equal(badge.getAttribute('aria-hidden'), 'true');
+  assert.equal(renderToStaticMarkup(h(ui.SidebarToolbarBadge, { count: 0 })), '', 'nothing at 0');
+  assert.equal(new dom.window.DOMParser().parseFromString(renderToStaticMarkup(h(ui.SidebarToolbar, null, 'x')), 'text/html')
+    .querySelector('.uix-sidebar__toolbar').hasAttribute('data-rail'), false);
+});
+
 // ── Steps ────────────────────────────────────────────────────────────────────
 
 test('Steps progress={false}: numbered sections that hold content, with no state drawn or announced', () => {

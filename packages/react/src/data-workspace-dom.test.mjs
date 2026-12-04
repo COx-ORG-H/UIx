@@ -331,3 +331,48 @@ test('review: TableWrap says whether the table overflows, so frozen columns draw
     delete globalThis.ResizeObserver;
   }
 });
+
+test('maximize header bar (maximizedHeader), exit button focus restore, and document overlay Escape guard', () => {
+  const log = [];
+  const t = mount(h(Workspace, {
+    log,
+    extra: { maximizedHeader: h('span', { className: 'extra-cols' }, '+3 columns shown') },
+  }));
+  assert.equal(t.host.querySelector('.uix-data-workspace__maximized-bar'), null, 'hidden while not maximized');
+
+  click(maximizeItem(t.host));
+  const bar = t.host.querySelector('.uix-data-workspace__maximized-bar');
+  assert.ok(bar, 'maximized header bar renders when maximized');
+  assert.equal(bar.querySelector('.uix-data-workspace__maximized-title').textContent, 'Incidents');
+  assert.equal(bar.querySelector('.extra-cols').textContent, '+3 columns shown');
+  assert.equal(bar.querySelector('button').getAttribute('aria-keyshortcuts'), 'Escape', 'the exit button names its key');
+
+  // a dialog opened over the workspace takes Escape first
+  const dlg = document.createElement('dialog');
+  dlg.setAttribute('open', '');
+  document.body.append(dlg);
+  keydown(document.body, 'Escape');
+  assert.ok(t.host.querySelector('.uix-data-workspace--maximized'), 'a dialog over the workspace holds Escape');
+  dlg.remove();
+
+  // a dialog that CONTAINS the workspace does not: Escape restores the workspace first
+  const outer = document.createElement('dialog');
+  outer.setAttribute('open', '');
+  t.host.parentNode.insertBefore(outer, t.host);
+  outer.append(t.host);
+  keydown(document.body, 'Escape');
+  assert.equal(t.host.querySelector('.uix-data-workspace--maximized'), null, 'a containing dialog does not hold Escape');
+  outer.parentNode.insertBefore(t.host, outer);
+  outer.remove();
+  click(maximizeItem(t.host));
+
+  // clicking Exit maximize exits cleanly and restores focus rather than dropping it to body
+  const exitBtn = t.host.querySelector('.uix-data-workspace__maximized-bar button');
+  assert.equal(exitBtn.textContent.trim(), 'Exit maximize');
+  act(() => exitBtn.focus());
+  click(exitBtn);
+  assert.equal(t.host.querySelector('.uix-data-workspace--maximized'), null);
+  assert.equal(t.host.querySelector('.uix-data-workspace__maximized-bar'), null);
+  assert.equal(document.activeElement, t.host.querySelector('.uix-toolbar__more'), 'focus returns to toolbar More trigger');
+  t.unmount();
+});

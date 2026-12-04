@@ -1352,10 +1352,13 @@ export function CollapsibleSection(props: CollapsibleSectionProps): react.JSX.El
 
 // @public (undocumented)
 export interface CollapsibleSectionProps extends Omit<DetailsHTMLAttributes<HTMLDetailsElement>, 'title'> {
+    autoCollapseHeight?: number;
     // (undocumented)
     children?: ReactNode;
     compact?: boolean;
     defaultOpen?: boolean;
+    headerActions?: ReactNode;
+    headerStatus?: ReactNode;
     headingLevel?: 2 | 3 | 4 | 5 | 6;
     lazy?: boolean | 'keep';
     openRequest?: number;
@@ -1670,6 +1673,16 @@ export interface CommandPaletteSource {
 // @public
 function Comment_2(input: CommentProps): react.JSX.Element;
 export { Comment_2 as Comment }
+
+// @public
+export function CommentActivityGroup(input: CommentActivityGroupProps): react.JSX.Element;
+
+// @public (undocumented)
+export interface CommentActivityGroupProps extends Omit<DetailsHTMLAttributes<HTMLDetailsElement>, 'children'> {
+    children?: ReactNode;
+    count: number;
+    label: ReactNode;
+}
 
 // @public (undocumented)
 export interface CommentAudience {
@@ -2458,6 +2471,7 @@ export interface DataWorkspaceProps<T, S extends DataWorkspaceSortState = DataWo
     labels?: Partial<DataWorkspaceLabels>;
     loadingRows?: number;
     maximized?: boolean;
+    maximizedHeader?: ReactNode;
     maxSelection?: number;
     mobile?: 'priority' | 'cards';
     multiSort?: boolean;
@@ -2869,6 +2883,9 @@ export const DEFAULT_ENTITY_PICKER_LABELS: EntityPickerLabels;
 
 // @public (undocumented)
 export const DEFAULT_ERROR_SUMMARY_LABELS: ErrorSummaryLabels;
+
+// @public (undocumented)
+export const DEFAULT_EXPANDABLE_TEXT_LABELS: ExpandableTextLabels;
 
 // @public (undocumented)
 export const DEFAULT_FILE_DROP_LABELS: FileDropLabels;
@@ -3604,6 +3621,29 @@ export interface EventRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
     title: ReactNode;
     weekday?: ReactNode;
     year?: ReactNode;
+}
+
+// @public
+export function ExpandableText(input: ExpandableTextProps): react.JSX.Element;
+
+// @public
+export function expandableTextCollapses(scrollHeight: number, lineHeightPx: number, lines?: number, slackLines?: number): boolean;
+
+// @public (undocumented)
+export interface ExpandableTextLabels {
+    less: string;
+    more: string;
+}
+
+// @public (undocumented)
+export interface ExpandableTextProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    bodyClassName?: string;
+    children: ReactNode;
+    defaultCollapsible?: boolean;
+    // (undocumented)
+    labels?: Partial<ExpandableTextLabels>;
+    lines?: number;
+    slackLines?: number;
 }
 
 // @public
@@ -5888,6 +5928,7 @@ export interface NavGroupProps {
     icon?: ReactNode;
     // (undocumented)
     label: ReactNode;
+    moduleTone?: 1 | 2 | 3 | 4 | 5 | 6;
     // (undocumented)
     onExpandedChange?: (expanded: boolean) => void;
 }
@@ -8821,6 +8862,25 @@ export interface SidebarSectionProps {
     label?: string;
 }
 
+// @public
+export function SidebarToolbar(input: SidebarToolbarProps): react.JSX.Element;
+
+// @public
+export function SidebarToolbarBadge(input: SidebarToolbarBadgeProps): react.JSX.Element | null;
+
+// @public (undocumented)
+export interface SidebarToolbarBadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
+    count: number;
+    max?: number;
+}
+
+// @public (undocumented)
+export interface SidebarToolbarProps extends HTMLAttributes<HTMLDivElement> {
+    // (undocumented)
+    children?: ReactNode;
+    rail?: boolean;
+}
+
 // @public (undocumented)
 export interface Size {
     // (undocumented)
@@ -10502,6 +10562,7 @@ export interface UixLabels {
     // (undocumented)
     entityPicker?: Partial<EntityPickerLabels>;
     errorSummary?: Partial<ErrorSummaryLabels>;
+    expandableText?: Partial<ExpandableTextLabels>;
     fileDrop?: Partial<FileDropLabels>;
     fileKinds?: Partial<FileKindLabels>;
     fileRow?: Partial<FileRowLabels>;

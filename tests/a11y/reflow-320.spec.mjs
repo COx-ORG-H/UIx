@@ -200,7 +200,8 @@ test('segmented fieldset stays inside a composer narrower than its longest words
     seg.style.inlineSize = '';
     for (const o of options) o.style.overflowWrap = '';
 
-    // The composer's content box is then 8 px narrower than that (border + padding = 18 px).
+    // The composer's content box is then 8 px narrower than that (`inset` = its border plus
+    // the bar's inline padding, measured, so a padding change does not stale the test).
     const inset = el.getBoundingClientRect().width - el.clientWidth + (bar.getBoundingClientRect().width - bar.clientWidth) + 2 * parseFloat(getComputedStyle(bar).paddingLeft);
     el.style.inlineSize = `${minContent - 8 + inset}px`;
 
@@ -209,6 +210,7 @@ test('segmented fieldset stays inside a composer narrower than its longest words
     const s = seg.getBoundingClientRect();
     return {
       minContent,
+      inset: Math.round(inset),
       composerWidth: Math.round(box.width),
       segmentedWidth: Math.round(s.width),
       pastEdge: Math.round(s.right - content),
@@ -223,9 +225,9 @@ test('segmented fieldset stays inside a composer narrower than its longest words
 
   console.log(`320 px segmented fieldset: toggle min-content ${seen.minContent} px, composer ${seen.composerWidth} px, toggle ${seen.segmentedWidth} px (${seen.pastEdge} px past the edge, overflow ${seen.overflow} px), options ${JSON.stringify(seen.options)}`);
 
-  expect(seen.composerWidth, 'the composer was not narrowed below the toggle').toBeLessThan(seen.minContent + 18);
+  expect(seen.composerWidth, 'the composer was not narrowed below the toggle').toBeLessThan(seen.minContent + seen.inset);
   expect(seen.pastEdge, 'the toggle runs past the bar content edge').toBeLessThanOrEqual(0);
-  expect(seen.segmentedWidth, 'the toggle is wider than its composer').toBeLessThanOrEqual(seen.composerWidth - 18);
+  expect(seen.segmentedWidth, 'the toggle is wider than its composer').toBeLessThanOrEqual(seen.composerWidth - seen.inset);
   expect(seen.overflow, 'the toggle overflows its own box').toBeLessThanOrEqual(0);
   for (const o of seen.options) {
     expect(o.clipped, `"${o.label}" is clipped inside its option`).toBeLessThanOrEqual(0);

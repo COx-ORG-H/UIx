@@ -4,8 +4,8 @@
   .uix-comment { display: grid; grid-template-columns: 32px 1fr; gap: var(--uix-space-3); }
   /* avatar={false}: the comment sits on a rail that already marks the row (a timeline). */
   .uix-comment--bare { grid-template-columns: minmax(0, 1fr); }
-  .uix-comment__body { background: var(--uix-bg-subtle); border: 1px solid var(--uix-border); border-radius: var(--uix-radius-md); padding: var(--uix-space-3) var(--uix-space-3); }
-  .uix-comment__meta { font-size: var(--uix-text-meta); color: var(--uix-text-muted); margin-bottom: var(--uix-space-1); }
+  .uix-comment__body { background: var(--uix-bg-subtle); border: 1px solid var(--uix-border); border-radius: var(--uix-radius-lg); padding: var(--uix-space-3) var(--uix-space-4); }
+  .uix-comment__meta { font-size: var(--uix-text-meta); color: var(--uix-text-muted); margin-bottom: var(--uix-space-2); }
   .uix-comment__author { font-weight: 600; color: var(--uix-text); }
   .uix-mention { color: var(--uix-link); background: var(--uix-brand-muted); padding: 0 var(--uix-space-1); border-radius: var(--uix-radius-xs); font-weight: 500; }
 
@@ -20,13 +20,15 @@
   .uix-comment__reply { margin: 0 0 var(--uix-space-2); padding: var(--uix-space-1) var(--uix-space-2); border-left: 2px solid var(--uix-border-strong); color: var(--uix-text-muted); font-size: var(--uix-text-meta); }
   .uix-comment__reply-label { display: block; color: var(--uix-text-hushed); font-size: var(--uix-text-eyebrow); }
   .uix-comment__reply-body { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .uix-composer { border: 1px solid var(--uix-control-border); border-radius: var(--uix-radius-md); background: var(--uix-surface); transition: border-color var(--uix-dur-fast) var(--uix-ease-out); }
+  .uix-composer { border: 1px solid var(--uix-control-border); border-radius: var(--uix-radius-lg); background: var(--uix-surface); transition: border-color var(--uix-dur-fast) var(--uix-ease-out); }
   .uix-composer:hover { border-color: var(--uix-control-border-hover); }
   .uix-composer:focus-within { border-color: var(--uix-ring); box-shadow: 0 0 0 3px var(--uix-brand-muted); }
   .uix-composer textarea { width: 100%; border: 0; background: transparent; resize: vertical; padding: var(--uix-space-3) var(--uix-space-3); color: var(--uix-text); font: inherit; min-height: 60px; }
   .uix-composer textarea:focus { outline: none; }
   /* wraps at 320 px (WCAG 1.4.10): toggle + submit stack, never clip */
-  .uix-composer__bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--uix-space-2); row-gap: var(--uix-space-2); padding: var(--uix-space-2); border-top: 1px solid var(--uix-border); }
+  .uix-composer__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--uix-space-2); row-gap: var(--uix-space-2); padding: var(--uix-space-2) var(--uix-space-3); border-top: 1px solid var(--uix-border); }
+  .uix-composer__bar > :only-child,
+  .uix-composer__bar > button[type="submit"]:last-child { margin-inline-start: auto; }
   /* Block so the thumbnail drops onto its own line below the comment text (not inline with it). */
   .uix-comment__image { display: block; margin-top: var(--uix-space-2); padding: 0; border-radius: var(--uix-radius-sm); overflow: hidden; border: 1px solid var(--uix-border); background: none; cursor: zoom-in; max-width: 200px; }
   .uix-comment__image img { display: block; width: 100%; height: auto; }
@@ -34,9 +36,9 @@
   /* Threads are a single logical level. Min-size resets keep long labels and drafts in the rail. */
   .uix-comment-thread { min-inline-size: 0; }
   .uix-comment-thread__rail {
-    display: grid; justify-items: start; gap: var(--uix-space-2);
-    margin-block-start: var(--uix-space-2); margin-inline-start: var(--uix-space-4);
-    padding-inline-start: var(--uix-space-3); border-inline-start: 1px solid var(--uix-border);
+    display: grid; justify-items: start; gap: var(--uix-space-3);
+    margin-block-start: var(--uix-space-2); margin-inline-start: calc(var(--uix-space-4) - var(--uix-space-1) / 4);
+    padding-inline-start: var(--uix-space-4); border-inline-start: 2px solid var(--uix-border);
     min-inline-size: 0;
   }
   .uix-comment-thread__summary { color: var(--uix-text-muted); font-size: var(--uix-text-meta); }
@@ -64,14 +66,14 @@
   .uix-composer--audience:focus-within { border-color: var(--uix-ring); }
   .uix-comment__audience, .uix-comment__unread {
     display: inline-flex; align-items: center; gap: var(--uix-space-1);
-    border-radius: var(--uix-radius-sm); padding-inline: var(--uix-space-1);
-    font-size: var(--uix-text-meta); font-weight: 600;
+    border-radius: var(--uix-radius-pill); padding: calc(var(--uix-space-1) / 2) var(--uix-space-2);
+    font-size: var(--uix-text-eyebrow); font-weight: 500; line-height: var(--uix-leading-meta);
     color: var(--uix-text);
   }
-  .uix-comment__audience { border: 1px solid var(--uix-border-strong); }
+  .uix-comment__audience { border: 1px solid var(--uix-border); background: var(--uix-surface); }
   .uix-comment__audience[data-audience="internal"] { background: var(--uix-bg-active); border-color: transparent; }
   /* The new chip is information, not a warning: the kit's info accent, a pill, never on one's own entry. */
-  .uix-comment__unread { background: var(--uix-info-bg); color: var(--uix-info-text); border-radius: var(--uix-radius-pill); padding-inline: var(--uix-space-2); font-weight: 500; white-space: nowrap; }
+  .uix-comment__unread { background: var(--uix-info-bg); color: var(--uix-info-text); white-space: nowrap; }
   .uix-comment__files { margin-block-start: var(--uix-space-2); min-inline-size: 0; }
   .uix-composer--audience { min-inline-size: 0; }
   .uix-composer--audience textarea { box-sizing: border-box; }
@@ -125,4 +127,45 @@
   .uix-comment-new__controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--uix-space-1); }
   .uix-comment-new__step { color: var(--uix-text-muted); font-variant-numeric: tabular-nums; padding-inline: var(--uix-space-1); }
   .uix-comment-new__controls .uix-btn svg { flex: none; }
+
+  /* Quiet disclosure row grouping consecutive system/audit events in a comment feed. */
+  .uix-comment-activity-group { min-inline-size: 0; }
+  .uix-comment-activity-group > summary,
+  .uix-comment-activity-group__summary {
+    display: inline-flex; align-items: center; gap: var(--uix-space-2);
+    padding: var(--uix-space-1) var(--uix-space-2);
+    border-radius: var(--uix-radius-sm);
+    color: var(--uix-text-muted); font-size: var(--uix-text-meta); font-weight: 500;
+    cursor: pointer; list-style: none;
+    transition: background-color var(--uix-dur-fast) var(--uix-ease-out), color var(--uix-dur-fast) var(--uix-ease-out);
+  }
+  .uix-comment-activity-group > summary::-webkit-details-marker,
+  .uix-comment-activity-group__summary::-webkit-details-marker { display: none; }
+  .uix-comment-activity-group > summary:hover,
+  .uix-comment-activity-group__summary:hover { background: var(--uix-bg-hover); color: var(--uix-text); }
+  .uix-comment-activity-group > summary:focus-visible,
+  .uix-comment-activity-group__summary:focus-visible { outline: 2px solid var(--uix-ring); outline-offset: 2px; }
+  .uix-comment-activity-group__chevron {
+    display: inline-grid; place-items: center; flex: none;
+    inline-size: var(--uix-icon-sm); block-size: var(--uix-icon-sm);
+    color: var(--uix-text-muted);
+    transition: transform var(--uix-dur-fast) var(--uix-ease-out), color var(--uix-dur-fast) var(--uix-ease-out);
+  }
+  .uix-comment-activity-group__chevron > svg { inline-size: 100%; block-size: 100%; }
+  .uix-comment-activity-group[open] > summary .uix-comment-activity-group__chevron,
+  .uix-comment-activity-group[open] > .uix-comment-activity-group__summary .uix-comment-activity-group__chevron { transform: rotate(180deg); }
+  .uix-comment-activity-group__count { color: var(--uix-text-hushed); font-variant-numeric: tabular-nums; }
+  .uix-comment-activity-group__list {
+    display: flex; flex-direction: column; gap: var(--uix-space-2);
+    margin-block-start: var(--uix-space-2);
+    margin-inline-start: var(--uix-space-3);
+    padding-inline-start: var(--uix-space-3);
+    border-inline-start: 2px solid var(--uix-border);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .uix-comment-activity-group__chevron { transition: none; }
+  }
+  @media (forced-colors: active) {
+    .uix-comment-activity-group__list { border-inline-start-color: CanvasText; }
+  }
 }

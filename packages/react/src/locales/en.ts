@@ -656,6 +656,10 @@ export const en: UixLabelPack = {
     confirmBody: 'This cannot be undone.',
     cancel: 'Cancel',
   },
+  expandableText: {
+    more: 'Show more',
+    less: 'Show less',
+  },
   dataWorkspace: {
     search: 'Search',
     searchPlaceholder: 'Search…',
@@ -666,7 +670,7 @@ export const en: UixLabelPack = {
     saveView: 'Save changes',
     saveViewAs: 'Save as…',
     maximize: 'Maximize',
-    restore: 'Restore size',
+    restore: 'Exit maximize',
     more: 'More',
     selectAll: 'Select all rows on this page',
     selectRow: 'Select {label}',

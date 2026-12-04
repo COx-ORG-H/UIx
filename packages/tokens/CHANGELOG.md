@@ -1,5 +1,17 @@
 # @tensor_1/tokens
 
+## 2.78.0
+
+### Minor Changes
+
+- TENSOR UI/UX audit (HAR-4943): kit pieces for the incident page, sidebar and tables.
+
+  - **New components:** `ExpandableText` (soft-fade clamp with a measured "Show more"), `SidebarToolbar` + `SidebarToolbarBadge` (the icon row above a sidebar, stacked on the rail; the unread badge sits in the button's corner and scales with text), `CommentActivityGroup` (folds a run of system events in a comment feed).
+  - **`CollapsibleSection`:** `headerStatus`, `headerActions` (buttons and links that do not toggle the section) and `autoCollapseHeight` (start open, collapse once when the body is taller). Title, status and meta are separate words in the accessible name.
+  - **`DataWorkspace` maximized:** fills the viewport (no `100vw` overflow) with a top bar naming the workspace, `maximizedHeader`, and an "Exit maximize" button that returns focus to where maximize started; Escape yields to a dialog opened over the workspace, not to one that contains it. `labels.restore` now reads "Exit maximize" in every language pack.
+  - **`NavGroup moduleTone` (1–6):** a module's icons and edge take a chart-palette tint on the rail.
+  - **Restyles every consumer sees:** sidebar category labels (and the favourites heading) are sentence-case meta text in the hushed colour instead of uppercase eyebrows; a non-compact `CollapsibleSection` header gets a hover tint, and when open a divider above its body; comment bodies and the composer use the large radius, the composer bar spreads its tools and keeps Send at the end, and audience/unread chips are small pills; the thread rail is 2 px.
+
 ## 2.77.0
 
 ### Minor Changes

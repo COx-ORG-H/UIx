@@ -64,10 +64,7 @@ export interface DataWorkspaceLabels {
   saveView: string;
   saveViewAs: string;
   maximize: string;
-  /**
-   * Unused since 2.69 (HAR-3090): Maximize is a checkbox item in the More menu, named by `maximize`
-   * with its state in `aria-checked`. Kept so existing label sets still type-check.
-   */
+  /** The exit button in the maximized top bar (shown while `maximized` is true). */
   restore: string;
   /**
    * The toolbar's overflow menu trigger (HAR-3090): Save as, the product's `toolbarMenu`, Maximize.
@@ -173,7 +170,7 @@ export const DEFAULT_DATA_WORKSPACE_LABELS: DataWorkspaceLabels = {
   saveView: 'Save changes',
   saveViewAs: 'Save as…',
   maximize: 'Maximize',
-  restore: 'Restore size',
+  restore: 'Exit maximize',
   selectAll: 'Select all rows on this page',
   selectRow: 'Select {label}',
   selected: '{count} selected',
@@ -562,6 +559,11 @@ export interface DataWorkspaceProps<T, S extends DataWorkspaceSortState = DataWo
   maximized?: boolean;
   onMaximizedChange?: (maximized: boolean) => void;
   /**
+   * Optional status or secondary content (e.g. a note about extra columns revealed) rendered inside
+   * the compact top bar shown while `maximized` is true.
+   */
+  maximizedHeader?: ReactNode;
+  /**
    * Toolbar: the product's less frequent actions (group by, export, open in reports), as `Menu`
    * items (`MenuItem`, `MenuRadioGroup`, `MenuGroup`, `MenuSeparator`). They join Save as and
    * Maximize in the one "More" menu at the end of the row (HAR-3090), so search and the filters
@@ -726,7 +728,7 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
   label, rows, getRowId, rowLabel, columns, idColumn, sort, onSortChange, selection, onSelectionChange, maxSelection, selectionScope, bulkActions,
   disableRowActionsWhileSelected = false, rowActions, rowActionsColumn,
   getRowProps, density, zebra, freezeFirstColumn = false, fixed, columnWidths, onColumnWidthsChange, mobile, search, filters, savedViews, viewMenu, viewChanged = false,
-  onSaveView, onSaveViewAs, saveViewAs = 'changed', maximized = false, onMaximizedChange, toolbarMenu, toolbarEnd, beforeBody, pagination,
+  onSaveView, onSaveViewAs, saveViewAs = 'changed', maximized = false, onMaximizedChange, maximizedHeader, toolbarMenu, toolbarEnd, beforeBody, pagination,
   status = 'ready', refreshing = false, rowMotion = false, onRetry, loadingRows = 6, empty, emptyAction, filteredEmpty, filteredEmptyAction,
   error, stateOverride, groups, collapsedGroups, onCollapsedGroupsChange, virtualize, rowNavigation, onRowActivate,
   activateOnClick = true, activeRowId, onActiveRowChange, peekRowId, getRowActions, actionPanelTrigger = true, multiSort = false, labels: labelOverrides, className, ...props
@@ -739,10 +741,50 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
   const rootRef = useRef<HTMLElement>(null);
   // Maximize is occasional, so it may travel: the workspace morphs between its place and the window.
   const morph = useViewTransition();
+  const maximizeRestoreFocusRef = useRef<HTMLElement | null>(null);
+  const wasMaximizedRef = useRef(maximized);
+  const captureMaximizeTrigger = () => {
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    if (
+      active != null &&
+      typeof (active as HTMLElement).focus === 'function' &&
+      active !== document.body &&
+      active !== document.documentElement
+    ) {
+      const el = active as HTMLElement;
+      maximizeRestoreFocusRef.current = el.closest('[role="menu"]')
+        ? rootRef.current?.querySelector<HTMLElement>('.uix-toolbar__more') ?? null
+        : el;
+    } else {
+      maximizeRestoreFocusRef.current = rootRef.current?.querySelector<HTMLElement>('.uix-toolbar__more') ?? null;
+    }
+  };
   const setMaximized = (next: boolean) => {
     if (!onMaximizedChange) return;
+    if (next) captureMaximizeTrigger();
     morph(() => onMaximizedChange(next), { parts: () => [['workspace', rootRef.current]] });
   };
+  useEffect(() => {
+    if (!wasMaximizedRef.current && maximized) {
+      if (!maximizeRestoreFocusRef.current) captureMaximizeTrigger();
+    } else if (wasMaximizedRef.current && !maximized) {
+      const active = document.activeElement;
+      const dropped = !active || active === document.body || active === document.documentElement || !active.isConnected;
+      if (dropped) {
+        const saved = maximizeRestoreFocusRef.current;
+        const fallback = rootRef.current?.querySelector<HTMLElement>('.uix-toolbar__more') ?? null;
+        const inClosedPopover = (el: HTMLElement) => {
+          const pop = el.closest('[popover]');
+          if (!pop) return false;
+          try { return !pop.matches(':popover-open'); } catch { return true; }
+        };
+        const target = saved && saved.isConnected && !inClosedPopover(saved) ? saved : fallback;
+        target?.focus();
+      }
+      maximizeRestoreFocusRef.current = null;
+    }
+    wasMaximizedRef.current = maximized;
+  }, [maximized]);
   /** The row a Shift-click range starts from: the last row clicked without Shift. */
   const anchor = useRef<string | null>(null);
 
@@ -765,11 +807,18 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
     },
   });
 
-  // Escape restores a maximized workspace, unless something inside used it (a popover, a field).
+  // Escape restores a maximized workspace, unless an overlay, dialog, popover, or menu takes it first.
   useEffect(() => {
     if (!maximized || !onMaximizedChange) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // A modal dialog opened over the workspace takes Escape first. A dialog that CONTAINS the
+      // workspace (a maximized list inside a Drawer or Modal) does not: there Escape restores the
+      // workspace first, and the next one closes the dialog.
+      const container = rootRef.current;
+      const overlaid = Array.from(document.querySelectorAll('dialog[open]'))
+        .some((dialog) => container == null || !dialog.contains(container));
+      if (overlaid) return;
       // A popover (View, saved views, a filter editor) or a menu closes on this Escape by itself
       // (light dismiss, after the event): the same key must not also restore the workspace.
       const root = rootRef.current;
@@ -1131,6 +1180,24 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
       aria-label={label}
       {...props}
     >
+      {maximized && (onMaximizedChange != null || maximizedHeader != null) && (
+        <div className="uix-data-workspace__maximized-bar">
+          <div className="uix-data-workspace__maximized-lead">
+            <span className="uix-data-workspace__maximized-title">{label}</span>
+            {maximizedHeader != null && (
+              <div className="uix-data-workspace__maximized-meta">{maximizedHeader}</div>
+            )}
+          </div>
+          {onMaximizedChange && (
+            <div className="uix-data-workspace__maximized-actions">
+              <Button size="sm" variant="secondary" onClick={() => setMaximized(false)} aria-keyshortcuts="Escape">
+                <MaximizeIcon restore />
+                {labels.restore}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
       {toolbar}
       {showBulk && (
         <BulkBar count={selectedCount} label={labels.bulkActions} selectedLabel={bulkCountLabel}>

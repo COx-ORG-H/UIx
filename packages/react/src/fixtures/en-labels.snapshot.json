@@ -139,7 +139,7 @@
     "saveView": "Save changes",
     "saveViewAs": "Save as…",
     "maximize": "Maximize",
-    "restore": "Restore size",
+    "restore": "Exit maximize",
     "selectAll": "Select all rows on this page",
     "selectRow": "Select {label}",
     "selected": "{count} selected",
@@ -313,6 +313,10 @@
     "tooShort": "Type at least {count} characters.",
     "typeToSearch": "Type to search.",
     "forbidden": "You do not have access to search these records."
+  },
+  "DEFAULT_EXPANDABLE_TEXT_LABELS": {
+    "more": "Show more",
+    "less": "Show less"
   },
   "DEFAULT_FILE_DROP_LABELS": {
     "prompt": "Dateien ablegen oder {choose}",

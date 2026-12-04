@@ -671,6 +671,10 @@ export const de: UixLabelPack = {
     confirmBody: 'Das lässt sich nicht rückgängig machen.',
     cancel: 'Abbrechen',
   },
+  expandableText: {
+    more: 'Mehr anzeigen',
+    less: 'Weniger anzeigen',
+  },
   dataWorkspace: {
     search: 'Suchen',
     searchPlaceholder: 'Suchen…',
@@ -681,7 +685,7 @@ export const de: UixLabelPack = {
     saveView: 'Änderungen speichern',
     saveViewAs: 'Speichern unter…',
     maximize: 'Maximieren',
-    restore: 'Größe wiederherstellen',
+    restore: 'Maximieren beenden',
     more: 'Mehr',
     selectAll: 'Alle Zeilen auf dieser Seite auswählen',
     selectRow: '{label} auswählen',

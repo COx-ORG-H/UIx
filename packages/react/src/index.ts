@@ -203,6 +203,8 @@ export { ToggleRow } from './components/ToggleRow.js';
 export type { ToggleRowProps } from './components/ToggleRow.js';
 
 export { CollapsibleSection } from './components/CollapsibleSection.js';
+export { DEFAULT_EXPANDABLE_TEXT_LABELS, ExpandableText, expandableTextCollapses } from './components/ExpandableText.js';
+export type { ExpandableTextLabels, ExpandableTextProps } from './components/ExpandableText.js';
 export type { CollapsibleSectionProps } from './components/CollapsibleSection.js';
 
 export { List, ListItem } from './components/List.js';
@@ -220,6 +222,8 @@ export { AppShell } from './components/AppShell.js';
 export type { AppShellProps, ShellNav } from './components/AppShell.js';
 
 export { Sidebar, SidebarSection, NavItem, NavGroup, SubNavItem } from './components/Sidebar.js';
+export { SidebarToolbar, SidebarToolbarBadge } from './components/SidebarToolbar.js';
+export type { SidebarToolbarProps, SidebarToolbarBadgeProps } from './components/SidebarToolbar.js';
 export type { SidebarProps, SidebarSearch, SidebarSectionProps, NavItemProps, NavGroupProps, SubNavItemProps } from './components/Sidebar.js';
 // The signed-in person's menu for the sidebar foot (HAR-1371)
 export { AccountMenu, DEFAULT_ACCOUNT_MENU_LABELS, accountInitials } from './components/AccountMenu.js';
@@ -504,6 +508,8 @@ export type {
 } from './components/TableControls.js';
 
 export { Timeline, TimelineItem } from './components/Timeline.js';
+export { CommentActivityGroup } from './components/CommentActivityGroup.js';
+export type { CommentActivityGroupProps } from './components/CommentActivityGroup.js';
 export type { TimelineProps, TimelineItemProps } from './components/Timeline.js';
 
 export { Pipeline, PipelineStage } from './components/Pipeline.js';

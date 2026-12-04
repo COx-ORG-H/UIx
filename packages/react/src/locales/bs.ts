@@ -761,6 +761,10 @@ export const bs: UixLabelPack = {
     confirmBody: 'Ovo se ne može poništiti.',
     cancel: 'Otkaži',
   },
+  expandableText: {
+    more: 'Prikaži više',
+    less: 'Prikaži manje',
+  },
   dataWorkspace: {
     search: 'Traži',
     searchPlaceholder: 'Traži…',
@@ -771,7 +775,7 @@ export const bs: UixLabelPack = {
     saveView: 'Sačuvaj izmjene',
     saveViewAs: 'Sačuvaj kao…',
     maximize: 'Maksimiziraj',
-    restore: 'Vrati veličinu',
+    restore: 'Izađi iz uvećanog prikaza',
     more: 'Više',
     selectAll: 'Odaberi sve redove na ovoj stranici',
     selectRow: 'Odaberi: {label}',
