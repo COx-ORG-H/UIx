@@ -10,9 +10,43 @@
   .uix-sidebar__mark[data-moving] { transition: transform var(--uix-dur-glide) var(--uix-ease-glide); }
   .uix-sidebar[data-uix-indicator] .uix-navitem[aria-current="page"] { background: transparent; }
   @media (forced-colors: active) { .uix-sidebar__mark { display: none; } }
+  .uix-sidebar__eyebrow,
+  .uix-navgroup__label,
+  .uix-navgroup[data-plain] > .uix-navgroup__trigger {
+    font-family: var(--uix-font-sans); font-size: var(--uix-text-meta); font-weight: 500;
+    letter-spacing: 0.01em; text-transform: none; line-height: var(--uix-leading-meta);
+    color: var(--uix-text-hushed);
+  }
   .uix-sidebar__eyebrow {
-    font-size: var(--uix-text-eyebrow); letter-spacing: var(--uix-tracking-eyebrow); text-transform: uppercase;
-    color: var(--uix-text-muted); padding: var(--uix-space-3) var(--uix-space-3) var(--uix-space-1);
+    padding: var(--uix-space-3) var(--uix-space-3) var(--uix-space-1);
+  }
+  .uix-navgroup[data-plain] > .uix-navgroup__trigger:is(:hover, :focus-visible),
+  .uix-navitem:is(:hover, :focus-visible) .uix-navgroup__label,
+  .uix-favourites__heading:is(:hover, :focus-visible) .uix-navgroup__label { color: var(--uix-text); }
+
+  /* top icon toolbar — horizontal in full mode, pixel-aligned vertical rail track in rail mode */
+  .uix-sidebar__toolbar {
+    display: flex; align-items: center; gap: var(--uix-space-1);
+    padding: var(--uix-space-2) var(--uix-space-2) var(--uix-space-1);
+  }
+  .uix-sidebar__toolbar :is(.uix-btn, a.uix-btn) { position: relative; }
+  .uix-sidebar__toolbar[data-rail],
+  :is(.uix-sidebar[data-collapsed], .uix-sidebar[data-nav="rail"]) .uix-sidebar__toolbar {
+    flex-direction: column; align-items: stretch; gap: var(--uix-space-1);
+    padding: var(--uix-space-2) var(--uix-space-2) var(--uix-space-1);
+  }
+  :is(.uix-sidebar[data-collapsed], .uix-sidebar[data-nav="rail"]) > .uix-sidebar__toolbar { padding-inline: 0; }
+  .uix-sidebar__toolbar[data-rail] :is(.uix-btn, a.uix-btn),
+  :is(.uix-sidebar[data-collapsed], .uix-sidebar[data-nav="rail"]) .uix-sidebar__toolbar :is(.uix-btn, a.uix-btn) {
+    width: 100%; height: auto; min-height: var(--uix-control-h); justify-content: center; padding-inline: 0;
+  }
+  .uix-sidebar__toolbar-badge {
+    position: absolute; top: 2px; inset-inline-end: 2px; transform: none; pointer-events: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 16px; height: 16px; padding-inline: var(--uix-space-1);
+    border-radius: var(--uix-radius-pill); font-size: calc(var(--uix-text-meta) * 0.8);
+    line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums;
+    background: var(--uix-info-bg); color: var(--uix-info-text); border: 1px solid var(--uix-bg-subtle);
   }
 
   /* brand header */
@@ -173,8 +207,10 @@
      rows step in by one gap past it */
   .uix-navgroup[data-plain] > .uix-navgroup__panel > div > :is(.uix-subitem, .uix-navrow > .uix-subitem) { padding-inline-start: calc(2 * var(--uix-space-3)); }
 
-  /* collapsed rail */
-  .uix-sidebar[data-collapsed], .uix-sidebar[data-nav="rail"] { width: var(--uix-sidebar-w-rail); }
+  /* collapsed rail — hide scrollbar chrome so the 56px rail track stays aligned with a sibling toolbar */
+  .uix-sidebar[data-collapsed], .uix-sidebar[data-nav="rail"] { width: var(--uix-sidebar-w-rail); scrollbar-width: none; }
+  .uix-sidebar[data-collapsed]::-webkit-scrollbar,
+  .uix-sidebar[data-nav="rail"]::-webkit-scrollbar { display: none; }
   .uix-sidebar[data-collapsed] .uix-navitem__badge,
   .uix-sidebar[data-collapsed] .uix-navitem__end,
   .uix-sidebar[data-collapsed] .uix-navrow__trailing,
@@ -209,6 +245,41 @@
   .uix-sidebar[data-collapsed] .uix-sidebar__head { justify-content: center; padding-inline: 0; }
   .uix-sidebar[data-nav="rail"] .uix-navitem { justify-content: center; align-items: center; padding: 0; gap: 0; }
   .uix-sidebar[data-nav="rail"] .uix-sidebar__head { justify-content: center; padding-inline: 0; }
+
+  /* tasteful per-area orientation in collapsed rail mode via semantic chart palette slots */
+  .uix-sidebar [data-module-tone="1"] { --uix-nav-tone: var(--uix-chart-1); }
+  .uix-sidebar [data-module-tone="2"] { --uix-nav-tone: var(--uix-chart-2); }
+  .uix-sidebar [data-module-tone="3"] { --uix-nav-tone: var(--uix-chart-3); }
+  .uix-sidebar [data-module-tone="4"] { --uix-nav-tone: var(--uix-chart-4); }
+  .uix-sidebar [data-module-tone="5"] { --uix-nav-tone: var(--uix-chart-5); }
+  .uix-sidebar [data-module-tone="6"] { --uix-nav-tone: var(--uix-chart-6); }
+  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] { position: relative; }
+  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone]::before {
+    content: ""; position: absolute; width: 2px; inset-inline-start: 0; inset-block: var(--uix-space-2);
+    border-radius: var(--uix-radius-pill); pointer-events: none;
+    background: color-mix(in srgb, var(--uix-nav-tone) 45%, transparent);
+  }
+  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem__icon,
+  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem > svg {
+    color: color-mix(in srgb, var(--uix-nav-tone) 68%, var(--uix-text-muted));
+    transition: color var(--uix-dur-fast) var(--uix-ease-out);
+  }
+  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem:is(:hover, :focus-visible, [aria-current="page"]) :is(.uix-navitem__icon, svg) {
+    color: var(--uix-nav-tone);
+  }
+  @media (forced-colors: active) {
+    .uix-sidebar__toolbar-badge { border-color: CanvasText; }
+    :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone]::before {
+      forced-color-adjust: none; background: CanvasText;
+    }
+    :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem__icon,
+    :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem > svg {
+      color: CanvasText;
+    }
+    :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem:is(:hover, :focus-visible, [aria-current="page"]) :is(.uix-navitem__icon, svg) {
+      color: Highlight;
+    }
+  }
 }
 
 /* Head actions, the search row, the foot and AccountMenu (HAR-1371). Hover tints only where the

@@ -331,3 +331,44 @@ test('review: TableWrap says whether the table overflows, so frozen columns draw
     delete globalThis.ResizeObserver;
   }
 });
+
+test('maximize header bar (maximizedHeader), exit button focus restore, and document overlay Escape guard', () => {
+  const log = [];
+  const t = mount(h(Workspace, {
+    log,
+    extra: { maximizedHeader: h('span', { className: 'extra-cols' }, '+3 columns shown') },
+  }));
+  assert.equal(t.host.querySelector('.uix-data-workspace__maximized-bar'), null, 'hidden while not maximized');
+
+  click(maximizeItem(t.host));
+  const bar = t.host.querySelector('.uix-data-workspace__maximized-bar');
+  assert.ok(bar, 'maximized header bar renders when maximized');
+  assert.equal(bar.querySelector('.uix-data-workspace__maximized-title').textContent, 'Incidents');
+  assert.equal(bar.querySelector('.extra-cols').textContent, '+3 columns shown');
+  assert.equal(bar.querySelector('.uix-data-workspace__maximized-hint kbd.uix-kbd').textContent, 'Esc');
+
+  // an external overlay or open dialog blocks Escape from exiting maximize
+  const overlay = document.createElement('div');
+  overlay.setAttribute('data-uix-overlay-open', '');
+  document.body.append(overlay);
+  keydown(document.body, 'Escape');
+  assert.ok(t.host.querySelector('.uix-data-workspace--maximized'), 'data-uix-overlay-open holds Escape');
+  overlay.remove();
+
+  const dlg = document.createElement('dialog');
+  dlg.setAttribute('open', '');
+  document.body.append(dlg);
+  keydown(document.body, 'Escape');
+  assert.ok(t.host.querySelector('.uix-data-workspace--maximized'), 'dialog[open] holds Escape');
+  dlg.remove();
+
+  // clicking Exit maximize exits cleanly and restores focus rather than dropping it to body
+  const exitBtn = bar.querySelector('button');
+  assert.equal(exitBtn.textContent.trim(), 'Exit maximize');
+  act(() => exitBtn.focus());
+  click(exitBtn);
+  assert.equal(t.host.querySelector('.uix-data-workspace--maximized'), null);
+  assert.equal(t.host.querySelector('.uix-data-workspace__maximized-bar'), null);
+  assert.equal(document.activeElement, t.host.querySelector('.uix-toolbar__more'), 'focus returns to toolbar More trigger');
+  t.unmount();
+});

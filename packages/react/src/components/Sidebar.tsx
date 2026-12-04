@@ -239,9 +239,14 @@ export interface NavGroupProps {
   defaultExpanded?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
+  /**
+   * Optional semantic area palette slot (`1`..`6`) mapped to `--uix-chart-1`..`6` in collapsed
+   * rail mode for tasteful per-area orientation (leading indicator + gentle icon tint).
+   */
+  moduleTone?: 1 | 2 | 3 | 4 | 5 | 6;
 }
 
-export function NavGroup({ icon, label, children, defaultExpanded = true, expanded: controlledExpanded, onExpandedChange }: NavGroupProps) {
+export function NavGroup({ icon, label, children, defaultExpanded = true, expanded: controlledExpanded, onExpandedChange, moduleTone }: NavGroupProps) {
   const [internalExpanded, setInternalExpanded] = useState(defaultExpanded);
   const expanded = controlledExpanded ?? internalExpanded;
   const panelId = useId();
@@ -266,7 +271,7 @@ export function NavGroup({ icon, label, children, defaultExpanded = true, expand
   };
 
   return (
-    <div ref={groupRef} className="uix-navgroup" data-plain={icon ? undefined : ''}>
+    <div ref={groupRef} className="uix-navgroup" data-plain={icon ? undefined : ''} data-module-tone={moduleTone}>
       <button
         ref={triggerRef}
         type="button"
@@ -276,7 +281,7 @@ export function NavGroup({ icon, label, children, defaultExpanded = true, expand
         onClick={() => setExpanded(!expanded)}
       >
         {icon && <span className="uix-navitem__icon" aria-hidden="true">{icon}</span>}
-        <span className="uix-navitem__label">{label}</span>
+        <span className={cx('uix-navitem__label', !icon && 'uix-navgroup__label')}>{label}</span>
         <ChevronIcon />
       </button>
       {/* React 18 treats `inert` as an HTML string attribute while React 19 treats it as boolean. */}

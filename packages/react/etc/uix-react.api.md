@@ -1352,10 +1352,13 @@ export function CollapsibleSection(props: CollapsibleSectionProps): react.JSX.El
 
 // @public (undocumented)
 export interface CollapsibleSectionProps extends Omit<DetailsHTMLAttributes<HTMLDetailsElement>, 'title'> {
+    autoCollapseHeight?: number;
     // (undocumented)
     children?: ReactNode;
     compact?: boolean;
     defaultOpen?: boolean;
+    headerActions?: ReactNode;
+    headerStatus?: ReactNode;
     headingLevel?: 2 | 3 | 4 | 5 | 6;
     lazy?: boolean | 'keep';
     openRequest?: number;
@@ -2458,6 +2461,7 @@ export interface DataWorkspaceProps<T, S extends DataWorkspaceSortState = DataWo
     labels?: Partial<DataWorkspaceLabels>;
     loadingRows?: number;
     maximized?: boolean;
+    maximizedHeader?: ReactNode;
     maxSelection?: number;
     mobile?: 'priority' | 'cards';
     multiSort?: boolean;
@@ -5888,6 +5892,7 @@ export interface NavGroupProps {
     icon?: ReactNode;
     // (undocumented)
     label: ReactNode;
+    moduleTone?: 1 | 2 | 3 | 4 | 5 | 6;
     // (undocumented)
     onExpandedChange?: (expanded: boolean) => void;
 }

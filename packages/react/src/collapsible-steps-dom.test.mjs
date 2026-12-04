@@ -212,6 +212,105 @@ test('compact + headingLevel: a quiet row, the title a heading, the body a regio
   assert.doesNotMatch(leak, /persiststorage|headinglevel|defaultopen|compact=/i);
 });
 
+test('headerStatus and headerActions: inline status beside title, trailing actions stop toggle clicks and never leak', async () => {
+  const html = renderToStaticMarkup(h(ui.CollapsibleSection, {
+    title: 'SLA',
+    summary: '2 rules',
+    headingLevel: 3,
+    headerStatus: h('span', { className: 'status-badge' }, 'On track'),
+    headerActions: h('button', { type: 'button', className: 'edit-btn' }, 'Edit'),
+  }, 'Body'));
+  const doc = new dom.window.DOMParser().parseFromString(html, 'text/html');
+  const details = doc.querySelector('details');
+  assert.doesNotMatch(html, /headerstatus|headeractions|autocollapseheight/i);
+  const heading = details.querySelector('summary > h3');
+  assert.ok(heading, 'heading stays a direct child of summary');
+  assert.ok(heading.classList.contains('uix-collapsible__heading'));
+  assert.ok(heading.classList.contains('uix-collapsible__title-group'));
+  assert.equal(heading.querySelector('.status-badge')?.textContent, 'On track');
+  const summaryChildren = [...details.querySelector('summary').children];
+  const actionsIdx = summaryChildren.findIndex((el) => el.classList.contains('uix-collapsible__actions'));
+  const chevronIdx = summaryChildren.findIndex((el) => el.classList.contains('uix-collapsible__chevron'));
+  assert.ok(actionsIdx > 0 && actionsIdx === chevronIdx - 1, 'headerActions renders right before the chevron');
+
+  // Clicking a button inside headerActions invokes its handler without propagating to <summary> or toggling <details>.
+  let edited = 0;
+  let detailsClicks = 0;
+  const { host, unmount } = mount(h(ui.CollapsibleSection, {
+    title: 'SLA',
+    defaultOpen: false,
+    onClick: () => { detailsClicks += 1; },
+    headerActions: h('span', null,
+      h('button', { type: 'button', className: 'edit-btn', onClick: () => { edited += 1; } }, 'Edit'),
+      h('a', { href: '#edit', className: 'edit-link' }, 'Open'),
+    ),
+  }, 'Body'));
+  const btn = host.querySelector('.edit-btn');
+  const btnEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+  act(() => { btn.dispatchEvent(btnEvent); });
+  assert.equal(edited, 1, 'action button handler runs');
+  assert.equal(detailsClicks, 0, 'click does not bubble to details');
+  assert.equal(btnEvent.defaultPrevented, true, 'native summary toggle is prevented for action buttons');
+
+  const link = host.querySelector('.edit-link');
+  const linkEvent = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+  act(() => { link.dispatchEvent(linkEvent); });
+  assert.equal(detailsClicks, 0, 'link click does not bubble to details');
+  assert.equal(linkEvent.defaultPrevented, false, 'link navigation is not prevented');
+  unmount();
+});
+
+test('autoCollapseHeight: collapses tall bodies once on mount, respects explicit/stored states, and never re-collapses after user toggle', async () => {
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'scrollHeight');
+  let measuredHeight = 600;
+  Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get() { return this.classList?.contains('uix-collapsible__body') ? measuredHeight : 0; },
+  });
+  try {
+    // 1. Tall body collapses automatically once on mount; user toggle keeps it open across rerenders.
+    const Tall = ({ label }) => h(ui.CollapsibleSection, { title: label, autoCollapseHeight: 420 }, 'Long body');
+    const tall = mount(h(Tall, { label: 'Logs' }));
+    await frame();
+    const tallDetails = tall.host.querySelector('details');
+    assert.equal(tallDetails.open, false, 'body taller than threshold auto-collapses');
+    toggle(tallDetails);
+    assert.equal(tallDetails.open, true, 'user opens it manually');
+    tall.rerender(h(Tall, { label: 'Logs (updated)' }));
+    await frame();
+    assert.equal(tallDetails.open, true, 'never re-collapses after manual toggle');
+    tall.unmount();
+
+    // 2. Short body stays open.
+    measuredHeight = 200;
+    const short = mount(h(ui.CollapsibleSection, { title: 'Short', autoCollapseHeight: 420 }, 'Short body'));
+    await frame();
+    assert.equal(short.host.querySelector('details').open, true, 'body within threshold stays open');
+    short.unmount();
+
+    // 3. Explicit open={true}, defaultOpen={false}, and stored persistKey win over autoCollapseHeight.
+    measuredHeight = 600;
+    const explicitOpen = mount(h(ui.CollapsibleSection, { title: 'Pinned', open: true, autoCollapseHeight: 420 }, 'Body'));
+    await frame();
+    assert.equal(explicitOpen.host.querySelector('details').open, true, 'explicit open wins');
+    explicitOpen.unmount();
+
+    const explicitClosed = mount(h(ui.CollapsibleSection, { title: 'Closed', defaultOpen: false, autoCollapseHeight: 420 }, 'Body'));
+    await frame();
+    assert.equal(explicitClosed.host.querySelector('details').open, false, 'defaultOpen={false} stays closed');
+    explicitClosed.unmount();
+
+    window.sessionStorage.setItem(`${KEY}tall-pref`, '1');
+    const remembered = mount(h(ui.CollapsibleSection, { title: 'Remembered', persistKey: 'tall-pref', autoCollapseHeight: 420 }, 'Body'));
+    await frame();
+    assert.equal(remembered.host.querySelector('details').open, true, 'stored persistKey preference wins over autoCollapseHeight');
+    remembered.unmount();
+  } finally {
+    if (originalScrollHeight) Object.defineProperty(window.HTMLElement.prototype, 'scrollHeight', originalScrollHeight);
+    else delete window.HTMLElement.prototype.scrollHeight;
+  }
+});
+
 // ── Steps ────────────────────────────────────────────────────────────────────
 
 test('Steps progress={false}: numbered sections that hold content, with no state drawn or announced', () => {

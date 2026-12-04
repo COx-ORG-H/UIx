@@ -47,20 +47,46 @@ export interface CollapsibleSectionProps extends Omit<DetailsHTMLAttributes<HTML
    * it. Leave unset for a section that should stay out of the page outline.
    */
   headingLevel?: 2 | 3 | 4 | 5 | 6;
+  /**
+   * Status badge, pill or count rendered inline next to the title inside `<summary>`.
+   */
+  headerStatus?: ReactNode;
+  /**
+   * Action controls rendered right-aligned in the `<summary>` row right before the chevron.
+   * Clicks inside do not toggle the disclosure.
+   */
+  headerActions?: ReactNode;
+  /**
+   * Pixel height threshold above which the section automatically collapses once on mount.
+   * Ignored when `open` is set, `defaultOpen` is explicitly `false`, or `persistKey` already
+   * holds a stored preference. Never re-collapses after the user toggles the section.
+   */
+  autoCollapseHeight?: number;
 }
 
 /**
- * A `<details>` disclosure. Without `lazy`, `persistKey` or `openRequest` it is a plain,
- * server-renderable element that toggles without JavaScript; with any of them it becomes
- * a client component that tracks its open state.
+ * A `<details>` disclosure. Without `lazy`, `persistKey`, `openRequest`, `headerActions` or
+ * `autoCollapseHeight` it is a plain, server-renderable element that toggles without JavaScript;
+ * with any of them it becomes a client component that tracks its open state.
  */
 export function CollapsibleSection(props: CollapsibleSectionProps) {
-  const { title, summary, children, className, lazy, persistKey, persistStorage, openRequest, open, defaultOpen, compact, headingLevel, ...rest } = props;
+  const {
+    title, summary, headerStatus, headerActions, autoCollapseHeight, children, className,
+    lazy, persistKey, persistStorage, openRequest, open, defaultOpen, compact, headingLevel, ...rest
+  } = props;
   const titleId = useId();
-  if (lazy || persistKey !== undefined || openRequest !== undefined) return <CollapsibleSectionState {...props} />;
+  if (
+    lazy ||
+    persistKey !== undefined ||
+    openRequest !== undefined ||
+    headerActions !== undefined ||
+    autoCollapseHeight !== undefined
+  ) {
+    return <CollapsibleSectionState {...props} />;
+  }
   return (
     <details className={collapsibleClass(compact, className)} {...rest} open={open ?? defaultOpen}>
-      <CollapsibleSummary title={title} summary={summary} headingLevel={headingLevel} titleId={titleId} />
+      <CollapsibleSummary title={title} summary={summary} headerStatus={headerStatus} headingLevel={headingLevel} titleId={titleId} />
       <div className="uix-collapsible__body" {...collapsibleBodyProps(headingLevel, titleId)}>{children}</div>
     </details>
   );

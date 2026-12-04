@@ -30,12 +30,51 @@
   .uix-data-workspace__footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uix-space-2) var(--uix-space-4); color: var(--uix-text-muted); font-size: var(--uix-text-meta); }
   .uix-data-workspace__range { font-variant-numeric: tabular-nums; }
   .uix-data-workspace__size { display: inline-flex; align-items: center; gap: var(--uix-space-2); white-space: nowrap; }
-  /* maximized: the workspace takes the window; Escape or the toggle restores it */
+  /* maximized: the workspace takes the full viewport; Escape or the exit bar restores it */
   .uix-data-workspace--maximized {
     position: fixed; inset: 0; z-index: var(--uix-z-overlay); align-content: start; overflow: auto;
-    padding: var(--uix-space-4); background: var(--uix-bg-app);
+    width: 100vw; max-width: none; box-sizing: border-box;
+    padding: var(--uix-space-4) var(--uix-space-5); background: var(--uix-bg-app);
     /* it scrolls under the fixed layers like the page does (WCAG 2.2 SC 2.4.11, base.css) */
     scroll-padding-block: var(--uix-sticky-top, 0) var(--uix-sticky-bottom, 0);
+  }
+  /* stretch the table wrap to the full viewport width so wide screens eliminate unnecessary horizontal scroll */
+  .uix-data-workspace--maximized > .uix-table-wrap,
+  .uix-data-workspace--maximized .uix-data-workspace__table {
+    width: 100%; max-width: none;
+  }
+  /* compact top bar shown only while maximized: title / optional status + exit button & Esc hint */
+  .uix-data-workspace__maximized-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--uix-space-2) var(--uix-space-3); min-width: 0;
+    padding-bottom: var(--uix-space-3); border-bottom: 1px solid var(--uix-border);
+  }
+  .uix-data-workspace__maximized-lead {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--uix-space-2) var(--uix-space-3);
+    min-width: 0; flex: 1 1 auto;
+  }
+  .uix-data-workspace__maximized-title {
+    margin: 0; font-size: var(--uix-text-body); font-weight: 600; color: var(--uix-text);
+    overflow-wrap: anywhere;
+  }
+  .uix-data-workspace__maximized-meta {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--uix-space-2);
+    color: var(--uix-text-muted); font-size: var(--uix-text-meta); min-width: 0;
+  }
+  .uix-data-workspace__maximized-actions {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--uix-space-2);
+    flex: none;
+  }
+  .uix-data-workspace__maximized-hint {
+    display: inline-flex; align-items: center; gap: var(--uix-space-1);
+    color: var(--uix-text-muted); font-size: var(--uix-text-meta);
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .uix-data-workspace__maximized-hint { display: none; }
+  }
+  @media (forced-colors: active) {
+    .uix-data-workspace--maximized { background: Canvas; }
+    .uix-data-workspace__maximized-bar { border-bottom-color: CanvasText; }
   }
   /* with room after its last row while a bottom layer is up (base.css) */
   :root[data-uix-sticky-bottom] .uix-data-workspace--maximized::after { content: ''; block-size: var(--uix-sticky-bottom, 0); }

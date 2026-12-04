@@ -199,3 +199,13 @@ test('the phone drawer shows the sidebar full, even when the rail was chosen, an
   assert.equal(drawer.querySelector('.uix-sidebar'), null, 'gone once closed');
   shell.unmount();
 });
+
+test('NavGroup: plain category label class and optional moduleTone attribute', () => {
+  const plain = renderToStaticMarkup(h(ui.NavGroup, { label: 'Operations', moduleTone: 2 }, h(ui.SubNavItem, { href: '#ops' }, 'Tickets')));
+  assert.match(plain, /<div class="uix-navgroup" data-plain="" data-module-tone="2">/);
+  assert.match(plain, /<span class="uix-navitem__label uix-navgroup__label">Operations<\/span>/);
+
+  const withIcon = renderToStaticMarkup(h(ui.NavGroup, { label: 'Assets', icon: h('svg', { 'aria-hidden': 'true' }) }, h(ui.SubNavItem, { href: '#a' }, 'Items')));
+  assert.match(withIcon, /<div class="uix-navgroup">/);
+  assert.doesNotMatch(withIcon, /data-module-tone|data-plain|uix-navgroup__label/);
+});

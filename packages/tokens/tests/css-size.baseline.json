@@ -82,9 +82,9 @@
       "brotli": 915
     },
     "styles/components/card.css": {
-      "raw": 7721,
-      "gzip": 2284,
-      "brotli": 1944
+      "raw": 9851,
+      "gzip": 2678,
+      "brotli": 2289
     },
     "styles/components/change-highlight.css": {
       "raw": 5469,
@@ -127,9 +127,9 @@
       "brotli": 2157
     },
     "styles/components/comments.css": {
-      "raw": 10260,
-      "gzip": 2498,
-      "brotli": 2123
+      "raw": 12984,
+      "gzip": 2976,
+      "brotli": 2541
     },
     "styles/components/contact-card.css": {
       "raw": 2040,
@@ -157,9 +157,9 @@
       "brotli": 1186
     },
     "styles/components/data-workspace.css": {
-      "raw": 16373,
-      "gzip": 4281,
-      "brotli": 3674
+      "raw": 18422,
+      "gzip": 4628,
+      "brotli": 3977
     },
     "styles/components/date-picker.css": {
       "raw": 7484,
@@ -467,9 +467,9 @@
       "brotli": 561
     },
     "styles/components/sidebar.css": {
-      "raw": 21612,
-      "gzip": 5398,
-      "brotli": 4648
+      "raw": 26285,
+      "gzip": 6147,
+      "brotli": 5293
     },
     "styles/components/sla.css": {
       "raw": 3252,

@@ -29,18 +29,36 @@ const writeStored = (kind: PersistStorage, key: string, open: boolean) => {
  * of those props is set, so the plain section stays server-renderable and JS-free.
  */
 export function CollapsibleSectionState({
-  title, summary, children, className, lazy, persistKey, persistStorage = 'session', openRequest, open, defaultOpen,
+  title, summary, headerStatus, headerActions, autoCollapseHeight, children, className,
+  lazy, persistKey, persistStorage = 'session', openRequest, open, defaultOpen,
   compact, headingLevel, onToggle, ...props
 }: CollapsibleSectionProps) {
   const ref = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const initial = open ?? defaultOpen ?? false;
+  const initial = open ?? defaultOpen ?? (autoCollapseHeight !== undefined ? true : false);
   const [isOpen, setIsOpen] = useState(initial);
   const [hasOpened, setHasOpened] = useState(initial);
   const lastOpen = useRef(open);
   // `undefined` and `0` are "no request yet"; any other value at mount is a request (HAR-1628).
   const lastRequest = useRef(openRequest ? undefined : openRequest);
+  const autoCollapseChecked = useRef(false);
+
+  // When `autoCollapseHeight` is set (and neither `open`, `defaultOpen={false}`, `openRequest`
+  // nor a stored `persistKey` dictates the state), measure the body once on mount and collapse
+  // if its natural height exceeds the threshold. Never re-collapses after a manual toggle.
+  useIsomorphicLayoutEffect(() => {
+    if (autoCollapseChecked.current) return;
+    autoCollapseChecked.current = true;
+    if (autoCollapseHeight === undefined || !Number.isFinite(autoCollapseHeight)) return;
+    if (open !== undefined || defaultOpen === false || openRequest) return;
+    if (persistKey && readStored(persistStorage, persistKey) !== undefined) return;
+    const body = bodyRef.current;
+    if (body && body.scrollHeight > autoCollapseHeight) {
+      setIsOpen(false);
+    }
+  }, []);
 
   // The remembered state is read after mount so the server HTML and the first client
   // render agree (no hydration mismatch); the section then snaps to the stored state.
@@ -105,8 +123,16 @@ export function CollapsibleSectionState({
 
   return (
     <details ref={ref} className={collapsibleClass(compact, className)} {...props} open={isOpen} onToggle={handleToggle}>
-      <CollapsibleSummary title={title} summary={summary} headingLevel={headingLevel} titleId={titleId} summaryRef={summaryRef} />
-      <div className="uix-collapsible__body" {...collapsibleBodyProps(headingLevel, titleId)}>{mountBody ? children : null}</div>
+      <CollapsibleSummary
+        title={title}
+        summary={summary}
+        headerStatus={headerStatus}
+        headerActions={headerActions}
+        headingLevel={headingLevel}
+        titleId={titleId}
+        summaryRef={summaryRef}
+      />
+      <div ref={bodyRef} className="uix-collapsible__body" {...collapsibleBodyProps(headingLevel, titleId)}>{mountBody ? children : null}</div>
     </details>
   );
 }

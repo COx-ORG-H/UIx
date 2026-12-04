@@ -15,6 +15,8 @@ export const collapsibleBodyProps = (headingLevel: CollapsibleHeadingLevel | und
 interface CollapsibleSummaryProps {
   title: ReactNode;
   summary?: ReactNode;
+  headerStatus?: ReactNode;
+  headerActions?: ReactNode;
   headingLevel?: CollapsibleHeadingLevel;
   titleId: string;
   summaryRef?: Ref<HTMLElement>;
@@ -25,14 +27,35 @@ interface CollapsibleSummaryProps {
  * in a real heading (a heading is the one block element a `<summary>` may hold), so the section
  * shows up in the page outline; without it the markup is what 2.31.0 rendered.
  */
-export function CollapsibleSummary({ title, summary, headingLevel, titleId, summaryRef }: CollapsibleSummaryProps) {
+export function CollapsibleSummary({
+  title, summary, headerStatus, headerActions, headingLevel, titleId, summaryRef,
+}: CollapsibleSummaryProps) {
   const Heading = headingLevel ? (`h${headingLevel}` as 'h2') : 'span';
+  const headingClass = cx(
+    headingLevel && 'uix-collapsible__heading',
+    headerStatus != null && 'uix-collapsible__title-group',
+  ) || undefined;
   return (
     <summary ref={summaryRef} className="uix-collapsible__summary">
-      <Heading className={headingLevel ? 'uix-collapsible__heading' : undefined}>
+      <Heading className={headingClass}>
         <span id={headingLevel ? titleId : undefined} className="uix-collapsible__title">{title}</span>
+        {headerStatus}
         {summary != null && <span className="uix-collapsible__meta">{summary}</span>}
       </Heading>
+      {headerActions != null && (
+        <span
+          className="uix-collapsible__actions"
+          onClick={(e) => {
+            e.stopPropagation();
+            const target = e.target as { closest?: (selector: string) => unknown } | null;
+            if (!target?.closest?.('a[href], input, select, textarea, label, button[type="submit"]')) {
+              e.preventDefault();
+            }
+          }}
+        >
+          {headerActions}
+        </span>
+      )}
       <span className="uix-collapsible__chevron" aria-hidden="true"><ChevronDownIcon size="sm" /></span>
     </summary>
   );
