@@ -252,9 +252,9 @@
       "brotli": 1023
     },
     "styles/components/input.css": {
-      "raw": 10774,
-      "gzip": 2917,
-      "brotli": 2450
+      "raw": 11245,
+      "gzip": 3105,
+      "brotli": 2613
     },
     "styles/components/insight-card.css": {
       "raw": 5786,

@@ -29,9 +29,17 @@
   .uix-input[readonly] { background: var(--uix-bg-subtle); }
   .uix-input[aria-invalid="true"] { border-color: var(--uix-danger); }
   .uix-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--uix-danger-bg); }
+  /* a <textarea> wearing .uix-input takes the Textarea geometry (HAR-4955): the single-line
+     height and zero block padding cut it to one 36 px line, `rows` ignored, its text and
+     placeholder pressed against the top edge. It keeps the input's edge and states. */
+  textarea.uix-input {
+    height: auto; min-height: 84px; padding: var(--uix-space-3);
+    line-height: var(--uix-leading-body); resize: vertical;
+  }
   .uix-input--sm { height: 28px; font-size: var(--uix-text-meta); }
   /* lg: 44 px, the touch-target floor of a public page, as tall as .uix-btn--lg (HAR-1812) */
   .uix-input--lg { height: 44px; padding: 0 var(--uix-space-4); font-size: var(--uix-text-h3); }
+  textarea.uix-input--lg { padding: var(--uix-space-3) var(--uix-space-4); }
 
   /* leading/trailing adornments — one geometry for every field with an icon (HAR-3098): the icon
      sits --uix-space-3 in (--uix-space-4 at lg, --uix-space-2 at sm), --uix-icon-md (lg, sm) wide,

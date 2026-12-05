@@ -1,5 +1,11 @@
 # @tensor_1/tokens
 
+## 2.78.2
+
+### Patch Changes
+
+- `textarea.uix-input` (HAR-4955): a `<textarea>` styled with the input class took the single-line height and zero block padding, so it showed as one squashed 36 px line with its placeholder pressed against the top edge and `rows` ignored. It now takes the `Textarea` geometry (84 px floor, even padding on every side, body leading, vertical resize) and keeps the input's edge and states. Prefer the `Textarea` component.
+
 ## 2.78.1
 
 ### Patch Changes

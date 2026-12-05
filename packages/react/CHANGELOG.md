@@ -1,5 +1,11 @@
 # @tensor_1/react
 
+## 2.78.2
+
+### Patch Changes
+
+- Released in step with `@tensor_1/tokens` 2.78.2: a `<textarea>` styled with `.uix-input` takes the `Textarea` geometry (HAR-4955).
+
 ## 2.78.1
 
 ### Patch Changes
