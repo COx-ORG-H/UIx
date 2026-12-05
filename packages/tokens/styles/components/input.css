@@ -39,6 +39,7 @@
   .uix-input--sm { height: 28px; font-size: var(--uix-text-meta); }
   /* lg: 44 px, the touch-target floor of a public page, as tall as .uix-btn--lg (HAR-1812) */
   .uix-input--lg { height: 44px; padding: 0 var(--uix-space-4); font-size: var(--uix-text-h3); }
+  textarea.uix-input--lg { padding: var(--uix-space-3) var(--uix-space-4); }
 
   /* leading/trailing adornments — one geometry for every field with an icon (HAR-3098): the icon
      sits --uix-space-3 in (--uix-space-4 at lg, --uix-space-2 at sm), --uix-icon-md (lg, sm) wide,

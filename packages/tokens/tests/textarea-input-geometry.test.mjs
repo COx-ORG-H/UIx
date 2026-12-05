@@ -36,3 +36,9 @@ test("textarea.uix-input matches the kit Textarea's floor, padding and leading",
   const kitPad = kit.padding.split(/\s+/);
   assert.ok(kitPad.every((p) => p === textareaInput.padding), `padding ${textareaInput.padding} vs ${kit.padding}`);
 });
+
+test("a large textarea wearing .uix-input keeps the large side padding, like Textarea lg", () => {
+  const kitLg = declarationsOf(read("textarea.css"), ".uix-textarea--lg");
+  const lg = declarationsOf(read("input.css"), "textarea.uix-input--lg");
+  assert.equal(lg.padding, kitLg.padding);
+});
