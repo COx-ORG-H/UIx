@@ -53,10 +53,10 @@ Measurements use pinned compression settings for deterministic diffs:
 ### A. Switch from monolithic `styles.css` to modular layered CSS
 
 1. **Global layout (`app/globals.css`):**
-   Declare the cascade layer order BEFORE any `@import` so UIx element defaults (`@layer uix-base`, including `a { color }`) sit strictly below Tailwind `@layer utilities`:
+   Declare the cascade layer order BEFORE any `@import` (with `uix-base` before the `uix.*` parent layer) so UIx element defaults (`@layer uix-base`, including `a { color }`) sit strictly below both `@layer uix.components` and Tailwind `@layer utilities`:
 
    ```css
-   @layer theme, base, uix.tokens, uix-base, uix.base, uix.util, uix.motion,
+   @layer theme, base, uix-base, uix.tokens, uix.base, uix.util, uix.motion,
      uix.components, components, utilities;
 
    @import "@tensor_1/tokens/tokens.css";
