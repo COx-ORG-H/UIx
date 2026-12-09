@@ -60,5 +60,20 @@ async function bundle(srcName, outName) {
   console.log(`✓ build/css/${outName}`);
 }
 
-await bundle('main.css', 'styles.css');
-await bundle('components.css', 'components.css');
+const ENTRIES = [
+  ['main.css', 'styles.css'],
+  ['components.css', 'components.css'],
+  ['core.css', 'core.css'],
+  ['rich-text.css', 'rich-text.css'],
+  ['charts.css', 'charts.css'],
+  ['kanban.css', 'kanban.css'],
+  ['scheduling.css', 'scheduling.css'],
+  ['diff.css', 'diff.css'],
+  ['tree.css', 'tree.css'],
+  ['editorial.css', 'editorial.css'],
+  ['workspace.css', 'workspace.css'],
+];
+
+for (const [srcName, outName] of ENTRIES) {
+  await bundle(srcName, outName);
+}

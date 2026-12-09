@@ -72,11 +72,34 @@ const tolerance = (baseline) => Math.max(Math.ceil(baseline * TOLERANCE_PCT), TO
 const METRICS = ['raw', 'gzip', 'brotli'];
 
 // ── Bundles: built output → the authored entry it is built from ──────────────
-const BUNDLES = {
+const REQUIRED_BUNDLES = {
   'build/css/styles.css': 'styles/main.css',
   'build/css/components.css': 'styles/components.css',
 };
-const BUNDLE_MAX_RATIO = 0.85; // bundle raw ÷ inputs raw (see header)
+const MODULAR_BUNDLES = {
+  'build/css/core.css': 'styles/core.css',
+  'build/css/rich-text.css': 'styles/rich-text.css',
+  'build/css/charts.css': 'styles/charts.css',
+  'build/css/kanban.css': 'styles/kanban.css',
+  'build/css/scheduling.css': 'styles/scheduling.css',
+  'build/css/diff.css': 'styles/diff.css',
+  'build/css/tree.css': 'styles/tree.css',
+  'build/css/editorial.css': 'styles/editorial.css',
+  'build/css/workspace.css': 'styles/workspace.css',
+};
+// Hard ceilings on the modular core/token payloads so downstream global routes cannot silently bloat.
+const BUNDLE_BROTLI_LIMITS = {
+  'build/css/core.css': 34_000,
+};
+const BUNDLES = {
+  ...REQUIRED_BUNDLES,
+  ...Object.fromEntries(
+    Object.entries(MODULAR_BUNDLES).filter(([, entry]) => existsSync(join(PKG, entry))),
+  ),
+};
+const BUNDLE_MAX_RATIO = 0.85; // bundle raw ÷ inputs raw for full bundles (see header)
+const FEATURE_BUNDLE_MAX_RATIO = 0.90; // small feature bundles carry fewer header comments per rule
+const maxRatioFor = (file) => (file in REQUIRED_BUNDLES || file === 'build/css/core.css' ? BUNDLE_MAX_RATIO : FEATURE_BUNDLE_MAX_RATIO);
 
 // ── File enumeration (relative POSIX keys, stable-sorted) ────────────────────
 // The stylesheets an entry file pulls in, followed through @import down to the
@@ -234,9 +257,10 @@ function runCheck() {
     }
   }
 
-  // Not fixable by --update: the build step itself regressed.
+  // Not fixable by --update: the build step itself regressed or a hard core budget broke.
   const bundles = measureBundles();
-  const broken = bundles.filter((b) => b.ratio > BUNDLE_MAX_RATIO);
+  const broken = bundles.filter((b) => b.ratio > maxRatioFor(b.file));
+  const overBudget = bundles.filter((b) => b.file in BUNDLE_BROTLI_LIMITS && b.brotli > BUNDLE_BROTLI_LIMITS[b.file]);
 
   if (problems.length) {
     console.error(`✗ css-size FAILED — ${problems.length} file(s) over budget or changed:`);
@@ -248,17 +272,26 @@ function runCheck() {
     for (const b of broken) {
       console.error(
         `  • ${b.file}: ${fmtBytes(b.raw)} is ${fmtRatio(b.ratio)} of its inputs (${fmtBytes(b.inputsRaw)} reached from ${b.entry}); ` +
-          `the limit is ${fmtRatio(BUNDLE_MAX_RATIO)}. Minification was lost or an input is bundled twice — look at scripts/build-styles.mjs and the @import lists.`,
+          `the limit is ${fmtRatio(maxRatioFor(b.file))}. Minification was lost or an input is bundled twice — look at scripts/build-styles.mjs and the @import lists.`,
       );
     }
   }
-  if (problems.length || broken.length) process.exit(1);
+  if (overBudget.length) {
+    console.error(`✗ css-size FAILED — ${overBudget.length} modular bundle(s) exceeded their hard Brotli budget:`);
+    for (const b of overBudget) {
+      console.error(
+        `  • ${b.file}: ${fmtBytes(b.brotli)} brotli exceeds limit ${fmtBytes(BUNDLE_BROTLI_LIMITS[b.file])}. Move route-specific widget styles to a feature bundle.`,
+      );
+    }
+  }
+  if (problems.length || broken.length || overBudget.length) process.exit(1);
 
   const n = Object.keys(current).length;
   console.log(`✓ css-size OK — ${n} files within raw/gzip/brotli tolerance (max(${TOLERANCE_PCT * 100}%, ${TOLERANCE_MIN_BYTES}B)) vs baseline.`);
   for (const b of bundles) {
+    const budgetNote = b.file in BUNDLE_BROTLI_LIMITS ? `, budget ≤ ${fmtBytes(BUNDLE_BROTLI_LIMITS[b.file])}` : '';
     console.log(
-      `  ${b.file}: ${fmtBytes(b.raw)} raw, ${fmtBytes(b.gzip)} gzip, ${fmtBytes(b.brotli)} brotli — ${fmtRatio(b.ratio)} of its inputs (limit ${fmtRatio(BUNDLE_MAX_RATIO)}).`,
+      `  ${b.file}: ${fmtBytes(b.raw)} raw, ${fmtBytes(b.gzip)} gzip, ${fmtBytes(b.brotli)} brotli${budgetNote} — ${fmtRatio(b.ratio)} of its inputs (limit ${fmtRatio(maxRatioFor(b.file))}).`,
     );
   }
 }

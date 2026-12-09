@@ -4,7 +4,7 @@
    (which would fight the consumer's own base layer). Tokens come from @tensor_1/tokens/css (+ a product
    theme) imported separately. Built to build/css/components.css by scripts/build-styles.mjs and
    exported as `@tensor_1/tokens/styles`. Keep this list in sync with the component @imports in main.css. */
-@layer uix.tokens, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+@layer uix.tokens, uix-base, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
 
 @import "utilities.css";
 @import "motion.css";

@@ -1,0 +1,6 @@
+/* uix diff feature bundle — DiffViewer, TextDiff & MatchReview. */
+@layer uix.tokens, uix-base, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+
+@import "components/match-review.css";
+@import "components/diff-viewer.css";
+@import "components/text-diff.css";

@@ -1,0 +1,6 @@
+/* uix tree feature bundle — Tree, RuleBuilder & BuilderCanvas. */
+@layer uix.tokens, uix-base, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+
+@import "components/tree.css";
+@import "components/rule-builder.css";
+@import "components/builder-canvas.css";

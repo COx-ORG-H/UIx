@@ -1,0 +1,15 @@
+/* uix editorial feature bundle — EditorialHome, BrandProfiles, PrintLayout, QR, FileKit, AI & Ops feeds. */
+@layer uix.tokens, uix-base, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+
+@import "components/qr-code.css";
+@import "components/code-display.css";
+@import "components/print-layout.css";
+@import "components/qr-scanner.css";
+@import "components/inbox.css";
+@import "components/notification-center.css";
+@import "components/audit-log.css";
+@import "components/heartbeat.css";
+@import "components/editorial-home.css";
+@import "components/brand-profiles.css";
+@import "components/file-kit.css";
+@import "components/ai-assistance.css";
