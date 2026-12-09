@@ -32,7 +32,19 @@ test("the minified bundles are not tracked", () => {
 });
 
 test("git ignores the bundles, so `git add -A` after a build cannot bring them back", () => {
-  for (const file of ["build/css/styles.css", "build/css/components.css"]) {
+  for (const file of [
+    "build/css/styles.css",
+    "build/css/components.css",
+    "build/css/core.css",
+    "build/css/rich-text.css",
+    "build/css/charts.css",
+    "build/css/kanban.css",
+    "build/css/scheduling.css",
+    "build/css/diff.css",
+    "build/css/tree.css",
+    "build/css/editorial.css",
+    "build/css/workspace.css",
+  ]) {
     assert.equal(git("check-ignore", "-q", file).status, 0, `${file} is not ignored`);
   }
   assert.equal(git("check-ignore", "-q", "build/css/tokens.css").status, 1, "tokens.css must stay committed");

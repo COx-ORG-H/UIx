@@ -28,3 +28,33 @@ test("both bundles read the one list", () => {
     assert.ok(imports(entry).includes("component-list.css"), `${entry} does not import component-list.css`);
   }
 });
+
+test("modular CSS entries partition every component stylesheet exactly once", () => {
+  const modularEntries = [
+    "core.css",
+    "rich-text.css",
+    "charts.css",
+    "kanban.css",
+    "scheduling.css",
+    "diff.css",
+    "tree.css",
+    "editorial.css",
+    "workspace.css",
+  ];
+  const allComponents = readdirSync(`${STYLES}components`).filter((f) => f.endsWith(".css")).map((f) => `components/${f}`);
+  const assigned = [];
+  for (const entry of modularEntries) {
+    for (const target of imports(entry)) {
+      if (target.startsWith("components/")) assigned.push({ entry, target });
+    }
+  }
+  const seen = new Map();
+  const dupes = [];
+  for (const { entry, target } of assigned) {
+    if (seen.has(target)) dupes.push(`${target} (${seen.get(target)} & ${entry})`);
+    else seen.set(target, entry);
+  }
+  assert.deepEqual(dupes, [], `duplicate component imports across modular bundles: ${dupes.join(", ")}`);
+  assert.deepEqual(allComponents.filter((f) => !seen.has(f)), [], "add missing component stylesheet(s) to core.css or a feature bundle");
+  assert.deepEqual([...seen.keys()].filter((f) => !allComponents.includes(f)), [], "modular bundle imports a stylesheet that does not exist");
+});

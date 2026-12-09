@@ -28,7 +28,7 @@ const accentDecls = (file) => {
 
 test("the base layer puts native form controls on the accent, once, on the root", () => {
   assert.deepEqual(accentDecls("../styles/base.css"), [
-    { selector: ":root", layer: "uix.base", value: "var(--uix-accent)" },
+    { selector: ":root", layer: "uix-base", value: "var(--uix-accent)" },
   ]);
 });
 

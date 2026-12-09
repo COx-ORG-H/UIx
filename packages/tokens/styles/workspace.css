@@ -1,0 +1,4 @@
+/* uix workspace feature bundle — DataWorkspace full-screen table workspace. */
+@layer uix-base, uix.tokens, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+
+@import "components/data-workspace.css";

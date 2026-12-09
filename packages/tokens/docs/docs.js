@@ -520,16 +520,26 @@ const PAGES = {
     ${section('design-position', 'Designed for serious product work', `<p>UIx favors clear hierarchy, compact information density, explicit state, and resilient interaction patterns. It is especially suited to CRM, ITSM, operations, compliance, administration, and internal platforms where a component library must cover more than a marketing surface.</p>${callout('Build-free reference', 'The documentation and style guide consume the shipped CSS directly. If the reference looks wrong, the contract is wrong—there is no parallel documentation theme hiding the problem.')}`)}`,
 
   installation: () => `${pageHeader('Getting started', 'Installation', 'Adopt the full interface layer or only the contract you need. UIx keeps each path explicit so consumers do not pay for unused layers.', ['npm workspaces', 'CSS exports', 'Tailwind v3/v4'])}
-    ${section('bundle', 'Plain CSS', `<p>Use the bundle when UIx should own tokens, element defaults, utilities, motion, and component styling.</p>${codeBlock(`@import "@tensor_1/tokens/bundle";`, 'css')}<p>For tighter payload control, import the token contract and individual components.</p>${codeBlock(`@import "@tensor_1/tokens/css";
+    ${section('bundle', 'Plain CSS', `<p>Use the full bundle when UIx should own tokens, element defaults, utilities, motion, and every component in one import.</p>${codeBlock(`@import "@tensor_1/tokens/bundle";`, 'css')}<p>For minimal route CSS (recommended for Next.js App Router), load tokens + core globally and import feature stylesheets only on the routes that render those widgets.</p>${codeBlock(`/* app/globals.css — global layout, typography, forms, buttons, pills, dialogs, tables */
+@import "@tensor_1/tokens/tokens.css";
 @import "@tensor_1/tokens/themes/tensor";
-@import "@tensor_1/tokens/motion";
-@import "@tensor_1/tokens/components/button";
-@import "@tensor_1/tokens/components/table";`, 'css')}`)}
-    ${section('tailwind', 'Tailwind', `<p>Tailwind v4 consumes UIx’s generated <code>@theme</code> layer. Declare the cascade order before imports when you also include UIx base or component styles.</p>${codeBlock(`@layer theme, base, uix.tokens, uix.base, uix.util, uix.motion,
+@import "@tensor_1/tokens/core.css";
+
+/* route-level feature imports (only where needed) */
+@import "@tensor_1/tokens/rich-text.css";
+@import "@tensor_1/tokens/charts.css";
+@import "@tensor_1/tokens/kanban.css";
+@import "@tensor_1/tokens/scheduling.css";
+@import "@tensor_1/tokens/diff.css";
+@import "@tensor_1/tokens/tree.css";
+@import "@tensor_1/tokens/editorial.css";
+@import "@tensor_1/tokens/workspace.css";`, 'css')}`)}
+    ${section('tailwind', 'Tailwind', `<p>Tailwind v4 consumes UIx’s generated <code>@theme</code> layer. Base element resets live in <code>@layer uix-base</code>; declare the cascade order before imports (with <code>uix-base</code> before the <code>uix.*</code> parent layer) so UIx components and Tailwind <code>@layer utilities</code> always win.</p>${codeBlock(`@layer theme, base, uix-base, uix.tokens, uix.base, uix.util, uix.motion,
   uix.components, components, utilities;
 
-@import "@tensor_1/tokens/css";
+@import "@tensor_1/tokens/tokens.css";
 @import "@tensor_1/tokens/themes/tensor";
+@import "@tensor_1/tokens/core.css";
 @import "@tensor_1/tokens/tailwind";
 @import "tailwindcss";`, 'css')}${callout('Why the layer line matters', 'Cascade layer order beats selector specificity. Declaring it first keeps Tailwind utilities above UIx element defaults.', 'warning')}`)}
     ${section('typed-tokens', 'TypeScript and charts', `<p>For ECharts, React Native, canvas renderers, or any non-CSS integration, use the typed output.</p>${codeBlock(`import { cssVar, light, dark, num } from "@tensor_1/tokens/ts";

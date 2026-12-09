@@ -1,0 +1,14 @@
+/* uix charts feature bundle — Chart, ChartCard, InsightCard, DashboardGrid/Canvas, Graphs & Flows. */
+@layer uix-base, uix.tokens, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+
+@import "components/org-chart.css";
+@import "components/chart.css";
+@import "components/dashboard-grid.css";
+@import "components/dashboard-canvas.css";
+@import "components/insight-card.css";
+@import "components/pipeline.css";
+@import "components/flow.css";
+@import "components/relationship-graph.css";
+@import "components/license-position-bar.css";
+@import "components/matrix.css";
+@import "components/chart-card.css";

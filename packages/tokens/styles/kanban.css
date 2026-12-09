@@ -1,0 +1,6 @@
+/* uix kanban feature bundle — Kanban board, Drag & SortableList. */
+@layer uix-base, uix.tokens, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+
+@import "components/sortable-list.css";
+@import "components/drag.css";
+@import "components/kanban.css";

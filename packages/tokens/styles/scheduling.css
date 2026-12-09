@@ -1,0 +1,10 @@
+/* uix scheduling feature bundle — SchedulingCalendar, SchedulingTimeline, Calendar, DatePicker & SLA. */
+@layer uix-base, uix.tokens, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+
+@import "components/timeline.css";
+@import "components/calendar.css";
+@import "components/sla.css";
+@import "components/scheduling-calendar.css";
+@import "components/scheduling-timeline.css";
+@import "components/date-range-picker.css";
+@import "components/date-picker.css";

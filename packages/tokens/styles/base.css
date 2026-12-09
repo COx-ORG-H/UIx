@@ -1,10 +1,10 @@
 /* uix base — reset, fonts, element defaults, focus, selection, themed scrollbars.
-   Layer order: tokens < base < util < motion < components. */
+   Layer order: uix-base < uix.tokens < uix.util < uix.motion < uix.components. */
 /* Fonts load via the Google Fonts <link> in index.html (Inter + IBM Plex Sans + IBM Plex Mono). */
-@layer uix.base {
+@layer uix-base {
   *, *::before, *::after { box-sizing: border-box; }
   /* Zero default UA margins on the elements that actually carry them — NOT a
-     bare `* { margin: 0 }`. The universal form lives in the `uix.base` layer,
+     bare `* { margin: 0 }`. The universal form lives in the `uix-base` layer,
      which a Tailwind consumer orders ABOVE its own `utilities`, so a bare `*`
      reset silently beat every margin utility (`mb-2`, `mt-4`, `space-y-*`) on
      arbitrary layout elements (divs/sections) — the "no spacing between
