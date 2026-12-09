@@ -1,5 +1,5 @@
 /* uix editorial feature bundle — EditorialHome, BrandProfiles, PrintLayout, QR, FileKit, AI & Ops feeds. */
-@layer uix.tokens, uix-base, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+@layer uix-base, uix.tokens, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
 
 @import "components/qr-code.css";
 @import "components/code-display.css";

@@ -534,7 +534,7 @@ const PAGES = {
 @import "@tensor_1/tokens/tree.css";
 @import "@tensor_1/tokens/editorial.css";
 @import "@tensor_1/tokens/workspace.css";`, 'css')}`)}
-    ${section('tailwind', 'Tailwind', `<p>Tailwind v4 consumes UIx’s generated <code>@theme</code> layer. Base element resets live in <code>@layer uix-base</code>; declare the cascade order before imports when you also include UIx base or component styles so Tailwind <code>@layer utilities</code> always wins.</p>${codeBlock(`@layer theme, base, uix.tokens, uix-base, uix.base, uix.util, uix.motion,
+    ${section('tailwind', 'Tailwind', `<p>Tailwind v4 consumes UIx’s generated <code>@theme</code> layer. Base element resets live in <code>@layer uix-base</code>; declare the cascade order before imports (with <code>uix-base</code> before the <code>uix.*</code> parent layer) so UIx components and Tailwind <code>@layer utilities</code> always win.</p>${codeBlock(`@layer theme, base, uix-base, uix.tokens, uix.base, uix.util, uix.motion,
   uix.components, components, utilities;
 
 @import "@tensor_1/tokens/tokens.css";

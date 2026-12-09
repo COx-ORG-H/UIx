@@ -1,5 +1,5 @@
 /* uix rich-text feature bundle — RichTextEditor, Prose, Reactions, Comments, Media & Lightbox. */
-@layer uix.tokens, uix-base, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+@layer uix-base, uix.tokens, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
 
 @import "components/comments.css";
 @import "components/reactions.css";

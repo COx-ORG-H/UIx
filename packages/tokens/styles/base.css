@@ -1,5 +1,5 @@
 /* uix base — reset, fonts, element defaults, focus, selection, themed scrollbars.
-   Layer order: uix.tokens < uix-base < uix.util < uix.motion < uix.components. */
+   Layer order: uix-base < uix.tokens < uix.util < uix.motion < uix.components. */
 /* Fonts load via the Google Fonts <link> in index.html (Inter + IBM Plex Sans + IBM Plex Mono). */
 @layer uix-base {
   *, *::before, *::after { box-sizing: border-box; }

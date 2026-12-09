@@ -1,5 +1,5 @@
 /* uix charts feature bundle — Chart, ChartCard, InsightCard, DashboardGrid/Canvas, Graphs & Flows. */
-@layer uix.tokens, uix-base, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+@layer uix-base, uix.tokens, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
 
 @import "components/org-chart.css";
 @import "components/chart.css";

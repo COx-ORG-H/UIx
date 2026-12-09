@@ -2,7 +2,7 @@
    forms, buttons, pills, dialogs, overlays, tables). Excludes tokens (import @tensor_1/tokens/tokens.css
    + a theme separately) and heavy route-specific widgets (rich-text, charts, kanban, scheduling,
    diff, tree, editorial, workspace). Built to build/css/core.css. */
-@layer uix.tokens, uix-base, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
+@layer uix-base, uix.tokens, uix.base, uix.util, uix.motion, uix.components, uix.forced-colors;
 
 @import "base.css";
 @import "utilities.css";

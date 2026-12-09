@@ -80,3 +80,34 @@ test("core.css is significantly smaller than styles.css and excludes heavy route
     assert.equal(core.includes(present), true, `core.css must contain ${present}`);
   }
 });
+
+test("every bundle declares top-level uix-base before the uix.* parent layer so uix.components wins", () => {
+  const entries = [
+    "build/css/styles.css",
+    "build/css/components.css",
+    "build/css/core.css",
+    "build/css/rich-text.css",
+    "build/css/charts.css",
+    "build/css/kanban.css",
+    "build/css/scheduling.css",
+    "build/css/diff.css",
+    "build/css/tree.css",
+    "build/css/editorial.css",
+    "build/css/workspace.css",
+  ];
+  for (const file of entries) {
+    const root = postcss.parse(read(file));
+    const statement = root.nodes.find((n) => n.type === "atrule" && n.name === "layer" && !n.nodes);
+    assert.ok(statement, `${file} is missing its top-level @layer order statement`);
+    const topLevelOrder = [];
+    for (const raw of statement.params.split(",")) {
+      const top = raw.trim().split(".")[0];
+      if (top && !topLevelOrder.includes(top)) topLevelOrder.push(top);
+    }
+    const baseIdx = topLevelOrder.indexOf("uix-base");
+    const uixIdx = topLevelOrder.indexOf("uix");
+    assert.ok(baseIdx >= 0, `${file} does not declare uix-base`);
+    assert.ok(uixIdx >= 0, `${file} does not declare uix.*`);
+    assert.ok(baseIdx < uixIdx, `${file} must declare uix-base before uix.* (got: ${topLevelOrder.join(", ")})`);
+  }
+});
