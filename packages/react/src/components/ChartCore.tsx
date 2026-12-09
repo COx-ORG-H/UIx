@@ -110,11 +110,13 @@ export interface ChartProps {
 
 interface ChartCoreProps extends ChartProps {
   engine: ChartEngine;
+  renderer?: 'svg' | 'canvas';
 }
 
 /** Shared chart lifecycle. Runtime adapters only choose the ECharts build. */
 export function ChartCore({
   engine,
+  renderer = 'svg',
   option,
   title,
   subtitle,
@@ -159,7 +161,7 @@ export function ChartCore({
     const element = containerRef.current;
     if (!element) return;
 
-    const chart = engine.init(element, null, { renderer: 'svg' });
+    const chart = engine.init(element, null, { renderer });
     chartRef.current = chart;
     chart.setOption(motionSafe(themed(latestOptionRef.current, themeRef.current, element)), { notMerge: true });
     appliedOptionRef.current = latestOptionRef.current;
@@ -209,7 +211,7 @@ export function ChartCore({
       appliedOptionRef.current = null;
       appliedThemeRef.current = null;
     };
-  }, [engine, hasEmpty]);
+  }, [engine, renderer, hasEmpty]);
 
   // handlers are re-bound when the set of event names changes; each call reads the latest handler
   const eventNames = Object.keys(onEvents ?? {}).sort().join('|');

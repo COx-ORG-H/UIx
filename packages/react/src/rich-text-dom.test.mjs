@@ -119,7 +119,7 @@ const React = await import('react');
 const { act, createElement: h, useState } = React;
 const { createRoot } = await import('react-dom/client');
 const { RichTextEditor } = await import('../dist/rich-text.js');
-const { EmojiPicker, ReactionBar } = await import('../dist/emoji.js');
+const { EmojiPicker, ReactionBar, ReactionPills } = await import('../dist/emoji.js');
 const { OFFLINE_EMOJI_ITEMS } = await import('../dist/rich-text/emoji-items.js');
 const { resetEmojiSupportCache } = await import('../dist/emoji-image.js');
 
@@ -170,8 +170,7 @@ test('offline emoji list: the configured extension-emoji list contains no http s
   const emoji = editorOf(view.host).extensionManager.extensions.find((ext) => ext.name === 'emoji');
   assert.ok(emoji, 'emoji extension configured');
   assert.equal(emoji.options.forceFallbackImages, false);
-  assert.ok(emoji.options.emojis.length > 1800);
-  assert.ok(!JSON.stringify(emoji.options.emojis).includes('http'), 'configured list has no http string');
+  assert.equal(emoji.options.lazy, true, 'emoji dataset is loaded lazily on demand, not eagerly on mount');
   await view.unmount();
 });
 
@@ -349,6 +348,23 @@ test('egress: EmojiPicker and ReactionBar load, search and pick without network 
   assert.deepEqual(absoluteRequests(), []);
   assert.deepEqual(remoteResources(), []);
   assert.deepEqual(requests.filter((r) => r.kind === 'fetch' || r.kind === 'xhr'), []);
+});
+
+test('ReactionPills renders existing reaction chips without mounting EmojiPicker', async () => {
+  const toggled = [];
+  const view = await mount(h(ReactionPills, {
+    reactions: [
+      { emoji: '👍', count: 3, reactedByMe: true, names: ['Ana', 'Ben', 'Cam'] },
+      { emoji: '🎉', count: 1, reactedByMe: false, names: ['Dan'] },
+    ],
+    onToggle: (e) => toggled.push(e),
+  }));
+  assert.equal(view.host.querySelectorAll('.uix-reaction').length, 2);
+  assert.equal(view.host.querySelector('.uix-reaction-add'), null);
+  assert.equal(view.host.querySelector('.uix-emoji-picker-popover'), null);
+  await click(view.host.querySelector('.uix-reaction'));
+  assert.deepEqual(toggled, ['👍']);
+  await view.unmount();
 });
 
 test('egress: emojiImageBaseUrl only ever yields same-origin images', async () => {

@@ -65,6 +65,8 @@ export interface EmojiPickerProps {
   /** localStorage key for recently used emoji. */
   recentStorageKey?: string;
   placement?: Placement;
+  /** Open the popover immediately on mount (used by lazy triggers). */
+  defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
 }
@@ -106,7 +108,7 @@ function revealInGrid(grid: HTMLElement, cell: HTMLElement): void {
  */
 export function EmojiPicker({
   onSelect, trigger, labels: labelOverrides, locale = 'en', quickPicks, loadData = loadEmojiData,
-  recentStorageKey = DEFAULT_RECENT_KEY, placement = 'bottom-start', onOpenChange, className, emojiImageBaseUrl,
+  recentStorageKey = DEFAULT_RECENT_KEY, placement = 'bottom-start', defaultOpen = false, onOpenChange, className, emojiImageBaseUrl,
 }: EmojiPickerProps) {
   const hasEmojiImages = useMemo(() => normalizeEmojiImageBaseUrl(emojiImageBaseUrl) !== undefined, [emojiImageBaseUrl]);
   const renderEmoji = useEmojiRenderer(emojiImageBaseUrl);
@@ -160,6 +162,7 @@ export function EmojiPicker({
       }
     };
     el.addEventListener('toggle', onToggle);
+    if (defaultOpen && !isOpen(el)) el.showPopover();
     return () => el.removeEventListener('toggle', onToggle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [popoverId, recentStorageKey, onOpenChange]);

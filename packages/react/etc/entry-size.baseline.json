@@ -1,5 +1,5 @@
 {
-  "_note": "Bundle budget for the main @tensor_1/react entry (roadmap #22). Written by `npm run size:update -w @tensor_1/react` (scripts/entry-size.mjs --update). Bytes of an esbuild bundle of dist/, minified, peers external; gzip level 9, brotli quality 11. `npm run size` fails when a metric grows past max(2%, 512 B) of these numbers. --update rewrites only the entries that moved past the tolerance.",
+  "_note": "Bundle budget for @tensor_1/react entries (roadmap #22 + bundle audit). Written by `npm run size:update -w @tensor_1/react` (scripts/entry-size.mjs --update). Bytes of an esbuild bundle of dist/, minified; gzip level 9, brotli quality 11. `npm run size` fails when a metric grows past max(2%, 512 B) of these numbers or when a lazy/zero-data subpath leaks heavy peer modules into its initial chunk.",
   "sizes": {
     "main (everything)": {
       "min": 839127,
@@ -10,6 +10,46 @@
       "min": 23285,
       "gzip": 8580,
       "brotli": 7765
+    },
+    "main → Avatar only": {
+      "min": 1020,
+      "gzip": 608,
+      "brotli": 535
+    },
+    "emoji → ReactionPills only": {
+      "min": 18607,
+      "gzip": 7425,
+      "brotli": 6671
+    },
+    "emoji → ReactionBar (initial)": {
+      "min": 22492,
+      "gzip": 9064,
+      "brotli": 8046
+    },
+    "rich-text → Fallback only": {
+      "min": 4491,
+      "gzip": 2086,
+      "brotli": 1830
+    },
+    "rich-text (initial, peers bundled)": {
+      "min": 607745,
+      "gzip": 195609,
+      "brotli": 166523
+    },
+    "markdown": {
+      "min": 12652,
+      "gzip": 4856,
+      "brotli": 4485
+    },
+    "icons": {
+      "min": 62862,
+      "gzip": 17977,
+      "brotli": 14880
+    },
+    "icons/intrinsic": {
+      "min": 70519,
+      "gzip": 17984,
+      "brotli": 15023
     }
   }
 }

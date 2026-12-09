@@ -1066,6 +1066,10 @@
       "subpath": "./emoji"
     },
     {
+      "name": "ReactionPills",
+      "subpath": "./emoji"
+    },
+    {
       "name": "AccessibilityIcon",
       "subpath": "./icons"
     },

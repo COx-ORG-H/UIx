@@ -5,6 +5,7 @@
 ```ts
 
 import * as react from 'react';
+import { ReactElement } from 'react';
 import { ReactNode } from 'react';
 
 // @public (undocumented)
@@ -64,7 +65,7 @@ export function readMention(text: string): {
 export function RichTextEditor(props: RichTextEditorProps): react.JSX.Element;
 
 // @public
-export function RichTextEditorFallback(props: RichTextEditorProps): react.JSX.Element;
+export function RichTextEditorFallback(props: RichTextEditorProps): ReactElement;
 
 // @public (undocumented)
 export interface RichTextEditorProps {

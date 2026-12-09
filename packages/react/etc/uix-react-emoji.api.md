@@ -6,6 +6,7 @@
 
 import * as react from 'react';
 import { ReactElement } from 'react';
+import { ReactNode } from 'react';
 
 // @public (undocumented)
 export type Align = 'start' | 'center' | 'end';
@@ -106,6 +107,7 @@ export interface EmojiPickerLabels {
 export interface EmojiPickerProps {
     // (undocumented)
     className?: string;
+    defaultOpen?: boolean;
     emojiImageBaseUrl?: string;
     // (undocumented)
     labels?: Partial<EmojiPickerLabels>;
@@ -131,7 +133,7 @@ export function normalizeEmojiImageBaseUrl(value: string | undefined): string | 
 export type Placement = Side | `${Side}-${Align}`;
 
 // @public
-export function ReactionBar(input: ReactionBarProps): react.JSX.Element;
+export function ReactionBar(input: ReactionBarProps): ReactElement;
 
 // @public (undocumented)
 export interface ReactionBarLabels {
@@ -157,6 +159,24 @@ export interface ReactionBarProps {
     onToggle: (emoji: string) => void;
     pickerLabels?: Partial<EmojiPickerLabels>;
     quickPicks?: ReadonlyArray<string>;
+    // (undocumented)
+    reactions: ReadonlyArray<ReactionSummary>;
+}
+
+// @public
+export function ReactionPills(input: ReactionPillsProps): ReactElement;
+
+// @public (undocumented)
+export interface ReactionPillsProps {
+    children?: ReactNode;
+    // (undocumented)
+    className?: string;
+    disabled?: boolean;
+    emojiImageBaseUrl?: string;
+    // (undocumented)
+    labels?: Partial<ReactionBarLabels>;
+    maxNames?: number;
+    onToggle?: (emoji: string) => void;
     // (undocumented)
     reactions: ReadonlyArray<ReactionSummary>;
 }

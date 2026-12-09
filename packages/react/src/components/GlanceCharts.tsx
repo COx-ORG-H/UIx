@@ -90,10 +90,10 @@ function useDrawInWhenPlayed(motion: GlanceMotion, build: (tokens: UixChartToken
 
 export interface GlanceLineChartProps extends GlanceLineInput, GlanceChartBaseProps {}
 
-interface WithEngine { engine: ChartEngine }
+interface WithEngine { engine: ChartEngine; renderer?: 'svg' | 'canvas' }
 
 /** Shared core: the line glance chart for a given ECharts build. */
-export function GlanceLineChartCore({ engine, ariaLabel, categoryLabel = 'Period', height = 150, className, style, loading, empty, labels, group, onEvents, ...input }: GlanceLineChartProps & WithEngine) {
+export function GlanceLineChartCore({ engine, renderer, ariaLabel, categoryLabel = 'Period', height = 150, className, style, loading, empty, labels, group, onEvents, ...input }: GlanceLineChartProps & WithEngine) {
   const motion = useGlanceMotion();
   const { categories, values, name, forecast, endLabel, area, format, tooltipTitle } = input;
   const build = (k: UixChartTokens, m: GlanceMotion) => glanceLineOption(k, { categories, values, name, forecast, endLabel, area, format, tooltipTitle }, m);
@@ -112,6 +112,7 @@ export function GlanceLineChartCore({ engine, ariaLabel, categoryLabel = 'Period
   return (
     <ChartCore
       engine={engine}
+      renderer={renderer}
       option={option}
       ariaLabel={ariaLabel}
       tableHeaders={headers}
@@ -132,7 +133,7 @@ export function GlanceLineChartCore({ engine, ariaLabel, categoryLabel = 'Period
 export interface PairedBarChartProps extends PairedBarsInput, GlanceChartBaseProps {}
 
 /** Shared core: the paired-bar glance chart for a given ECharts build. */
-export function PairedBarChartCore({ engine, ariaLabel, categoryLabel = 'Period', height = 140, className, style, loading, empty, labels, group, onEvents, ...input }: PairedBarChartProps & WithEngine) {
+export function PairedBarChartCore({ engine, renderer, ariaLabel, categoryLabel = 'Period', height = 140, className, style, loading, empty, labels, group, onEvents, ...input }: PairedBarChartProps & WithEngine) {
   const motion = useGlanceMotion();
   const { categories, series, comparison, format, tooltipTitle } = input;
   if (categories.length > PAIRED_BARS_MAX_BUCKETS && typeof console !== 'undefined') {
@@ -149,6 +150,7 @@ export function PairedBarChartCore({ engine, ariaLabel, categoryLabel = 'Period'
   return (
     <ChartCore
       engine={engine}
+      renderer={renderer}
       option={option}
       ariaLabel={ariaLabel}
       tableHeaders={[categoryLabel, series.name, comparison.name]}

@@ -25,17 +25,19 @@ export default function Example() {
 }
 ```
 
-Charts (ECharts) live behind a separate entry so they stay out of the main bundle:
+Charts (ECharts) live behind separate tree-shaken `echarts/core` entries so they stay out of the main bundle:
 
 ```tsx
-import { Chart } from "@tensor_1/react/chart";
+import { Chart, registerChartExtensions } from "@tensor_1/react/chart";
 ```
 
-For common line, bar, and pie charts, the tree-shaken preset avoids shipping the complete ECharts build:
+`@tensor_1/react/chart` registers `BarChart`, `LineChart`, `PieChart`, `ScatterChart`, and standard components on `echarts/core` (use `registerChartExtensions([...])` if a route needs an extra series like `GaugeChart` or `HeatmapChart`). For common line, bar, and pie charts, the even leaner preset is available at:
 
 ```tsx
 import { Chart } from "@tensor_1/react/chart/preset";
 ```
+
+See [`Docs/bundle-optimization.md`](../../Docs/bundle-optimization.md) for modular CSS imports, Next.js webpack `Buffer` polyfill removal, and before/after bundle budgets.
 
 Both chart entries also export `ChartMetric`, `ChartLegend`, and `ChartLegendItem` for consistent analytical card
 chrome. `Chart` supports `headerAction`, `footer`, `loading`, `empty`, and an accessible table equivalent. For
@@ -78,8 +80,8 @@ Three optional entries (RTE-01). None of them is imported by the root entry.
 | Entry | Exports | Needs |
 |---|---|---|
 | `@tensor_1/react/markdown` | `Markdown`, `parseMarkdown`, `parseInline`, `plainText`, `defaultMarkdownIsSafeUrl` | nothing (server-component safe: no hooks, no `"use client"`) |
-| `@tensor_1/react/rich-text` | `RichTextEditor`, `RichTextEditorFallback`, `roundTripMarkdown`, `DEFAULT_RICH_TEXT_LABELS`, `emojiImageFileName` | the optional peers below |
-| `@tensor_1/react/emoji` | `EmojiPicker`, `ReactionBar`, `loadEmojiData`, `buildEmojiData`, `searchEmoji`, `canRenderEmoji`, `emojiImageFileName`, `normalizeEmojiImageBaseUrl` | `emojibase-data` (dynamic import on first open) |
+| `@tensor_1/react/rich-text` | `RichTextEditor`, `RichTextEditorFallback`, `roundTripMarkdown`, `DEFAULT_RICH_TEXT_LABELS`, `emojiImageFileName` | the optional peers below (`@tiptap/extension-emoji` and `EmojiPicker` load dynamically on demand) |
+| `@tensor_1/react/emoji` | `ReactionPills`, `ReactionBar`, `EmojiPicker`, `loadEmojiData`, `buildEmojiData`, `searchEmoji`, `canRenderEmoji`, `emojiImageFileName`, `normalizeEmojiImageBaseUrl` | `emojibase-data` (dynamic import on first open; zero data for `ReactionPills`) |
 
 Install the optional peers at exactly the versions `@tensor_1/react` declares (`npm view @tensor_1/react peerDependencies`):
 `@tiptap/core`, `@tiptap/pm`, `@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/markdown`, `@tiptap/extension-list`,
@@ -169,9 +171,18 @@ Image sets that drop `fe0f` from file names (Twemoji, for example) need copies u
 
 `EmojiPicker` (`onSelect`, `trigger`, `locale: 'en' | 'de'`, `labels`, `quickPicks`, `emojiImageBaseUrl`,
 `loadData`) searches localized names, remembers recent picks in `localStorage` and loads its data on first open.
+`ReactionPills` (`reactions`, `onToggle?`, `disabled`, `labels`, `emojiImageBaseUrl`) renders existing `aria-pressed`
+chips with zero `EmojiPicker` or `emojibase-data` overhead.
 `ReactionBar` (`reactions`, `onToggle`, `disabled`, `quickPicks`, `labels`, `pickerLabels`, `locale`,
-`emojiImageBaseUrl`) renders `aria-pressed` toggle chips named after the reactors (`{names} reacted with {emoji}`),
-plus an add-reaction picker.
+`emojiImageBaseUrl`) composes `ReactionPills` and dynamically imports `EmojiPicker` only when the user opens the
+add-reaction picker.
+
+## Avatar image sizing
+
+`<Avatar src="...">` defaults `<img>` to `loading="lazy"`, `decoding="async"`, and intrinsic `width`/`height` matching
+the rendered size (`sm` 24px, `md` 32px, `lg` 44px, `xl` 64px, `2xl` 96px, or numeric `size`). Pass `loading="eager"`
+for above-the-fold LCP avatars, and serve source images at **`<= 2x` display px** (`sm` ≤48px, `md` ≤64px, `lg` ≤88px,
+`xl` ≤128px, `2xl` ≤192px).
 
 ## UIX-V3 capability components
 
