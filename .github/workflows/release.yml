@@ -2,10 +2,14 @@ name: Release
 
 # Publish-on-tag (ADR-0016 Decision 6): tagging v* runs ALL trust gates as a HARD
 # precondition, then `changeset publish` pushes any package whose version isn't yet
-# on npm. Fail-closed: a v* tag with no usable NPM_TOKEN secret FAILS the run. It used
-# to skip with a notice (so the workflow could land before the scope was claimed), but
-# the scope has been claimed since 2.x, and a green Release run that published nothing
-# is how v2.16.0 was tagged on 2026-09-10 with no package on npm.
+# on npm via npm Trusted Publishing (GitHub Actions OIDC — no static NPM_TOKEN secret).
+# Fail-closed: if OIDC is unavailable, npm is older than 11.5.1, or changeset publishes
+# nothing, the run FAILS. (A green Release run that published nothing is how v2.10.0 and
+# v2.16.0 slipped through earlier.)
+#
+# Prerequisites on npmjs.com (Package Settings -> Trusted Publisher -> GitHub Actions)
+# for both @tensor_1/tokens and @tensor_1/react:
+#   Owner: COx-ORG-H   Repository: UIx   Workflow filename: release.yml
 #
 # The gates are NOT copied here anymore: this workflow CALLS ci.yml as a reusable
 # workflow (GOV-6 / corrections C3), so the exact gates+visual+a11y jobs that guard
@@ -23,7 +27,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm provenance
 
 jobs:
   # ── hard publish precondition — run the SAME gates as every PR (reusable ci.yml) ──
@@ -35,14 +38,18 @@ jobs:
     needs: [ci]
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing (OIDC) + automatic provenance
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # Omit `registry-url` so setup-node does not write a blank `_authToken=${NODE_AUTH_TOKEN}`
+      # line to .npmrc, which would stop npm from using OIDC Trusted Publishing.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
-          registry-url: https://registry.npmjs.org
 
       - run: npm ci
       # This is a second build: the gates above tested their own dist, not this one. The react
@@ -53,16 +60,29 @@ jobs:
       # restore them so `npx changeset publish` can resolve the executable.
       - run: npm ci
 
-      - name: Publish (fails without NPM_TOKEN)
+      # npm Trusted Publishing (OIDC) requires npm >= 11.5.1. Node 22 ships with npm 10.x, so
+      # upgrade npm after the install/build steps (which stay on the CI-tested npm) and right
+      # before publishing.
+      - name: Upgrade npm for Trusted Publishing (OIDC)
+        run: npm install -g npm@11
+
+      - name: Publish via npm Trusted Publishing (OIDC)
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
         run: |
-          if [ -z "${NODE_AUTH_TOKEN//[[:space:]]/}" ]; then
-            echo "::error::NPM_TOKEN is missing or blank — the gates passed but NOTHING was published. \
-          Set the repository secret to a valid npm automation token, then re-run this job."
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || [ -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]; then
+            echo "::error::GitHub OIDC token environment is missing (id-token: write is required for npm Trusted Publishing) — the gates passed but NOTHING was published."
             exit 1
           fi
+          npm_version="$(npm --version)"
+          node -e '
+            const [maj, min, pat] = process.argv[1].split("-")[0].split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            if (!ok) {
+              console.error(`::error::npm ${process.argv[1]} does not support Trusted Publishing (requires >= 11.5.1) — NOTHING was published.`);
+              process.exit(1);
+            }
+          ' "$npm_version"
           # `changeset publish` exits 0 when it publishes NOTHING — it only warns that a
           # version is already on npm. v2.10.0 shipped exactly that way: a green Release
           # run that published nothing, because the a11y branch had already claimed the

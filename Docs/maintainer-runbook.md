@@ -205,11 +205,18 @@ The flow:
    a11y. Only if that passes does the `publish` job run `npx changeset publish`, which
    pushes any package whose version isn't yet on npm.
 
-The publish step **fails closed**: if the `NPM_TOKEN` secret is missing or blank, the
-gates still run but the run goes red with an error, because nothing was published. It
-used to skip with a notice and exit 0, which let `v2.16.0` go green with no package on
-npm. After fixing the secret, re-run the failed `publish` job for the same tag. Always
-confirm the version with `npm view @tensor_1/tokens version` afterwards.
+The publish step uses **npm Trusted Publishing (GitHub Actions OIDC)** — no static
+`NPM_TOKEN` secret to rotate. Both `@tensor_1/tokens` and `@tensor_1/react` must list
+`COx-ORG-H` / `UIx` / `release.yml` under **Settings → Trusted Publisher → GitHub Actions**
+on npmjs.com, and the `publish` job upgrades to `npm@11` (`>= 11.5.1`) before calling
+`npx changeset publish` (provenance is generated automatically).
+
+The publish step **fails closed**: if OIDC is unavailable, npm is older than `11.5.1`, or
+`changeset publish` reports no unpublished versions, the run goes red with an error instead
+of succeeding silently (as `v2.10.0` and `v2.16.0` once did). After fixing any Trusted
+Publisher configuration issue on npmjs.com, re-run the failed `publish` job for the same
+tag. Always confirm the version with `npm view @tensor_1/tokens version` and
+`npm view @tensor_1/react version` afterwards.
 
 To queue a release from a feature branch, add a changeset while you work:
 
