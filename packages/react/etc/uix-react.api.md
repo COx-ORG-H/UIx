@@ -670,10 +670,10 @@ export interface AuditLogProps extends Omit<HTMLAttributes<HTMLElement>, 'childr
 }
 
 // @public
-export function Avatar(input: AvatarProps): react.JSX.Element;
+export function Avatar(input: AvatarProps): ReactElement;
 
 // @public
-export function AvatarGroup(input: AvatarGroupProps): react.JSX.Element;
+export function AvatarGroup(input: AvatarGroupProps): ReactElement;
 
 // @public (undocumented)
 export interface AvatarGroupProps extends HTMLAttributes<HTMLSpanElement> {
@@ -689,11 +689,12 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
     // (undocumented)
     alt?: string;
     children?: ReactNode;
+    decoding?: 'async' | 'sync' | 'auto';
+    loading?: 'lazy' | 'eager';
     onlineLabel?: string;
     presence?: AvatarPresence;
     presenceLabels?: Partial<Record<AvatarPresence, string>>;
     size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | number;
-    // (undocumented)
     src?: string;
     status?: boolean;
 }
@@ -6562,7 +6563,7 @@ export function prefersReducedMotion(): boolean;
 export function prefersReducedTransparency(): boolean;
 
 // @public
-export function PresenceDot(input: PresenceDotProps): react.JSX.Element;
+export function PresenceDot(input: PresenceDotProps): ReactElement;
 
 // @public (undocumented)
 export interface PresenceDotProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
@@ -10877,7 +10878,7 @@ export interface UseOptimisticValueResult<T> {
 export function usePluralLabel(): (label: UixCountLabel, count: number, one?: string) => string;
 
 // @public
-export function UserChip(input: UserChipProps): react.JSX.Element;
+export function UserChip(input: UserChipProps): ReactElement;
 
 // @public (undocumented)
 export interface UserChipProps extends HTMLAttributes<HTMLSpanElement> {

@@ -6,16 +6,21 @@
 
 import { CSSProperties } from 'react';
 import { ECharts } from 'echarts';
+import * as echarts_2 from 'echarts/core';
 import { EChartsOption } from 'echarts';
 import { HTMLAttributes } from 'react';
 import * as react from 'react';
+import { ReactElement } from 'react';
 import { ReactNode } from 'react';
 
 // @public
-export function Chart(props: ChartProps): react.JSX.Element;
+export function Chart(props: ChartProps): ReactElement;
 
 // @public
 export type ChartEventHandler = (params: unknown) => void;
+
+// @public (undocumented)
+export type ChartExtension = Parameters<typeof echarts_2.use>[0];
 
 // @public
 export interface ChartLabels {
@@ -151,7 +156,7 @@ export interface GlanceChartBaseProps {
 export type GlanceFormat = (value: number) => string;
 
 // @public
-export function GlanceLineChart(props: GlanceLineChartProps): react.JSX.Element;
+export function GlanceLineChart(props: GlanceLineChartProps): ReactElement;
 
 // @public (undocumented)
 export interface GlanceLineChartProps extends GlanceLineInput, GlanceChartBaseProps {
@@ -196,7 +201,7 @@ export function mergeChartTheme(theme: EChartsOption, option: EChartsOption): EC
 export const PAIRED_BARS_MAX_BUCKETS = 12;
 
 // @public
-export function PairedBarChart(props: PairedBarChartProps): react.JSX.Element;
+export function PairedBarChart(props: PairedBarChartProps): ReactElement;
 
 // @public (undocumented)
 export interface PairedBarChartProps extends PairedBarsInput, GlanceChartBaseProps {
@@ -221,6 +226,9 @@ export interface PairedBarsInput {
 
 // @public
 export function pairedBarsOption(k: UixChartTokens, input: PairedBarsInput, motion?: GlanceMotion): EChartsOption;
+
+// @public
+export function registerChartExtensions(extensions: ChartExtension): void;
 
 // @public
 export function uixChartAreaGradient(color: string): {

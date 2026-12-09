@@ -1,29 +1,16 @@
 #!/usr/bin/env node
-/* Bundle budget for the main `@tensor_1/react` entry (roadmap #22). The chart entries have hard
- * limits in check-chart-preset-size.mjs; the main entry is a moving target that grows with every
- * component, so it is gated the way the CSS budget gates a stylesheet (packages/tokens/scripts/
- * size-report.mjs): a committed baseline, a per-metric tolerance, an --update that rewrites only
- * what moved.
- *
- * What is measured — each one an esbuild bundle of the BUILT dist (run the build first), minified,
- * for the browser, with every peer dependency external (React, ReactDOM, ECharts, Tiptap, marked,
- * the emoji data), as an application bundler would see it:
- *   • main (everything)    dist/index.js as an entry: every export kept. The ceiling a product
- *                          pays if it imports the whole surface, and the number that moves when a
- *                          component is added.
- *   • main → Button only   `export { Button } from 'dist/index.js'`. A tree-shaking probe: a module
- *                          with a top-level side effect (or a lost `sideEffects: false`) drags most
- *                          of the kit into a one-component import and shows up here first.
- * For each: minified bytes, gzip (level 9) and Brotli (quality 11, text mode), pinned so the numbers
- * are the same on every machine. The transport usually ships fewer bytes; this is a stable floor.
+/* Bundle budget for `@tensor_1/react` entries (roadmap #22 + bundle audit).
+ * The chart entries have hard limits with ECharts bundled in check-chart-preset-size.mjs;
+ * every other entry and tree-shaking probe is gated here against `etc/entry-size.baseline.json`
+ * (max(2%, 512 B) tolerance) plus structural checks ensuring lazy/zero-data subpaths never
+ * pull heavy peer payloads into initial chunks.
  *
  * Modes:
  *   (default)  print the table.
- *   --check    fail when any metric of any entry grew past max(2% of its baseline, 512 B), or an
- *              entry was added or removed without --update.
- *   --update   rewrite only the entries that are out of tolerance (either way), new or gone; the
- *              rest keep their recorded numbers byte for byte, so the diff is what this change moved.
- *   --json     with the default mode: print the measurements as JSON instead of the table.
+ *   --check    fail when any metric grew past max(2% of its baseline, 512 B), an entry was
+ *              added or removed without --update, or a subpath isolation invariant broke.
+ *   --update   rewrite only the entries that moved past tolerance, new or gone.
+ *   --json     print measurements as JSON.
  *
  * Baseline: packages/react/etc/entry-size.baseline.json.   npm run size / npm run size:update */
 import { build } from 'esbuild';
@@ -40,15 +27,50 @@ export const TOLERANCE_PCT = 0.02;
 export const TOLERANCE_MIN_BYTES = 512;
 export const tolerance = (baseline) => Math.max(Math.ceil(baseline * TOLERANCE_PCT), TOLERANCE_MIN_BYTES);
 
-const INDEX = join(PKG, 'dist', 'index.js').replaceAll('\\', '/');
+const distFile = (rel) => join(PKG, 'dist', rel).replaceAll('\\', '/');
+const INDEX = distFile('index.js');
+const EMOJI = distFile('emoji.js');
+const REACTION_BAR = distFile('components/ReactionBar.js');
+const RICH_TEXT = distFile('rich-text.js');
+const MARKDOWN = distFile('markdown.js');
+const ICONS = distFile('icons.js');
+const ICONS_INTRINSIC = distFile('icons-intrinsic.js');
+
+const REACT_ONLY_EXTERNAL = ['react', 'react-dom', 'react/jsx-runtime'];
+
 const ENTRIES = {
-  'main (everything)': { entryPoints: [INDEX] },
-  'main → Button only': { stdin: { contents: `export { Button } from ${JSON.stringify(INDEX)};`, resolveDir: PKG, loader: 'js' } },
+  'main (everything)': { input: { entryPoints: [INDEX] }, peersExternal: true },
+  'main → Button only': { input: { stdin: { contents: `export { Button } from ${JSON.stringify(INDEX)};`, resolveDir: PKG, loader: 'js' } }, peersExternal: true },
+  'main → Avatar only': { input: { stdin: { contents: `export { Avatar } from ${JSON.stringify(INDEX)};`, resolveDir: PKG, loader: 'js' } }, peersExternal: true },
+  'emoji → ReactionPills only': {
+    input: { stdin: { contents: `export { ReactionPills } from ${JSON.stringify(EMOJI)};`, resolveDir: PKG, loader: 'js' } },
+    peersExternal: false,
+    forbidInitialInputs: [/emojibase-data/, /[\\/]EmojiPicker\.js$/, /[\\/]emoji-model\.js$/],
+  },
+  'emoji → ReactionBar (initial)': {
+    input: { entryPoints: [REACTION_BAR] },
+    peersExternal: false,
+    splitting: true,
+    forbidInitialInputs: [/emojibase-data/, /[\\/]EmojiPicker\.js$/, /[\\/]emoji-model\.js$/],
+  },
+  'rich-text → Fallback only': {
+    input: { stdin: { contents: `export { RichTextEditorFallback } from ${JSON.stringify(RICH_TEXT)};`, resolveDir: PKG, loader: 'js' } },
+    peersExternal: false,
+    forbidInitialInputs: [/@tiptap/, /prosemirror/, /emojibase-data/, /[\\/]marked[\\/]/, /[\\/]EmojiPicker\.js$/],
+  },
+  'rich-text (initial, peers bundled)': {
+    input: { entryPoints: [RICH_TEXT] },
+    peersExternal: false,
+    splitting: true,
+    forbidInitialInputs: [/@tiptap[\\/]extension-emoji/, /[\\/]emoji-items\.js$/, /emojibase-data/, /[\\/]EmojiPicker\.js$/],
+  },
+  'markdown': { input: { entryPoints: [MARKDOWN] }, peersExternal: false },
+  'icons': { input: { entryPoints: [ICONS] }, peersExternal: true },
+  'icons/intrinsic': { input: { entryPoints: [ICONS_INTRINSIC] }, peersExternal: true },
 };
 
 function peerExternals() {
   const pkg = JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8'));
-  // a peer and every subpath of it (react/jsx-runtime, echarts/core, @tiptap/pm/state, emojibase-data/…)
   return Object.keys(pkg.peerDependencies ?? {}).flatMap((name) => [name, `${name}/*`]);
 }
 
@@ -66,20 +88,64 @@ export function compress(bytes) {
   };
 }
 
+/** Collect every output chunk statically reachable from the entry chunk (excluding dynamic import() chunks). */
+function initialOutputGraph(metafile, outputFiles) {
+  const outs = Object.entries(metafile.outputs);
+  const entryOut = outs.find(([, o]) => o.entryPoint) ?? outs[0];
+  const staticPaths = new Set([entryOut[0]]);
+  const queue = [entryOut[0]];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const imp of metafile.outputs[cur]?.imports ?? []) {
+      if (imp.external || imp.kind === 'dynamic-import') continue;
+      if (!staticPaths.has(imp.path)) {
+        staticPaths.add(imp.path);
+        queue.push(imp.path);
+      }
+    }
+  }
+  const buffers = [];
+  const inputs = new Set();
+  for (const rel of staticPaths) {
+    const file = outputFiles.find((f) => f.path.replaceAll('\\', '/').endsWith(rel));
+    if (file) buffers.push(Buffer.from(file.contents));
+    for (const inp of Object.keys(metafile.outputs[rel]?.inputs ?? {})) inputs.add(inp);
+  }
+  return { bytes: Buffer.concat(buffers), inputs: [...inputs] };
+}
+
 async function measureAll() {
   if (!existsSync(INDEX)) {
     throw new Error('packages/react/dist/index.js is missing — run `npm run build:react` (or `npm run build -w @tensor_1/react`) first.');
   }
-  const external = peerExternals();
+  const allPeers = peerExternals();
   const out = {};
-  for (const [name, input] of Object.entries(ENTRIES)) {
+  const invariants = [];
+  for (const [name, spec] of Object.entries(ENTRIES)) {
     const result = await build({
-      ...input, bundle: true, minify: true, write: false, platform: 'browser', format: 'esm', target: 'es2020',
-      charset: 'utf8', external, logLevel: 'silent', define: { 'process.env.NODE_ENV': '"production"' },
+      ...spec.input,
+      bundle: true,
+      minify: true,
+      splitting: Boolean(spec.splitting),
+      outdir: 'out',
+      write: false,
+      metafile: true,
+      platform: 'browser',
+      format: 'esm',
+      target: 'es2020',
+      charset: 'utf8',
+      external: spec.peersExternal ? allPeers : REACT_ONLY_EXTERNAL,
+      logLevel: 'silent',
+      define: { 'process.env.NODE_ENV': '"production"' },
     });
-    out[name] = compress(result.outputFiles[0].contents);
+    const { bytes, inputs } = initialOutputGraph(result.metafile, result.outputFiles);
+    out[name] = compress(bytes);
+    for (const pattern of spec.forbidInitialInputs ?? []) {
+      const hit = inputs.find((file) => pattern.test(file));
+      if (hit) invariants.push(`${name}: forbidden module ${hit} leaked into initial chunk (matched ${pattern})`);
+    }
   }
-  return out;
+  return { sizes: out, invariants };
 }
 
 /** The problems --check reports, as lines; empty when everything is within tolerance. */
@@ -118,7 +184,7 @@ const kb = (n) => `${(n / 1000).toFixed(2)} kB`;
 
 function printTable(sizes, baseline) {
   const w = Math.max(...Object.keys(sizes).map((n) => n.length));
-  console.log(`\n@tensor_1/react entry sizes (esbuild, minified, peers external; gzip 9, brotli 11):\n`);
+  console.log(`\n@tensor_1/react entry sizes (esbuild, minified; gzip 9, brotli 11):\n`);
   console.log(`  ${'entry'.padEnd(w)}  ${'min'.padStart(10)}  ${'gzip'.padStart(10)}  ${'brotli'.padStart(10)}  vs baseline (brotli)`);
   for (const [name, s] of Object.entries(sizes)) {
     const base = baseline?.[name];
@@ -135,16 +201,16 @@ function loadBaseline() {
 function serialize(sizes) {
   return JSON.stringify({
     _note:
-      'Bundle budget for the main @tensor_1/react entry (roadmap #22). Written by `npm run size:update -w @tensor_1/react` ' +
-      '(scripts/entry-size.mjs --update). Bytes of an esbuild bundle of dist/, minified, peers external; gzip level 9, brotli quality 11. ' +
-      `\`npm run size\` fails when a metric grows past max(${TOLERANCE_PCT * 100}%, ${TOLERANCE_MIN_BYTES} B) of these numbers. ` +
-      '--update rewrites only the entries that moved past the tolerance.',
+      'Bundle budget for @tensor_1/react entries (roadmap #22 + bundle audit). Written by `npm run size:update -w @tensor_1/react` ' +
+      '(scripts/entry-size.mjs --update). Bytes of an esbuild bundle of dist/, minified; gzip level 9, brotli quality 11. ' +
+      `\`npm run size\` fails when a metric grows past max(${TOLERANCE_PCT * 100}%, ${TOLERANCE_MIN_BYTES} B) of these numbers ` +
+      'or when a lazy/zero-data subpath leaks heavy peer modules into its initial chunk.',
     sizes,
   }, null, 2) + '\n';
 }
 
 async function main(args) {
-  const current = await measureAll();
+  const { sizes: current, invariants } = await measureAll();
   const baseline = loadBaseline();
   if (args.includes('--update')) {
     const { next, changed } = nextBaseline(baseline ?? {}, current);
@@ -156,15 +222,15 @@ async function main(args) {
   if (args.includes('--check')) {
     if (!baseline) { console.error(`✗ entry-size baseline not found: ${BASELINE_REL} — run \`npm run size:update -w @tensor_1/react\`.`); return 1; }
     printTable(current, baseline);
-    const problems = compare(baseline, current);
+    const problems = [...invariants, ...compare(baseline, current)];
     if (problems.length) {
       console.error(`✗ entry-size FAILED — ${problems.length} problem(s):`);
       for (const p of problems) console.error(`  • ${p}`);
       console.error('\n  A deliberate growth (a new component): run `npm run size:update -w @tensor_1/react` and commit the baseline with the change.');
-      console.error('  Unexpected growth of "Button only": a module with a top-level side effect, or an import that pulls a large module into a small one.');
+      console.error('  Unexpected growth or leaked module: check sideEffects hygiene and dynamic import boundaries.');
       return 1;
     }
-    console.log(`✓ entry-size OK — every entry within max(${TOLERANCE_PCT * 100}%, ${TOLERANCE_MIN_BYTES} B) of ${BASELINE_REL}.`);
+    console.log(`✓ entry-size OK — every entry within max(${TOLERANCE_PCT * 100}%, ${TOLERANCE_MIN_BYTES} B) of ${BASELINE_REL} and all subpath isolation invariants passed.`);
     return 0;
   }
   if (args.includes('--json')) console.log(JSON.stringify(current, null, 2));

@@ -6,6 +6,7 @@
  * linked axis pointer, SVG only. Budget ≤ 185 kB Brotli (scripts/check-chart-preset-size.mjs); the
  * lean `chart/preset` stays ≤ 170 kB.
  */
+import type { ReactElement } from 'react';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
@@ -25,37 +26,42 @@ import type { ChartEngine, ChartProps } from './components/ChartCore.js';
 import { ChartPanelsCore, CorrelationScatterCore } from './components/ChartPanels.js';
 import type { ChartPanelsProps, CorrelationScatterProps } from './components/ChartPanels.js';
 
-echarts.use([
-  BarChart,
-  LineChart,
-  ScatterChart,
-  AxisPointerComponent,
-  DataZoomInsideComponent,
-  GridComponent,
-  LegendComponent,
-  MarkAreaComponent,
-  MarkLineComponent,
-  MarkPointComponent,
-  TooltipComponent,
-  VisualMapPiecewiseComponent,
-  SVGRenderer,
-]);
-
-const analyticEngine = echarts as unknown as ChartEngine;
+let registered = false;
+function ensureAnalyticEngine(): ChartEngine {
+  if (!registered) {
+    registered = true;
+    echarts.use([
+      BarChart,
+      LineChart,
+      ScatterChart,
+      AxisPointerComponent,
+      DataZoomInsideComponent,
+      GridComponent,
+      LegendComponent,
+      MarkAreaComponent,
+      MarkLineComponent,
+      MarkPointComponent,
+      TooltipComponent,
+      VisualMapPiecewiseComponent,
+      SVGRenderer,
+    ]);
+  }
+  return echarts as unknown as ChartEngine;
+}
 
 /** Chart on the analytic build: everything the lean preset has for line and bar, plus the overlays. */
-export function Chart(props: ChartProps) {
-  return <ChartCore {...props} engine={analyticEngine} />;
+export function Chart(props: ChartProps): ReactElement {
+  return <ChartCore {...props} engine={ensureAnalyticEngine()} />;
 }
 
 /** Aligned panels on one x axis with one crosshair; thresholds, events, forecasts, comparison, partial period. */
-export function ChartPanels(props: ChartPanelsProps) {
-  return <ChartPanelsCore {...props} engine={analyticEngine} />;
+export function ChartPanels(props: ChartPanelsProps): ReactElement {
+  return <ChartPanelsCore {...props} engine={ensureAnalyticEngine()} />;
 }
 
 /** Two variables against each other: dots, OLS trend, r and n, percentiles, thresholds, a breaking point. */
-export function CorrelationScatter(props: CorrelationScatterProps) {
-  return <CorrelationScatterCore {...props} engine={analyticEngine} />;
+export function CorrelationScatter(props: CorrelationScatterProps): ReactElement {
+  return <CorrelationScatterCore {...props} engine={ensureAnalyticEngine()} />;
 }
 
 export { ChartLegend, ChartLegendItem, ChartMetric, DEFAULT_CHART_LABELS, uixChartPalette } from './components/ChartCore.js';

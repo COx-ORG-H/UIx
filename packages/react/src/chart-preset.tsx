@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactElement } from 'react';
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart, PieChart } from 'echarts/charts';
 import {
@@ -16,34 +17,39 @@ import type { ChartEngine, ChartProps } from './components/ChartCore.js';
 import { GlanceLineChartCore, PairedBarChartCore } from './components/GlanceCharts.js';
 import type { GlanceLineChartProps, PairedBarChartProps } from './components/GlanceCharts.js';
 
-echarts.use([
-  BarChart,
-  LineChart,
-  PieChart,
-  DatasetComponent,
-  GridComponent,
-  LegendComponent,
-  TitleComponent,
-  TooltipComponent,
-  TransformComponent,
-  SVGRenderer,
-]);
-
-const presetEngine = echarts as unknown as ChartEngine;
+let registered = false;
+function ensurePresetEngine(): ChartEngine {
+  if (!registered) {
+    registered = true;
+    echarts.use([
+      BarChart,
+      LineChart,
+      PieChart,
+      DatasetComponent,
+      GridComponent,
+      LegendComponent,
+      TitleComponent,
+      TooltipComponent,
+      TransformComponent,
+      SVGRenderer,
+    ]);
+  }
+  return echarts as unknown as ChartEngine;
+}
 
 /** Lean SVG adapter: line, bar, pie, dataset, grid, legend, title, and tooltip. */
-export function Chart(props: ChartProps) {
-  return <ChartCore {...props} engine={presetEngine} />;
+export function Chart(props: ChartProps): ReactElement {
+  return <ChartCore {...props} engine={ensurePresetEngine()} />;
 }
 
 /** A glance line (calm kit 2.56) on the lean preset. Put it in a `ChartCard`. */
-export function GlanceLineChart(props: GlanceLineChartProps) {
-  return <GlanceLineChartCore {...props} engine={presetEngine} />;
+export function GlanceLineChart(props: GlanceLineChartProps): ReactElement {
+  return <GlanceLineChartCore {...props} engine={ensurePresetEngine()} />;
 }
 
 /** Paired bars (calm kit 2.56) on the lean preset, up to 12 buckets. Put it in a `ChartCard`. */
-export function PairedBarChart(props: PairedBarChartProps) {
-  return <PairedBarChartCore {...props} engine={presetEngine} />;
+export function PairedBarChart(props: PairedBarChartProps): ReactElement {
+  return <PairedBarChartCore {...props} engine={ensurePresetEngine()} />;
 }
 
 export { ChartLegend, ChartLegendItem, ChartMetric, DEFAULT_CHART_LABELS, uixChartPalette } from './components/ChartCore.js';

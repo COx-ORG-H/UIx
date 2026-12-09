@@ -35,8 +35,19 @@ test('--update rewrites only the entries that moved past the tolerance, either w
   assert.equal(changed.length, 1);
 });
 
-test('the committed baseline lists both entries with every metric', () => {
+test('the committed baseline lists every tracked entry with every metric', () => {
   const { sizes } = JSON.parse(readFileSync(new URL('../etc/entry-size.baseline.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(sizes).sort(), ['main (everything)', 'main → Button only']);
+  assert.deepEqual(Object.keys(sizes).sort(), [
+    'emoji → ReactionBar (initial)',
+    'emoji → ReactionPills only',
+    'icons',
+    'icons/intrinsic',
+    'main (everything)',
+    'main → Avatar only',
+    'main → Button only',
+    'markdown',
+    'rich-text (initial, peers bundled)',
+    'rich-text → Fallback only',
+  ]);
   for (const entry of Object.values(sizes)) for (const m of ['min', 'gzip', 'brotli']) assert.ok(Number.isInteger(entry[m]) && entry[m] > 0);
 });

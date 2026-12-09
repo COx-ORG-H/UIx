@@ -163,7 +163,7 @@ try {
 
   step('2. ESM import (runtime)');
   execFileSync(process.execPath, ['--input-type=module', '-e',
-    "import { Button, Pipeline, Flow } from '@tensor_1/react'; import { Chart, ChartMetric } from '@tensor_1/react/chart'; import { Chart as PresetChart, ChartLegend } from '@tensor_1/react/chart/preset'; import { cssVar } from '@tensor_1/tokens/ts'; import { ShieldCheckIcon, Icon, ICON_GLYPHS } from '@tensor_1/react/icons'; if(!ShieldCheckIcon||!Icon||!ICON_GLYPHS['shield-check']) process.exit(3); if(!Button||!Pipeline||!Flow||!Chart||!ChartMetric||!PresetChart||!ChartLegend||!cssVar?.accent) process.exit(3);"],
+    "import { Button, Pipeline, Flow } from '@tensor_1/react'; import { Chart, ChartMetric, registerChartExtensions } from '@tensor_1/react/chart'; import { Chart as PresetChart, ChartLegend } from '@tensor_1/react/chart/preset'; import { cssVar } from '@tensor_1/tokens/ts'; import { ShieldCheckIcon, Icon, ICON_GLYPHS } from '@tensor_1/react/icons'; if(!ShieldCheckIcon||!Icon||!ICON_GLYPHS['shield-check']) process.exit(3); if(!Button||!Pipeline||!Flow||!Chart||!ChartMetric||!registerChartExtensions||!PresetChart||!ChartLegend||!cssVar?.accent) process.exit(3);"],
     { cwd: tmp, stdio: 'inherit' });
 
   step('3. CJS require + 4. export resolution');
@@ -220,7 +220,7 @@ try {
   if (BUN_CLI) execFileSync(BUN_CLI, ['add', '--no-save', '--silent', ...peers], { cwd: tmp, stdio: 'inherit' });
   else npm(['install', '--no-save', '--no-audit', '--no-fund', '--prefer-offline', '--silent', ...peers], { cwd: tmp, stdio: 'inherit' });
   execFileSync(process.execPath, ['--input-type=module', '-e',
-    "import { RichTextEditor, roundTripMarkdown } from '@tensor_1/react/rich-text'; import { EmojiPicker, ReactionBar, loadEmojiData } from '@tensor_1/react/emoji'; const md = 'Grüße {{name}} 👩‍💻\\n\\n| a | b |\\n|:-|-:|\\n| 1 | 2 |\\n'; if (!RichTextEditor || !EmojiPicker || !ReactionBar || !loadEmojiData || (await roundTripMarkdown(md)) !== md) process.exit(7);"],
+    "import { RichTextEditor, RichTextEditorFallback, roundTripMarkdown } from '@tensor_1/react/rich-text'; import { EmojiPicker, ReactionBar, ReactionPills, loadEmojiData } from '@tensor_1/react/emoji'; const md = 'Grüße {{name}} 👩‍💻\\n\\n| a | b |\\n|:-|-:|\\n| 1 | 2 |\\n'; if (!RichTextEditor || !RichTextEditorFallback || !EmojiPicker || !ReactionBar || !ReactionPills || !loadEmojiData || (await roundTripMarkdown(md)) !== md) process.exit(7);"],
     { cwd: tmp, stdio: 'inherit' });
   execFileSync(process.execPath, ['-e',
     "const r = require('@tensor_1/react/rich-text'); const e = require('@tensor_1/react/emoji'); if (!r.RichTextEditor || !r.roundTripMarkdown || !e.ReactionBar) process.exit(7);"],

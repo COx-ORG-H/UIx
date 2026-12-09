@@ -13,11 +13,12 @@ import { MarkAreaComponentOption } from 'echarts';
 import { MarkLineComponentOption } from 'echarts';
 import { MarkPointComponentOption } from 'echarts';
 import * as react from 'react';
+import { ReactElement } from 'react';
 import { ReactNode } from 'react';
 import { ScatterSeriesOption } from 'echarts';
 
 // @public
-export function Chart(props: ChartProps): react.JSX.Element;
+export function Chart(props: ChartProps): ReactElement;
 
 // @public (undocumented)
 export const CHART_PANELS_LAYOUT: {
@@ -190,7 +191,7 @@ export interface ChartPanel {
 }
 
 // @public
-export function ChartPanels(props: ChartPanelsProps): react.JSX.Element;
+export function ChartPanels(props: ChartPanelsProps): ReactElement;
 
 // @public
 export interface ChartPanelSeries {
@@ -387,7 +388,7 @@ export interface CorrelationPoint {
 }
 
 // @public
-export function CorrelationScatter(props: CorrelationScatterProps): react.JSX.Element;
+export function CorrelationScatter(props: CorrelationScatterProps): ReactElement;
 
 // @public (undocumented)
 export interface CorrelationScatterLabels {

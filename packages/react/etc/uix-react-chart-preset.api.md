@@ -9,10 +9,11 @@ import { ECharts } from 'echarts';
 import { EChartsOption } from 'echarts';
 import { HTMLAttributes } from 'react';
 import * as react from 'react';
+import { ReactElement } from 'react';
 import { ReactNode } from 'react';
 
 // @public
-export function Chart(props: ChartProps): react.JSX.Element;
+export function Chart(props: ChartProps): ReactElement;
 
 // @public
 export type ChartEventHandler = (params: unknown) => void;
@@ -151,7 +152,7 @@ export interface GlanceChartBaseProps {
 export type GlanceFormat = (value: number) => string;
 
 // @public
-export function GlanceLineChart(props: GlanceLineChartProps): react.JSX.Element;
+export function GlanceLineChart(props: GlanceLineChartProps): ReactElement;
 
 // @public (undocumented)
 export interface GlanceLineChartProps extends GlanceLineInput, GlanceChartBaseProps {
@@ -196,7 +197,7 @@ export function mergeChartTheme(theme: EChartsOption, option: EChartsOption): EC
 export const PAIRED_BARS_MAX_BUCKETS = 12;
 
 // @public
-export function PairedBarChart(props: PairedBarChartProps): react.JSX.Element;
+export function PairedBarChart(props: PairedBarChartProps): ReactElement;
 
 // @public (undocumented)
 export interface PairedBarChartProps extends PairedBarsInput, GlanceChartBaseProps {
