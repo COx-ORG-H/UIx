@@ -400,6 +400,13 @@ ADDITIONAL_EXAMPLES.push({
   html: selectStatesMarkup,
 });
 
+ADDITIONAL_EXAMPLES.push({
+  module: "area-mark",
+  route: "examples-navigation",
+  title: "Area mark",
+  html: '<div style="display:flex;align-items:center;gap:var(--uix-space-3)"><span class="uix-area-mark uix-area-mark--sm" data-area="1" role="img" aria-label="Area 1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></span><span class="uix-area-mark" data-area="2" role="img" aria-label="Area 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></span><span class="uix-area-mark uix-area-mark--lg" data-area="3" role="img" aria-label="Area 3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3 4 7v6c0 5 3.5 7.5 8 8 4.5-.5 8-3 8-8V7l-8-4Z"/></svg></span><span class="uix-area-mark" data-area="4" role="img" aria-label="Area 4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 19h16M6 15l4-4 4 3 4-6"/></svg></span><span class="uix-area-mark" data-area="5" role="img" aria-label="Area 5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></span><span class="uix-area-mark" data-area="6" role="img" aria-label="Area 6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg></span></div>',
+});
+
 forms.html = forms.html.replace('id="rs-type" popover class="uix-cmdk"', 'id="rs-type" popover class="uix-popover uix-cmdk"');
 
 const colorPicker = SHOWCASE_PAGES.find((page) => page.slug === "examples-color-picker");

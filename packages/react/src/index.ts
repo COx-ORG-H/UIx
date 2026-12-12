@@ -221,6 +221,8 @@ export type { TabsProps, TabProps, TabPanelProps } from './components/Tabs.js';
 export { AppShell } from './components/AppShell.js';
 export type { AppShellProps, ShellNav } from './components/AppShell.js';
 
+export { AreaMark } from './components/AreaMark.js';
+export type { AreaMarkProps, AreaMarkSize, AreaSlot } from './components/AreaMark.js';
 export { Sidebar, SidebarSection, NavItem, NavGroup, SubNavItem } from './components/Sidebar.js';
 export { SidebarToolbar, SidebarToolbarBadge } from './components/SidebarToolbar.js';
 export type { SidebarToolbarProps, SidebarToolbarBadgeProps } from './components/SidebarToolbar.js';

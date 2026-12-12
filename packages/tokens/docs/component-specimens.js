@@ -119,6 +119,10 @@ export const COMPONENT_SPECIMENS = {
     "selector": ".uix-shell",
     "parts": [".uix-shell", "[data-shell-viewport-example]"]
   },
+  "area-mark": {
+    "route": "examples-navigation",
+    "selector": ".uix-area-mark"
+  },
   "sidebar": {
     "route": "examples-navigation",
     "selector": ".uix-sidebar",

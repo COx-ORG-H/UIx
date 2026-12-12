@@ -1,5 +1,12 @@
 # @tensor_1/tokens
 
+## 2.79.0
+
+### Minor Changes
+
+- Add the six-slot area spatial orientation system (`--uix-area-1..6`, `-bg`, `-border`, `[data-area]`, `[data-area-edge]`, and `<AreaMark>`). Migrate `sidebar.css` and `NavGroup` / `NavItem` off `--uix-chart-*` onto `--uix-area-*` with full expanded + collapsed rail parity, WCAG AA (>= 4.5:1) contrast, CVD separation tests, and `forced-colors` support (retaining `data-module-tone` / `moduleTone` as deprecated aliases for one release).
+- 88b326d: Add backwards-compatible modular layered CSS entrypoints (`tokens.css`, `core.css`, `rich-text.css`, `charts.css`, `kanban.css`, `scheduling.css`, `diff.css`, `tree.css`, `editorial.css`, `workspace.css`) alongside the existing combined `styles.css` (`./bundle`) and `components.css` (`./styles`) bundles. Wrap base element resets in `@layer uix-base`, update `sideEffects` to `["*.css", "**/*.css"]`, and enforce a hard Brotli ceiling on `core.css` in `size:css`.
+
 ## 2.78.2
 
 ### Patch Changes

@@ -13,6 +13,7 @@ import { markKeyOpened, watchInputModality } from '../motion.js';
 import { renderUixLink } from '../link.js';
 import type { UixLinkProps, UixRenderLink } from '../link.js';
 import type { KeyShortcut } from './Kbd.js';
+import type { AreaSlot } from './AreaMark.js';
 
 const ChevronIcon = () => (
   <svg className="uix-navgroup__chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden="true">
@@ -123,6 +124,11 @@ export function Sidebar({ collapsed, nav, onToggle, brand, toggleIcon, actions, 
 
 export interface SidebarSectionProps {
   label?: string;
+  /**
+   * Optional area orientation slot (`1`..`6`) for mixed-list rows (e.g. Favourites) so each row's
+   * icon keeps its origin area's colour at rest.
+   */
+  area?: AreaSlot;
   children?: ReactNode;
 }
 
@@ -161,6 +167,11 @@ export interface NavItemProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
    * classes, `aria-current`, `href`, the ref and the children are passed in. Default: a plain `<a>`.
    */
   renderLink?: UixRenderLink;
+  /**
+   * Optional area orientation slot (`1`..`6`) for mixed-list rows (e.g. Favourites) so each row's
+   * icon keeps its origin area's colour at rest.
+   */
+  area?: AreaSlot;
   children?: ReactNode;
 }
 
@@ -193,7 +204,7 @@ function withTrailing(link: ReactNode, trailing: ReactNode) {
  * attributes pass through with `as="button"`.
  */
 export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItemProps>(function NavItem(
-  { icon, badge, active, as: Tag = 'a', description, trailing, renderLink, children, className, ...props },
+  { icon, badge, active, as: Tag = 'a', description, trailing, renderLink, area, children, className, ...props },
   ref,
 ) {
   const text = description == null
@@ -209,6 +220,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
         className={cx('uix-navitem', className)}
         aria-current={active ? 'page' : undefined}
         data-multiline={multiline}
+        data-area={area}
         {...(btnProps as HTMLAttributes<HTMLButtonElement>)}
       >
         {icon && <span className="uix-navitem__icon" aria-hidden="true">{icon}</span>}
@@ -220,7 +232,7 @@ export const NavItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, NavItem
   }
 
   return withTrailing(
-    navLink(renderLink, ref, { className: cx('uix-navitem', className), 'aria-current': active ? 'page' : undefined, 'data-multiline': multiline, ...props }, (
+    navLink(renderLink, ref, { className: cx('uix-navitem', className), 'aria-current': active ? 'page' : undefined, 'data-multiline': multiline, 'data-area': area, ...props }, (
       <>
         {icon && <span className="uix-navitem__icon" aria-hidden="true">{icon}</span>}
         {text}
@@ -240,13 +252,19 @@ export interface NavGroupProps {
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   /**
-   * Optional semantic area palette slot (`1`..`6`) mapped to `--uix-chart-1`..`6` in collapsed
-   * rail mode for tasteful per-area orientation (leading indicator + gentle icon tint).
+   * Optional area orientation slot (`1`..`6`) mapped to `--uix-area-1`..`6` in both expanded and
+   * collapsed rail modes (leading 2px edge + active/hover/rail icon orientation).
    */
-  moduleTone?: 1 | 2 | 3 | 4 | 5 | 6;
+  area?: AreaSlot;
+  /**
+   * Deprecated alias for `area`; emits both `data-area` and `data-module-tone` for one release.
+   * @deprecated Use `area` instead.
+   */
+  moduleTone?: AreaSlot;
 }
 
-export function NavGroup({ icon, label, children, defaultExpanded = true, expanded: controlledExpanded, onExpandedChange, moduleTone }: NavGroupProps) {
+export function NavGroup({ icon, label, children, defaultExpanded = true, expanded: controlledExpanded, onExpandedChange, area, moduleTone }: NavGroupProps) {
+  const resolvedArea = area ?? moduleTone;
   const [internalExpanded, setInternalExpanded] = useState(defaultExpanded);
   const expanded = controlledExpanded ?? internalExpanded;
   const panelId = useId();
@@ -271,7 +289,7 @@ export function NavGroup({ icon, label, children, defaultExpanded = true, expand
   };
 
   return (
-    <div ref={groupRef} className="uix-navgroup" data-plain={icon ? undefined : ''} data-module-tone={moduleTone}>
+    <div ref={groupRef} className="uix-navgroup" data-plain={icon ? undefined : ''} data-area={resolvedArea} data-module-tone={resolvedArea}>
       <button
         ref={triggerRef}
         type="button"
@@ -307,6 +325,11 @@ export interface SubNavItemProps extends AnchorHTMLAttributes<HTMLAnchorElement>
   trailing?: ReactNode;
   /** Your router's link, as on `NavItem` (2.69.1). */
   renderLink?: UixRenderLink;
+  /**
+   * Optional area orientation slot (`1`..`6`) for mixed-list rows (e.g. Favourites) so each row's
+   * icon keeps its origin area's colour at rest.
+   */
+  area?: AreaSlot;
   children?: ReactNode;
 }
 

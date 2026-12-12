@@ -38,6 +38,10 @@
       "subpath": "."
     },
     {
+      "name": "AreaMark",
+      "subpath": "."
+    },
+    {
       "name": "Arrive",
       "subpath": "."
     },
