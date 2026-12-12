@@ -420,3 +420,18 @@ test('Usage roles is a Foundations page: five status roles in order, one critica
   assert.match(html, /usage-roles\.test\.mjs/);
   assert.match(pageContent('button'), /disabledReason/);
 });
+
+test('Area tokens, Area mark and Sidebar document the six-slot area orientation system (2.79)', () => {
+  assert.equal(getPage('area-tokens'), 'area-tokens');
+  assert.match(readFileSync(resolve(docsDirectory, 'docs.js'), 'utf8'), /\{ name: 'Area tokens', slug: 'area-tokens', group: 'Foundations'/);
+  const tokensHtml = pageContent('area-tokens');
+  for (const id of ['palette', 'three-channels', 'hooks', 'gates']) assert.match(tokensHtml, new RegExp(`id="${id}"`), id);
+  for (let slot = 1; slot <= 6; slot += 1) assert.match(tokensHtml, new RegExp(`--uix-area-${slot}`), `slot ${slot}`);
+  assert.match(tokensHtml, /area-palette\.test\.mjs/);
+  assert.match(pageContent('area-mark'), /href="#area-tokens"/);
+  assert.match(pageContent('area-mark'), /AreaMark/);
+  assert.match(pageContent('sidebar'), /sidebar-area-orientation/);
+  assert.match(pageContent('sidebar'), /href="#area-tokens"/);
+  assert.match(pageContent('rules-for-apps'), /id="area-orientation"/);
+  assert.match(pageContent('rules-for-apps'), /area-palette\.test\.mjs/);
+});
