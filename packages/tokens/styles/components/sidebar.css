@@ -257,7 +257,7 @@
      focused, and current row icons take --uix-area while selection background stays brand. */
   .uix-sidebar:not([data-nav="rail"]):not([data-collapsed]) .uix-navgroup:is([data-area], [data-module-tone])::before {
     content: ""; position: absolute; width: 2px; inset-inline-start: 0; inset-block: var(--uix-space-2);
-    border-radius: var(--uix-radius-pill); pointer-events: none;
+    border-radius: var(--uix-radius-pill); pointer-events: none; z-index: var(--uix-z-sticky);
     background: var(--uix-area-border);
     transition: background-color var(--uix-dur-fast) var(--uix-ease-out);
   }
