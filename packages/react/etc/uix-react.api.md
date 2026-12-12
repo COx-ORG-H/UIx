@@ -461,6 +461,24 @@ export interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 // @public
+export const AreaMark: react.ForwardRefExoticComponent<AreaMarkProps & react.RefAttributes<HTMLSpanElement>>;
+
+// @public (undocumented)
+export interface AreaMarkProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
+    area: AreaSlot;
+    icon: ReactNode;
+    label?: string;
+    plain?: boolean;
+    size?: AreaMarkSize;
+}
+
+// @public
+export type AreaMarkSize = 'sm' | 'md' | 'lg';
+
+// @public
+export type AreaSlot = 1 | 2 | 3 | 4 | 5 | 6;
+
+// @public
 export function ariaKeyShortcuts(keys: KeyShortcut, platform: KbdPlatform): string;
 
 // @public
@@ -5919,6 +5937,7 @@ export function NavGroup(input: NavGroupProps): react.JSX.Element;
 
 // @public (undocumented)
 export interface NavGroupProps {
+    area?: AreaSlot;
     // (undocumented)
     children?: ReactNode;
     // (undocumented)
@@ -5929,7 +5948,8 @@ export interface NavGroupProps {
     icon?: ReactNode;
     // (undocumented)
     label: ReactNode;
-    moduleTone?: 1 | 2 | 3 | 4 | 5 | 6;
+    // @deprecated
+    moduleTone?: AreaSlot;
     // (undocumented)
     onExpandedChange?: (expanded: boolean) => void;
 }
@@ -5941,6 +5961,7 @@ export const NavItem: react.ForwardRefExoticComponent<NavItemProps & react.RefAt
 export interface NavItemProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
     // (undocumented)
     active?: boolean;
+    area?: AreaSlot;
     // (undocumented)
     as?: 'a' | 'button';
     // (undocumented)
@@ -8857,6 +8878,7 @@ export function SidebarSection(input: SidebarSectionProps): react.JSX.Element;
 
 // @public (undocumented)
 export interface SidebarSectionProps {
+    area?: AreaSlot;
     // (undocumented)
     children?: ReactNode;
     // (undocumented)
@@ -9372,6 +9394,7 @@ export const SubNavItem: react.ForwardRefExoticComponent<SubNavItemProps & react
 export interface SubNavItemProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
     // (undocumented)
     active?: boolean;
+    area?: AreaSlot;
     // (undocumented)
     as?: 'a' | 'button';
     badge?: ReactNode;

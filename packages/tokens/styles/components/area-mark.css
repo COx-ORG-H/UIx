@@ -1,0 +1,47 @@
+/* uix area orientation (2.79) — AreaMark, [data-area="1..6"] scoped aliases, and [data-area-edge].
+   Depends only on --uix-* tokens. Area colour marks a place (never a status or an action). */
+@layer uix.components {
+  /* Scoped aliases: each slot re-declares --uix-area, --uix-area-bg and --uix-area-border directly
+     on the element so CSS custom-property inheritance never freezes on a root fallback.
+     [data-module-tone] is kept as a deprecated alias for one release. */
+  [data-area="1"], [data-module-tone="1"] { --uix-area: var(--uix-area-1); --uix-area-bg: var(--uix-area-1-bg); --uix-area-border: var(--uix-area-1-border); }
+  [data-area="2"], [data-module-tone="2"] { --uix-area: var(--uix-area-2); --uix-area-bg: var(--uix-area-2-bg); --uix-area-border: var(--uix-area-2-border); }
+  [data-area="3"], [data-module-tone="3"] { --uix-area: var(--uix-area-3); --uix-area-bg: var(--uix-area-3-bg); --uix-area-border: var(--uix-area-3-border); }
+  [data-area="4"], [data-module-tone="4"] { --uix-area: var(--uix-area-4); --uix-area-bg: var(--uix-area-4-bg); --uix-area-border: var(--uix-area-4-border); }
+  [data-area="5"], [data-module-tone="5"] { --uix-area: var(--uix-area-5); --uix-area-bg: var(--uix-area-5-bg); --uix-area-border: var(--uix-area-5-border); }
+  [data-area="6"], [data-module-tone="6"] { --uix-area: var(--uix-area-6); --uix-area-bg: var(--uix-area-6-bg); --uix-area-border: var(--uix-area-6-border); }
+
+  /* Generic 2px leading area edge hook (used by sidebar groups and opt-in shell containers). */
+  [data-area-edge] { position: relative; }
+  [data-area-edge]::before {
+    content: ""; position: absolute; width: 2px; inset-inline-start: 0; inset-block: var(--uix-space-2);
+    border-radius: var(--uix-radius-pill); pointer-events: none;
+    background: var(--uix-area);
+  }
+
+  /* AreaMark: rounded-square tinted icon tile — shape-distinct from StatusDot (circle) and
+     StatusPill (capsule). Three sizes: sm (20px inline), md (24px row/widget), lg (32px header). */
+  .uix-area-mark {
+    display: inline-grid; place-items: center; flex: none;
+    width: 24px; height: 24px;
+    border-radius: var(--uix-radius-sm);
+    background: var(--uix-area-bg);
+    border: 1px solid var(--uix-area-border);
+    color: var(--uix-area);
+  }
+  .uix-area-mark > svg { width: 14px; height: 14px; flex: none; }
+  .uix-area-mark--sm { width: 20px; height: 20px; border-radius: var(--uix-radius-xs); }
+  .uix-area-mark--sm > svg { width: 12px; height: 12px; }
+  .uix-area-mark--lg { width: 32px; height: 32px; border-radius: var(--uix-radius-sm); }
+  .uix-area-mark--lg > svg { width: 18px; height: 18px; }
+  .uix-area-mark[data-plain] { border-color: transparent; }
+
+  /* Inline icon-only tint inside cross-area references (link text stays neutral). */
+  .uix-area-icon { color: var(--uix-area); flex: none; }
+
+  @media (forced-colors: active) {
+    [data-area-edge]::before { forced-color-adjust: none; background: CanvasText; }
+    .uix-area-mark { background: transparent; border-color: CanvasText; color: CanvasText; }
+    .uix-area-icon { color: CanvasText; }
+  }
+}

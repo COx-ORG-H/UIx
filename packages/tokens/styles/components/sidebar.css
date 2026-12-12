@@ -248,37 +248,63 @@
   .uix-sidebar[data-nav="rail"] .uix-navitem { justify-content: center; align-items: center; padding: 0; gap: 0; }
   .uix-sidebar[data-nav="rail"] .uix-sidebar__head { justify-content: center; padding-inline: 0; }
 
-  /* tasteful per-area orientation in collapsed rail mode via semantic chart palette slots */
-  .uix-sidebar [data-module-tone="1"] { --uix-nav-tone: var(--uix-chart-1); }
-  .uix-sidebar [data-module-tone="2"] { --uix-nav-tone: var(--uix-chart-2); }
-  .uix-sidebar [data-module-tone="3"] { --uix-nav-tone: var(--uix-chart-3); }
-  .uix-sidebar [data-module-tone="4"] { --uix-nav-tone: var(--uix-chart-4); }
-  .uix-sidebar [data-module-tone="5"] { --uix-nav-tone: var(--uix-chart-5); }
-  .uix-sidebar [data-module-tone="6"] { --uix-nav-tone: var(--uix-chart-6); }
-  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] { position: relative; }
-  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone]::before {
+  /* Per-area orientation (UIx 2.79) — dedicated --uix-area-1..6 tokens (decoupled from charts).
+     Works in both expanded and collapsed rail modes; [data-module-tone] stays as a deprecated alias. */
+  .uix-sidebar :is([data-area], [data-module-tone]) { position: relative; }
+
+  /* Expanded sidebar: quiet 2px leading spine on collapsed groups, full --uix-area when expanded or
+     holding the current route. Resting row icons inside a single-area group stay neutral; hovered,
+     focused, and current row icons take --uix-area while selection background stays brand. */
+  .uix-sidebar:not([data-nav="rail"]):not([data-collapsed]) .uix-navgroup:is([data-area], [data-module-tone])::before {
     content: ""; position: absolute; width: 2px; inset-inline-start: 0; inset-block: var(--uix-space-2);
-    border-radius: var(--uix-radius-pill); pointer-events: none;
-    background: color-mix(in srgb, var(--uix-nav-tone) 45%, transparent);
+    border-radius: var(--uix-radius-pill); pointer-events: none; z-index: var(--uix-z-sticky);
+    background: var(--uix-area-border);
+    transition: background-color var(--uix-dur-fast) var(--uix-ease-out);
   }
-  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem__icon,
-  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem > svg {
-    color: color-mix(in srgb, var(--uix-nav-tone) 68%, var(--uix-text-muted));
+  .uix-sidebar:not([data-nav="rail"]):not([data-collapsed]) .uix-navgroup:is([data-area], [data-module-tone]):is(:has(> .uix-navgroup__trigger[aria-expanded="true"]), :has([aria-current="page"]))::before {
+    background: var(--uix-area);
+  }
+  .uix-sidebar:not([data-nav="rail"]):not([data-collapsed]) .uix-navgroup:is([data-area], [data-module-tone]) .uix-navitem :is(.uix-navitem__icon, svg) {
     transition: color var(--uix-dur-fast) var(--uix-ease-out);
   }
-  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem:is(:hover, :focus-visible, [aria-current="page"]) :is(.uix-navitem__icon, svg) {
-    color: var(--uix-nav-tone);
+  .uix-sidebar:not([data-nav="rail"]):not([data-collapsed]) .uix-navgroup:is([data-area], [data-module-tone]) .uix-navitem:is(:hover, :focus-visible, [aria-current="page"]) :is(.uix-navitem__icon, svg) {
+    color: var(--uix-area);
   }
+
+  /* Mixed-list items (e.g. Favourites) carrying their own [data-area] keep their origin icon colour at rest. */
+  .uix-sidebar .uix-navitem:is([data-area], [data-module-tone]) :is(.uix-navitem__icon, svg) {
+    color: var(--uix-area);
+  }
+
+  /* Collapsed rail: full-contrast 2px leading bar and icons; current icon sits on the area tile. */
+  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) :is([data-area], [data-module-tone]):not(.uix-navitem)::before {
+    content: ""; position: absolute; width: 2px; inset-inline-start: 0; inset-block: var(--uix-space-2);
+    border-radius: var(--uix-radius-pill); pointer-events: none;
+    background: var(--uix-area);
+  }
+  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) :is([data-area], [data-module-tone]) :is(.uix-navitem__icon, .uix-navitem > svg) {
+    color: var(--uix-area);
+    transition: color var(--uix-dur-fast) var(--uix-ease-out);
+  }
+  :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) :is([data-area], [data-module-tone]) .uix-navitem[aria-current="page"] {
+    background: var(--uix-area-bg);
+    color: var(--uix-area);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .uix-sidebar :is([data-area], [data-module-tone])::before,
+    .uix-sidebar :is([data-area], [data-module-tone]) :is(.uix-navitem__icon, svg) { transition: none; }
+  }
+  :root[data-motion="reduce"] .uix-sidebar :is([data-area], [data-module-tone])::before,
+  :root[data-motion="reduce"] .uix-sidebar :is([data-area], [data-module-tone]) :is(.uix-navitem__icon, svg) { transition: none; }
   @media (forced-colors: active) {
     .uix-sidebar__toolbar-badge { border-color: CanvasText; }
-    :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone]::before {
+    .uix-sidebar :is([data-area], [data-module-tone])::before {
       forced-color-adjust: none; background: CanvasText;
     }
-    :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem__icon,
-    :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem > svg {
+    .uix-sidebar :is([data-area], [data-module-tone]) :is(.uix-navitem__icon, .uix-navitem > svg) {
       color: CanvasText;
     }
-    :is(.uix-sidebar[data-nav="rail"], .uix-sidebar[data-collapsed]) [data-module-tone] .uix-navitem:is(:hover, :focus-visible, [aria-current="page"]) :is(.uix-navitem__icon, svg) {
+    .uix-sidebar :is([data-area], [data-module-tone]) .uix-navitem:is(:hover, :focus-visible, [aria-current="page"]) :is(.uix-navitem__icon, svg) {
       color: Highlight;
     }
   }

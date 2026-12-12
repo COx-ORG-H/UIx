@@ -32,6 +32,7 @@ export const COMPONENT_GUIDANCE = {
   'metric-input': ['Enter a numeric measurement with a unit.', 'The value and unit remain readable together; the application supplies bounds and precision.'],
   form: ['Collect related values for one task.', 'Fields, groups and validation messages follow a consistent layout and reading order.'],
   'app-shell': ['Give an application persistent navigation and a workspace.', 'A sidebar, top bar and content area that establish where the user is working.'],
+  'area-mark': ['Orient people across up to six fixed product areas in headers, breadcrumbs, mixed lists and cross-area references.', 'A rounded-square tinted icon tile using --uix-area-1..6 (distinct from StatusDot circles and StatusPill capsules), never replacing action or status colours.'],
   sidebar: ['Navigate between application destinations.', 'Grouped navigation with current destination, expansion and collapsed-rail states.'],
   breadcrumbs: ['Show a page’s place in a hierarchy.', 'An ordered ancestor trail ending at the current page. Ancestors draw in the link colour without an underline at rest and each has a 24 × 24 px hit area, so the trail reads as the way back; the current page is plain text.'],
   tabs: ['Switch between peer views of the same subject.', 'A selected tab associated with its corresponding content panel.'],

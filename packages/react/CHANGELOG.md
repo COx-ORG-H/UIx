@@ -1,5 +1,17 @@
 # @tensor_1/react
 
+## 2.79.0
+
+### Minor Changes
+
+- Add the six-slot area spatial orientation system (`--uix-area-1..6`, `-bg`, `-border`, `[data-area]`, `[data-area-edge]`, and `<AreaMark>`). Migrate `sidebar.css` and `NavGroup` / `NavItem` off `--uix-chart-*` onto `--uix-area-*` with full expanded + collapsed rail parity, WCAG AA (>= 4.5:1) contrast, CVD separation tests, and `forced-colors` support (retaining `data-module-tone` / `moduleTone` as deprecated aliases for one release).
+- e7ef82b: Optimize client wire bytes across `@tensor_1/react`:
+  - Add zero-data `<ReactionPills>` and lazy-load `EmojiPicker` + `emojibase-data` in `<ReactionBar>` only when opened.
+  - Split `RichTextEditorFallback` into its own dependency-free module (~4.6 kB) and dynamically import `@tiptap/extension-emoji` (~503 kB) + `EmojiPicker` on demand in `RichTextEditor`.
+  - Migrate `@tensor_1/react/chart` from monolithic `echarts` to tree-shaken `echarts/core` with `registerChartExtensions`, and switch chart entry registrations to lazy init for strict `sideEffects: false` hygiene.
+  - Default `<Avatar>` `<img>` elements to `loading="lazy" decoding="async"` with intrinsic `width`/`height` dimensions.
+  - Expand subpath isolation tests and CI bundle-size budgets across core and all subpaths.
+
 ## 2.78.2
 
 ### Patch Changes
