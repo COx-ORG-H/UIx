@@ -119,14 +119,14 @@ Motion is governed by a build-failing gate (`check-motion.mjs` in `npm run test:
   - The gate table maps "No loop outside a loader" to `loop-not-loading`.
   - — [Docs/design-system.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/Docs/design-system.md)
 
-**Lessons (LESSONS_LEARNED.md, 2026-11-08 and 2026-10-23 entries):**
-- "never animate `filter` or `backdrop-filter` with CSS… A blur that clears is written per frame from script (`motion.ts` `blurIn`…)". — [LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
-- Transient motion inside a scroll container must not create scrollable overflow; clip it. A top-layer popover counts, because the UA gives it `overflow: auto`. — [LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
-- Motion tests assert on frames recorded with `requestAnimationFrame`, never on one sample taken after a sleep. — [LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
-- One-shot attribute animations must never resolve to `animation: none`, or `animationend` never fires. — [LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
-- Decorative motion elements added to shipped components go last, or in a pseudo-element. — [LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
-- Removing an enter animation exposes state races; key handlers must also read `:popover-open`. — [LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
-- Every reader of the in-app motion choice must use `prefersReducedMotion()` or a CSS mirror. — [LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
+**Lessons (archive/UIx/LESSONS_LEARNED.md, 2026-11-08 and 2026-10-23 entries):**
+- "never animate `filter` or `backdrop-filter` with CSS… A blur that clears is written per frame from script (`motion.ts` `blurIn`…)". — [archive/UIx/LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
+- Transient motion inside a scroll container must not create scrollable overflow; clip it. A top-layer popover counts, because the UA gives it `overflow: auto`. — [archive/UIx/LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
+- Motion tests assert on frames recorded with `requestAnimationFrame`, never on one sample taken after a sleep. — [archive/UIx/LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
+- One-shot attribute animations must never resolve to `animation: none`, or `animationend` never fires. — [archive/UIx/LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
+- Decorative motion elements added to shipped components go last, or in a pseudo-element. — [archive/UIx/LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
+- Removing an enter animation exposes state races; key handlers must also read `:popover-open`. — [archive/UIx/LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
+- Every reader of the in-app motion choice must use `prefersReducedMotion()` or a CSS mirror. — [archive/UIx/LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
 - A subject-less `:has()` made WebKit restyle the page on every DOM change, so glide hosts are named. — [motion.css](https://github.com/COx-ORG-H/UIx/blob/51461e51/packages/tokens/styles/motion.css)
 
 **Workspace doctrine (portfolio level):**
@@ -165,7 +165,7 @@ Nearly all motion is native CSS: transitions, `@starting-style` with `transition
   - 1 file with `.animate(` (Toast);
   - 20 `@starting-style` occurrences across card, drawer, modal, popover, search-suggest, select, table, toast, tooltip and motion.
   - — grep over [packages/react/src](https://github.com/COx-ORG-H/UIx/tree/51461e51/packages/react/src) and [packages/tokens/styles](https://github.com/COx-ORG-H/UIx/tree/51461e51/packages/tokens/styles)
-- A 2026-06-15 plan once listed the "View Transitions API" in the tech stack and as a kanban reorder fallback, but nothing shipped. — [Docs/plans/2026-06-15-uix-styleguide-implementation.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/Docs/plans/2026-06-15-uix-styleguide-implementation.md)
+- A 2026-06-15 plan once listed the "View Transitions API" in the tech stack and as a kanban reorder fallback, but nothing shipped. — [archive/UIx/Docs/plans/2026-06-15-uix-styleguide-implementation.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/Docs/plans/2026-06-15-uix-styleguide-implementation.md)
 
 **Overlays:**
 - **Dialog:** a native `<dialog>` that enters with opacity plus `translateY(8px) scale(.98)` through `@starting-style`. It opens at `--uix-dur-slow` and closes at `--uix-dur-exit-slow`. The `::backdrop` scrim fades over `--uix-dur-overlay` 400ms on `ease-soft` with a constant `backdrop-filter: blur(var(--uix-scrim-blur))`, and only the opacity animates. — [modal.css](https://github.com/COx-ORG-H/UIx/blob/51461e51/packages/tokens/styles/components/modal.css)
@@ -336,7 +336,7 @@ No motion work is open: there are no open PRs, and the WP1 and WP2 trackers are 
   - exits follow animate-ui.
 
   The animate-ui licence (MIT + Commons Clause) forbids redistributing its components, so only behaviour and numbers were ported. — memory note `motion-glide-2-60-animate-ui.md` (hint); consistent with [docs.js](https://github.com/COx-ORG-H/UIx/blob/51461e51/packages/tokens/docs/docs.js) and [drawer.css](https://github.com/COx-ORG-H/UIx/blob/51461e51/packages/tokens/styles/components/drawer.css)
-- **Lesson TODOs:** "⚠ TODO no lint for `toBeVisible` as an 'it stayed open' check" and "⚠ TODO no generic gate for other state-gated key handlers". — [LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
+- **Lesson TODOs:** "⚠ TODO no lint for `toBeVisible` as an 'it stayed open' check" and "⚠ TODO no generic gate for other state-gated key handlers". — [archive/UIx/LESSONS_LEARNED.md](https://github.com/COx-ORG-H/UIx/blob/51461e51/LESSONS_LEARNED.md)
 - **Workspace gate status:** the workspace lesson's motion gate was "in progress, nothing blocks yet (2026-10-22)" for TENSOR lints (`local-motion`, `pending-state`, `keep-previous-data`), tracked by TENSOR#2560 §5. — [E:/Development/Docs/lessons/12-ui-design-systems-a11y.md](file:///E:/Development/Docs/lessons/12-ui-design-systems-a11y.md)
 - **Recent branches:** remote branches since 2.60 (HAR-3093, HAR-2880, HAR-3090, HAR-3215/3209, HAR-4659) are nav, sparkline, toolbar, target-size and peek work. None is a new motion package. — `git for-each-ref refs/remotes/origin` on 2026-11-20
 

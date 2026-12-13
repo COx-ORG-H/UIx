@@ -204,7 +204,7 @@ function SummaryParts({ summary, labels }: { summary: Summary; labels: TaskTrayL
 }
 
 /**
- * The background-task tray (spec: Docs/specs/2026-11-20-task-tray.md). Mount it once in the app
+ * The background-task tray (spec: archive/UIx/Docs/specs/2026-11-20-task-tray.md). Mount it once in the app
  * shell, next to `<Toaster />`. It renders the tasks `tasks.start(...)` and `tasks.run(...)` add,
  * as a pill with the running count that opens a panel listing each task: its title, progress, the
  * current step and Cancel, then the result with its action. Finished tasks stay until dismissed.

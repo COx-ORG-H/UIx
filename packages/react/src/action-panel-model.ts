@@ -1,5 +1,5 @@
 /* Pure model for the per-row action panel (enterprise UX study, roadmap #10; spec
- * Docs/specs/2026-11-20-action-panel.md): which actions a query finds, in which order and groups,
+ * archive/UIx/Docs/specs/2026-11-20-action-panel.md): which actions a query finds, in which order and groups,
  * which one Enter runs, and which ones must be confirmed. Matching is the command palette's
  * (`filterCommandItems`: case and diacritics folded, label prefix first). Destructive actions are
  * always last, after every other match, so a loose query and Enter never reach Delete first. */

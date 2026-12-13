@@ -645,7 +645,7 @@ export interface DataWorkspaceProps<T, S extends DataWorkspaceSortState = DataWo
   peekRowId?: string | null;
   /**
    * The per-row action panel (enterprise UX study, roadmap #10; spec
-   * `Docs/specs/2026-11-20-action-panel.md`): a row's actions, asked for when they are needed (the
+   * `archive/UIx/Docs/specs/2026-11-20-action-panel.md`): a row's actions, asked for when they are needed (the
    * focused row's keys, its panel, Enter, a mounted row's ⋯ button), never for every row. With focus
    * on a row, Enter runs its `primary` action (`onRowActivate`, when set, is the primary instead),
    * and Ctrl/⌘+K opens an `ActionPanel` anchored to the row: every action with the keys it has now,

@@ -1,5 +1,5 @@
 // Regenerates packages/tokens/docs/ai-specimens.js: the docs specimens for the AI primitives (AI
-// proposals v1, spec Docs/specs/2026-11-20-ai-proposals.md) — the AI mark, suggestion chips, the AI
+// proposals v1, spec archive/UIx/Docs/specs/2026-11-20-ai-proposals.md) — the AI mark, suggestion chips, the AI
 // state of a field, the approval card in its bands, the output card and the AI actor — from the
 // BUILT package, so the styleguide shows exactly the markup the components render. The live demo
 // with a fake model is docs/live/ai-assistance-demo.tsx.

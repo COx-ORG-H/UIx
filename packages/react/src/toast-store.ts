@@ -8,7 +8,7 @@ import { tokenMs } from './motion.js';
  * the store renders it. Timing (auto-dismiss, pause on hover/focus/hidden tab) belongs to the
  * `Toaster`, because it depends on what the user is looking at.
  *
- * Undo deltas (enterprise UX study, roadmap #23; spec Docs/specs/2026-11-20-undo-deltas.md): the
+ * Undo deltas (enterprise UX study, roadmap #23; spec archive/UIx/Docs/specs/2026-11-20-undo-deltas.md): the
  * store also owns what "undo" means (an undoable toast, a group of them, the latest one for
  * Ctrl/⌘+Z), toasts that merge by `group`, and the hold behind the rate limit and quiet mode.
  */
