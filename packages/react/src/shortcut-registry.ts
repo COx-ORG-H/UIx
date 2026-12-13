@@ -1,4 +1,4 @@
-/* The shortcut registry (enterprise UX study, roadmap #1; spec Docs/specs/2026-11-20-shortcut-registry.md):
+/* The shortcut registry (enterprise UX study, roadmap #1; spec archive/UIx/Docs/specs/2026-11-20-shortcut-registry.md):
  * every shortcut on a page, one keydown listener on the document, and the person's preferences.
  * Framework-free; components/Shortcuts.tsx is its React face. */
 import type { KbdPlatform } from './components/Kbd.js';

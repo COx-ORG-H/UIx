@@ -583,7 +583,7 @@ toast.dismiss(id);   // or toast.dismiss() for all
 Work longer than about 10 s (an export, a CSV import, a bulk update, a discovery run) gets a tray that
 keeps it in view while people move on: a pill at the bottom of the window counts the running tasks and
 opens into a list with each task's title, current step, progress and Cancel, then its result and an
-action (open, download, retry). Spec: `Docs/specs/2026-11-20-task-tray.md`.
+action (open, download, retry).
 
 ```tsx
 <TaskTray />                                                          // once, in the app shell, beside <Toaster />
@@ -612,7 +612,7 @@ await tasks.run('CMDB discovery: Sarajevo DC', async (task) => { /* task.update(
 
 GOV.UK's error summary with "reward early, punish late" timing over `Field`, a guard before unsaved
 work is left, and a banner when someone else saved first (the UIx enterprise UX study, "First five"
-#2). Docs: Patterns → Form errors. Spec: `Docs/specs/2026-11-20-form-errors.md`.
+#2). Docs: Patterns → Form errors.
 
 ```tsx
 const form = useFormErrors({ values, validate: (v) => ({ title: v.title.trim() ? undefined : 'Enter a title' }) });
@@ -673,7 +673,7 @@ manual assistive-technology testing.
 
 Every AI value is disclosed, reversible, and, for consequential writes, approved by structure, not
 by an optional review. Products report what people did with it through a content-free event.
-Spec: `Docs/specs/2026-11-20-ai-proposals.md`; rules on the docs page Enterprise patterns → AI assistance.
+Rules on the docs page Enterprise patterns → AI assistance.
 
 ```tsx
 <AiSuggestion proposalId="INC-1042:priority" type="incident.priority" value="P2 – High"
@@ -704,8 +704,7 @@ useEffect(() => onProposalEvent((detail) => analytics.track('ai_proposal', detai
 
 One registry owns every shortcut on the page, so the hints, the `?` sheet and the behaviour can
 never disagree. It handles scopes, sequences (G then I), `Mod` per platform, the "not while typing"
-rule, conflicts, a switch that turns single-key shortcuts off (WCAG 2.1.4) and remaps. Spec:
-`Docs/specs/2026-11-20-shortcut-registry.md`.
+rule, conflicts, a switch that turns single-key shortcuts off (WCAG 2.1.4) and remaps.
 
 ```tsx
 <ShortcutProvider>                       {/* once near the root; preferences in localStorage like the display preferences */}
@@ -740,8 +739,7 @@ useShortcut({ id: 'nav.inbox', keys: 'G I', label: 'Go to the inbox', group: 'Na
 
 Raycast's action panel on a ticket row: Enter runs the row's primary action, Ctrl/⌘+K lists every
 action of the row with the keys it has now, and the first press stays local (Superhuman): a second
-Ctrl/⌘+K, or one with no row focused, reaches the global `CommandPalette`. Spec:
-`Docs/specs/2026-11-20-action-panel.md`.
+Ctrl/⌘+K, or one with no row focused, reaches the global `CommandPalette`.
 
 ```tsx
 const getRowActions = useCallback((t: Ticket): ActionPanelAction[] => [
@@ -765,7 +763,7 @@ const getRowActions = useCallback((t: Ticket): ActionPanelAction[] => [
 
 ### SlaTimer: how long an SLA has left
 
-An SLA's clock in a queue cell or a record header (enterprise-UX study #17; spec `Docs/specs/2026-11-20-sla-timer.md`). The server owns the clock: pass the instants it computed through its business calendar, and the timer says where it stands.
+An SLA's clock in a queue cell or a record header (enterprise-UX study #17). The server owns the clock: pass the instants it computed through its business calendar, and the timer says where it stands.
 
 ```tsx
 // a queue column, sorted most urgent first

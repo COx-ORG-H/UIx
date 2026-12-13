@@ -1,0 +1,52 @@
+# Keeps records out of this repo (operating model, HAR-5246).
+# A document stays in a code repo only if a code change can make it wrong and it is reviewed in the
+# same PR. Plans, audits, lesson records, handoffs, debate rounds, dated docs, operator registers and
+# office files belong elsewhere: work and operator inputs in Linear (label needs-operator), records
+# in the archive repo (COx-ORG-H/archive), signed or binary documents in the file store.
+name: records-check
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  records:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: No records in the tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          bad=$(git ls-files | grep -Ei \
+            -e '(^|/)docs/(.*/)?(plans|audits?|lesson-records|handoffs|retros?)/' \
+            -e '^(plans|audits?|handoffs|retros?)/' \
+            -e '(^|/)adr/debate/' \
+            -e '(^|/)(LESSONS_LEARNED|lessons-learned|OPERATOR-TASKS)\.md$' \
+            -e '(^|/)docs/.*\.(pdf|docx?|pptx?|xlsx?)$' || true)
+          # A dated file (20YY-MM-DD), or anything inside a dated folder (a plan packet such as
+          # docs/x/2026-09-17-foo/). adr/ and drills/ are live only ABOVE the dated part: an ADR
+          # folder inside a dated packet is part of the record. perl, not grep -P: macOS runners too.
+          dated=$(git ls-files | perl -nle 'print if m{(^|/)docs/((?!(adr|drills)/)[^/]+/)*[^/]*(?<!\d)20\d{2}-[01]\d(-[0-3]\d[^/]*\.(md|html|txt)\z|(-[0-3]\d)?(?!\d)[^/]*/)}i' || true)
+          all=$(printf '%s\n%s\n' "$bad" "$dated" | sed '/^$/d' | sort -u)
+          # .github/records-allow: one extended regex per line for a live source document that must stay
+          # (a design brief the code is built from). Each line is reviewed like code.
+          if [ -n "$all" ] && [ -f .github/records-allow ]; then
+            all=$(echo "$all" | grep -Eiv -f <(grep -Ev '^(#|$)' .github/records-allow) || true)
+          fi
+          if [ -n "$all" ]; then
+            echo "::error::These files are records and do not belong in a code repo:"
+            echo "$all" | sed 's/^/  /'
+            echo
+            echo "Where they go instead:"
+            echo "  plans, briefs, next steps     -> the Linear issue"
+            echo "  operator inputs               -> a Linear issue labelled needs-operator"
+            echo "  audits, reviews, handoffs,"
+            echo "  lesson records, debate rounds -> COx-ORG-H/archive (folder per product)"
+            echo "  a trap the next agent hits    -> one line under ## Gotchas in CLAUDE.md/AGENTS.md, or a check"
+            echo "  pdf/docx/pptx/xlsx            -> the file store"
+            exit 1
+          fi
+          echo "No records in the tree."

@@ -1,6 +1,6 @@
 /**
  * The imperative background-task store behind `tasks` and `<TaskTray />` (spec:
- * Docs/specs/2026-11-20-task-tray.md). It is plain module state, like `toast()`. A mutation helper,
+ * archive/UIx/Docs/specs/2026-11-20-task-tray.md). It is plain module state, like `toast()`. A mutation helper,
  * a route loader or a server-action wrapper can start a task, and a page change in a single-page
  * app does not lose it, because the store outlives every component. Every mounted `TaskTray`
  * subscribed to the store renders it.

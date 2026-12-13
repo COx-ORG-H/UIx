@@ -344,7 +344,7 @@ const sidebarAreaSections = () => `${section('sidebar-area-orientation', 'Area o
 {/* Mixed list: each favourite keeps its origin area icon colour */}
 <NavItem area={2} href="/cmdb/cis" icon={<Boxes />}>Configuration items</NavItem>`, 'tsx')}`)}`;
 
-/* AI assistance (AI proposals v1, Docs/specs/2026-11-20-ai-proposals.md): the rules, then the live demo. */
+/* AI assistance (AI proposals v1, archive/UIx/Docs/specs/2026-11-20-ai-proposals.md): the rules, then the live demo. */
 const aiAssistanceSections = () => `${section('ai-rules', 'Rules for AI in a product', `<p>Explanations raise acceptance whether or not the AI is right (Bansal et al., CHI 2021), and the mere presence of sources raises trust. So these pieces do not make AI more persuasive. They make it disclosed, reversible and, for consequential writes, approved by structure, not by a review step someone can skip.</p>
 <ul>
 <li><strong>Mark every AI value.</strong> Use <code>AiLabel</code>, <code>AiSuggestion</code>, <code>Field ai</code> or a card. The mark opens what it is, why (the inputs it used), its sources and what is shared. It is never a glow, gradient or shimmer, and AI work never passes as a person's: audit and activity rows use <code>AiActor</code> ("Proposed by Assist AI, approved by Ana").</li>

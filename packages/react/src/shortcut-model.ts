@@ -1,5 +1,5 @@
 /* The shortcut registry's pure half (enterprise UX study, roadmap #1; spec
- * Docs/specs/2026-11-20-shortcut-registry.md): how a binding is written and read, whether a
+ * archive/UIx/Docs/specs/2026-11-20-shortcut-registry.md): how a binding is written and read, whether a
  * keydown is that binding on this platform, which bindings are character-key shortcuts
  * (WCAG 2.1.4), which collide, whether a key press happens while typing, and the stored
  * preferences (the character-key switch and remaps). Framework-free; the registry

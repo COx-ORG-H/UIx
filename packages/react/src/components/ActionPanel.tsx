@@ -1,6 +1,6 @@
 "use client";
 
-/* The per-item action panel (enterprise UX study, roadmap #10; spec Docs/specs/2026-11-20-action-panel.md).
+/* The per-item action panel (enterprise UX study, roadmap #10; spec archive/UIx/Docs/specs/2026-11-20-action-panel.md).
  * Raycast's action panel: Enter on a focused item runs its primary action, Mod+K lists every action
  * of the item with its keys, searchable and grouped, destructive ones last and confirmed (or undoable).
  * Superhuman's first-press-local rule, through the shortcut registry's scopes: the item's Mod+K is

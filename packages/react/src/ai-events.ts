@@ -1,5 +1,5 @@
 /* The content-free event seam for AI proposals (enterprise-UX study, Tier 1 #6; spec:
- * Docs/specs/2026-11-20-ai-proposals.md).
+ * archive/UIx/Docs/specs/2026-11-20-ai-proposals.md).
  *
  * Every AI primitive reports what the person did with a proposal: it was shown, accepted, dismissed,
  * edited, reverted, undone, rated, stopped or retried. Each report is a bubbling `uix-proposal`

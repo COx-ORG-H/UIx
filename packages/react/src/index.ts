@@ -292,7 +292,7 @@ export type {
   ToastApi, ToastStore, ToastRecord, ToastKind, ToastOptions, ToastAction, ToastDismissReason,
   ToastPromiseMessages, UndoableToastOptions, ToastPriority, ToastRateLimit, ToastStoreConfig, ToastUndoResult,
 } from './toast-store.js';
-// AI proposals v1 (enterprise-UX study #5/#6; spec Docs/specs/2026-11-20-ai-proposals.md)
+// AI proposals v1 (enterprise-UX study #5/#6; spec archive/UIx/Docs/specs/2026-11-20-ai-proposals.md)
 export { AiLabel, SourceList, useAiLabels } from './components/AiLabel.js';
 export type { AiLabelProps, AiExplanation, AiSource, SourceListProps } from './components/AiLabel.js';
 export { AiSuggestion } from './components/AiSuggestion.js';
@@ -377,7 +377,7 @@ export { OverflowRow, overflowRowFit } from './components/OverflowRow.js';
 export type { OverflowRowProps } from './components/OverflowRow.js';
 
 export { Kbd, KbdCombo, ariaKeyShortcuts } from './components/Kbd.js';
-// The shortcut registry (enterprise UX study, roadmap #1; spec Docs/specs/2026-11-20-shortcut-registry.md)
+// The shortcut registry (enterprise UX study, roadmap #1; spec archive/UIx/Docs/specs/2026-11-20-shortcut-registry.md)
 export { ShortcutProvider, ShortcutScope, useShortcut, useShortcuts, useShortcutPreferences } from './components/Shortcuts.js';
 export type {
   ShortcutProviderProps, ShortcutScopeProps, UseShortcutOptions, UseShortcutResult, ShortcutsApi,

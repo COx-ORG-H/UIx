@@ -1,4 +1,4 @@
-/* uix task tray — background work that keeps running (spec: Docs/specs/2026-11-20-task-tray.md).
+/* uix task tray — background work that keeps running (spec: archive/UIx/Docs/specs/2026-11-20-task-tray.md).
    React's TaskTray renders it from the `tasks` store: a pill with the running count that opens a
    panel listing each task. Depends only on --uix-* tokens.
 

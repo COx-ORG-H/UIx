@@ -1,6 +1,6 @@
 /* The live undo deltas on the Toast page (Feedback & overlays → Toast → "Try it"), and the scene
  * tests/a11y/toast-undo.spec.mjs drives (tests/toast-undo/harness.tsx mounts it). Enterprise UX
- * study, roadmap #23; spec Docs/specs/2026-11-20-undo-deltas.md.
+ * study, roadmap #23; spec archive/UIx/Docs/specs/2026-11-20-undo-deltas.md.
  *
  * A small ticket queue: Resolve is undoable, and resolving several in a row merges into one toast
  * ("Resolved 3 tickets") with a countdown that pauses on hover and focus. Ctrl/⌘+Z undoes the newest

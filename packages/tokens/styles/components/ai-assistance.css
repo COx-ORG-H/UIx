@@ -1,6 +1,6 @@
 /* uix AI assistance — the AI mark and its explanation panel, sources, the suggestion chip, the AI
    state of a field, the proposal (approval) card, the output card and the AI actor (spec:
-   Docs/specs/2026-11-20-ai-proposals.md). AI styling identifies AI use and nothing else (Carbon for
+   archive/UIx/Docs/specs/2026-11-20-ai-proposals.md). AI styling identifies AI use and nothing else (Carbon for
    AI): the mark takes the kit's info accent, never a glow, gradient or shimmer; a high-consequence
    proposal takes attention amber because it needs the person, not because it is AI. Nothing here
    moves: colour changes only, and the streaming caret is drawn, not blinked, and is dropped under
