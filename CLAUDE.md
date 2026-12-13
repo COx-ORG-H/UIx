@@ -20,3 +20,4 @@ One line each: the trigger an agent would see → what to do.
 - Running Playwright while another worktree's server holds port 4178 → use an untracked config on a unique port with `reuseExistingServer: false`; the repo config silently tests the other tree.
 - Giving a new block class its first CSS rule → look it up in `HOOKS` in `packages/react/src/react-classes-defined.test.mjs`; another component may already emit it as an unstyled hook.
 - A chart theme default for a component key (`legend`, `xAxis`, …) → drop it when the consumer's option lacks that key; any key makes ECharts draw the component.
+- A `parts` specimen whose height depends on its width (an `auto-fit` grid, wrapping text) → give it `width: 100%`; the wrapping preview column sizes its height before stretching it.

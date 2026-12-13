@@ -1,5 +1,5 @@
 /* uix shortcut sheet — the `?` dialog of the shortcut registry (React `ShortcutSheet`; spec
-   Docs/specs/2026-11-20-shortcut-registry.md). A `.uix-dialog` whose body lists, per scope, each
+   archive/UIx/Docs/specs/2026-11-20-shortcut-registry.md). A `.uix-dialog` whose body lists, per scope, each
    command's words and its keys, and ends with the character-key switch. Depends only on --uix-* tokens. */
 @layer uix.components {
   /* a little wider than a plain dialog: a command's words and its keys share each row */

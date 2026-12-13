@@ -53,7 +53,7 @@
   dialog[data-uix-cmdk-dialog], dialog[data-uix-cmdk-dialog]::backdrop { transition: none; }
 
   /* The per-item action panel (React `ActionPanel`, `ActionPanelScope`, `DataWorkspace` `getRowActions`;
-     spec Docs/specs/2026-11-20-action-panel.md): this list, hosted in a modal native <dialog> anchored to
+     spec archive/UIx/Docs/specs/2026-11-20-action-panel.md): this list, hosted in a modal native <dialog> anchored to
      its item, narrower, destructive actions in a trailing group, a confirm step in place of the list.
      Opens and closes with no animation (keyboard-first, many times a day). */
   /* the dialog is only the host: the list (or the confirm step) is the visible box; no dimmed page,

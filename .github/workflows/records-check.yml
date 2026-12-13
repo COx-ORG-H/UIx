@@ -26,10 +26,10 @@ jobs:
             -e '(^|/)adr/debate/' \
             -e '(^|/)(LESSONS_LEARNED|lessons-learned|OPERATOR-TASKS)\.md$' \
             -e '(^|/)docs/.*\.(pdf|docx?|pptx?|xlsx?)$' || true)
-          # A dated file, or anything inside a dated folder (a plan packet such as docs/x/2026-09-17-foo/).
-          dated=$(git ls-files | grep -Ei \
-            -e '(^|/)docs/.*[0-9]{4}-[0-9]{2}-[0-9]{2}[^/]*\.(md|html|txt)$' \
-            -e '(^|/)docs/(.*/)?[^/]*[0-9]{4}-[0-9]{2}(-[0-9]{2})?([^0-9/][^/]*)?/' | grep -Eiv '(^|/)(adr|drills)/' || true)
+          # A dated file (20YY-MM-DD), or anything inside a dated folder (a plan packet such as
+          # docs/x/2026-09-17-foo/). adr/ and drills/ are live only ABOVE the dated part: an ADR
+          # folder inside a dated packet is part of the record. perl, not grep -P: macOS runners too.
+          dated=$(git ls-files | perl -nle 'print if m{(^|/)docs/((?!(adr|drills)/)[^/]+/)*[^/]*(?<!\d)20\d{2}-[01]\d(-[0-3]\d[^/]*\.(md|html|txt)\z|(-[0-3]\d)?(?!\d)[^/]*/)}i' || true)
           all=$(printf '%s\n%s\n' "$bad" "$dated" | sed '/^$/d' | sort -u)
           # .github/records-allow: one extended regex per line for a live source document that must stay
           # (a design brief the code is built from). Each line is reviewed like code.

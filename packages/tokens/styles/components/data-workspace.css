@@ -206,6 +206,6 @@
   .uix-data-workspace .uix-table--cards .uix-data-workspace__group-title { position: static; }
   .uix-data-workspace .uix-table--cards .uix-data-workspace__group-agg:empty { display: none; }
 
-  /* DataWorkspace: the row's ⋯ button that opens its panel, after the row's own actions (getRowActions, spec Docs/specs/2026-11-20-action-panel.md) */
+  /* DataWorkspace: the row's ⋯ button that opens its panel, after the row's own actions (getRowActions, spec archive/UIx/Docs/specs/2026-11-20-action-panel.md) */
   .uix-data-workspace__panel-trigger { flex: none; }
 }
