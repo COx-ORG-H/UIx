@@ -13,7 +13,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { createElement as h, act, createRef, useRef } from 'react';
+import { Fragment, createElement as h, act, createRef, useRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 let dom;
@@ -102,7 +102,7 @@ test('a toned Alert or Note always has an icon: the tone\'s own, the caller\'s, 
 });
 
 test('ErrorSummary keeps a title with markup in one piece beside its icon (HAR-5541)', () => {
-  const title = h('span', null, 'There are ', h('strong', null, '3 errors'));
+  const title = h(Fragment, null, 'There are ', h('strong', null, '3 errors'));
   const heading = parse(renderToStaticMarkup(h(ui.ErrorSummary, { errors: [{ message: 'Enter a title' }], title }))).querySelector('.uix-validation-summary__title');
   assert.deepEqual([...heading.children].map((c) => c.tagName.toLowerCase()), ['svg', 'span'], 'the heading is a row of two: the icon and the words');
   assert.equal(heading.textContent, 'There are 3 errors');

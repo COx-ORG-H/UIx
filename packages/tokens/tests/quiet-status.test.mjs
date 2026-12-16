@@ -20,7 +20,8 @@ const read = (f) => readFileSync(new URL(`../styles/components/${f}`, import.met
 const pill = read("status-pill.css");
 const stat = read("stat-tile.css");
 const alert = read("alert.css");
-const everyFile = Object.fromEntries(readdirSync(new URL("../styles/components/", import.meta.url)).filter((f) => f.endsWith(".css")).map((f) => [f, read(f)]));
+const cssIn = (dir) => readdirSync(new URL(`../styles/${dir}`, import.meta.url)).filter((f) => f.endsWith(".css")).map((f) => [dir + f, read(`../${dir}${f}`)]);
+const everyFile = Object.fromEntries([...cssIn(""), ...cssIn("components/")]);
 
 /** The declarations of every rule whose selector list is exactly `selector`. */
 const rules = (source, selector) => {
@@ -75,7 +76,7 @@ test("toned stat tile: neutral border, toned value led by a dot", () => {
 });
 
 /** A selector whose last part is a notice's own box (not one of its parts, `__icon` and so on). */
-const NOTICE_BOX = /\.uix-(?:(?:alert|note|validation-summary|toast)(?:--[\w-]+)?|confirm__error|rule-builder__(?:validation|invalid))(?![\w-])/;
+const NOTICE_BOX = /\.uix-(?:(?:alert|note|validation-summary|toast|conflict-notice)(?:--[\w-]+)?|confirm__error|rule-builder__(?:validation|invalid))(?![\w-])/;
 /** All a notice box may be painted with. Anything else is refused, whatever it is called. */
 const NEUTRAL_PAINT = /^(?:0|none|transparent|inherit|(?:1px solid )?var\(--uix-(?:surface|surface-2|bg-subtle|border|border-strong)\)|var\(--uix-shadow-[\w-]+\)(?:, ?var\(--uix-shadow-[\w-]+\))*)$/;
 const PAINTS = /^(?:background(?:-color|-image)?|border(?:-(?:block|inline|top|right|bottom|left)(?:-(?:start|end))?)?(?:-color)?|box-shadow)$/;
@@ -103,7 +104,7 @@ test("a notice never paints its box in the tone: neutral surface and border, the
   assert.equal(rules(alert, ".uix-alert").border, "1px solid var(--uix-border)");
   for (const tone of ["info", "success", "warning", "danger"]) {
     assert.deepEqual(rules(alert, `.uix-alert--${tone}`), { "--tone-fg": `var(--uix-${tone}-text)` }, "a tone sets the icon colour and nothing else");
-    assert.deepEqual(rules(everyFile["prose.css"], `.uix-note--${tone} .uix-note__icon`), { color: `var(--uix-${tone}-text)` });
+    assert.deepEqual(rules(everyFile["components/prose.css"], `.uix-note--${tone} .uix-note__icon`), { color: `var(--uix-${tone}-text)` });
   }
   const { painted, seen } = paintedNotices(everyFile);
   assert.ok(seen >= 10, `only ${seen} notice rules read`);
