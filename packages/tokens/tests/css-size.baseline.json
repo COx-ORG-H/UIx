@@ -227,9 +227,9 @@
       "brotli": 2874
     },
     "styles/components/form.css": {
-      "raw": 5909,
-      "gzip": 1724,
-      "brotli": 1410
+      "raw": 6075,
+      "gzip": 1746,
+      "brotli": 1440
     },
     "styles/components/heartbeat.css": {
       "raw": 1020,
