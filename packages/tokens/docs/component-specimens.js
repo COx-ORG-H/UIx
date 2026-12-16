@@ -126,7 +126,7 @@ export const COMPONENT_SPECIMENS = {
   "sidebar": {
     "route": "examples-navigation",
     "selector": ".uix-sidebar",
-    "parts": [".uix-sidebar", "[data-sidebar-account-example]"]
+    "parts": [".uix-sidebar", "[data-sidebar-account-example]", "[data-sidebar-quiet-example]"]
   },
   "breadcrumbs": {
     "route": "examples-navigation",

@@ -7,6 +7,7 @@ import { ChevronsUpDownIcon } from '../icons/components.js';
 import { Avatar, DEFAULT_PRESENCE_LABELS } from './Avatar.js';
 import type { AvatarPresence } from './Avatar.js';
 import { Menu } from './Menu.js';
+import type { MenuHeader } from './Menu.js';
 import type { Placement } from '../overlay-position.js';
 import { useInShellDrawer } from '../shell-context.js';
 
@@ -40,6 +41,16 @@ export interface AccountMenuProps {
    * name. Pair it with `Sidebar nav="rail"`.
    */
   collapsed?: boolean;
+  /**
+   * Who is signed in, at the top of the open menu (2.80): the full name, then an e-mail or an
+   * organisation. Use it when the trigger shows the name only, and in the rail, where it shows none.
+   */
+  header?: MenuHeader;
+  /**
+   * The open page is one of the menu's own (Settings, Help): the trigger takes the selected fill
+   * and `aria-current="true"` (2.80). Mark the row itself with `MenuItem current`.
+   */
+  current?: boolean;
   /** Where the menu opens. Default `top-start`: the trigger usually sits at the bottom of a sidebar. */
   placement?: Placement;
   labels?: Partial<AccountMenuLabels>;
@@ -63,7 +74,7 @@ export function accountInitials(name: string): string {
  */
 const SILENT_PRESENCE: Record<AvatarPresence, string> = { online: '', busy: '', away: '', offline: '' };
 
-export function AccountMenu({ user, items, collapsed = false, placement = 'top-start', labels: labelOverrides, presenceLabels, className }: AccountMenuProps) {
+export function AccountMenu({ user, items, collapsed = false, header, current = false, placement = 'top-start', labels: labelOverrides, presenceLabels, className }: AccountMenuProps) {
   const uixLabels = useUixLabels();
   const labels = { ...DEFAULT_ACCOUNT_MENU_LABELS, ...uixLabels.accountMenu, ...labelOverrides };
   // in AppShell's phone drawer the sidebar is full, so the trigger is too
@@ -72,7 +83,7 @@ export function AccountMenu({ user, items, collapsed = false, placement = 'top-s
   const photo = typeof user.avatar === 'string' ? user.avatar : undefined;
   const custom = typeof user.avatar === 'string' ? undefined : user.avatar;
   const trigger = (
-    <button type="button" className={cx('uix-account-menu', rail && 'uix-account-menu--collapsed', className)}>
+    <button type="button" className={cx('uix-account-menu', rail && 'uix-account-menu--collapsed', className)} aria-current={current || undefined}>
       {/* the initials are a picture of the name, which the button already says */}
       {/* the avatar draws the presence dot; its word is said after the name, not before it */}
       <Avatar src={photo} alt="" presence={user.status} presenceLabels={SILENT_PRESENCE} className="uix-account-menu__avatar">
@@ -86,5 +97,5 @@ export function AccountMenu({ user, items, collapsed = false, placement = 'top-s
       <ChevronsUpDownIcon className="uix-account-menu__chevron" />
     </button>
   );
-  return <Menu trigger={trigger} label={labels.menu} placement={placement}>{items}</Menu>;
+  return <Menu trigger={trigger} label={labels.menu} placement={placement} header={header}>{items}</Menu>;
 }

@@ -122,6 +122,29 @@ export async function renderShellSpecimens() {
       '</div>',
     ].join('\n'));
 
+    // ── The quiet look (2.80) ──────────────────────────────────────────────────────────────
+    const quietIcon = navIcon('M4 19.5V4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20');
+    const quietSidebar = (rail) => h('div', { 'data-sidebar-look': 'quiet', style: { display: 'flex', flexDirection: 'column', height: '26rem', width: rail ? 'var(--uix-sidebar-w-rail)' : 'var(--uix-sidebar-w)' } },
+      h(ui.SidebarIdentity, { name: 'Gradska biblioteka', rail }),
+      h(ui.Sidebar, { nav: rail ? 'rail' : 'full', 'aria-label': rail ? 'Quiet navigation, rail' : 'Quiet navigation', style: { flex: 1, minHeight: 0, width: '100%' } },
+        rail ? h(ui.NavItem, { href: '#examples-navigation', icon: quietIcon, active: true }, 'Catalogue') : [
+          h(ui.NavGroup, { key: 'desk', label: 'Lending desk' },
+            h(ui.NavItem, { href: '#examples-navigation', icon: quietIcon, badge: 12 }, 'My work'),
+            h(ui.NavItem, { href: '#examples-navigation', icon: quietIcon, active: true }, 'Catalogue'),
+            h(ui.NavItem, { href: '#examples-navigation', icon: quietIcon }, 'Members')),
+          h(ui.NavGroup, { key: 'admin', label: 'Administration' }, h(ui.NavItem, { href: '#examples-navigation', icon: quietIcon }, 'Branches')),
+        ]),
+      h('div', { className: 'uix-sidebar__foot', style: { padding: 'var(--uix-space-2)' } }, h(ui.AccountMenu, { collapsed: rail, user: { name: 'Dževad Hodžić' }, header: { title: 'Dževad Hodžić', description: 'dzevad.hodzic@biblioteka.ba' } })));
+    const quietFull = mount(quietSidebar(false));
+    const quietRail = mount(quietSidebar(true));
+    add('examples-navigation', [
+      caption('The quiet sidebar (React <code>Sidebar look="quiet"</code>, or <code>data-sidebar-look="quiet"</code> on the element around the toolbar, the nav and the account menu) — for an application with a long navigation: it steps back behind the page on its own surface, section headings stay in view, and the selected row is one flat fill. <code>SidebarIdentity</code> says whose workspace it is; <code>AccountMenu header</code> says who is signed in, and <code>current</code> marks the trigger while Settings or Help is open'),
+      '<div data-sidebar-quiet-example class="uix-cluster" style="--gap:24px;align-items:flex-start">',
+      `<div style="border:1px solid var(--uix-border);border-radius:var(--uix-radius-md);overflow:hidden">${html(quietFull)}</div>`,
+      `<div style="border:1px solid var(--uix-border);border-radius:var(--uix-radius-md);overflow:hidden">${html(quietRail)}</div>`,
+      '</div>',
+    ].join('\n'));
+
     const record = mount(h(ui.DetailPage, {
       variant: 'staff', back: { href: '#examples-workspace', label: 'Sve posudbe' }, eyebrow: 'Posudba', title: 'L-2026-0412',
       subtitle: 'Na zadnjem čitanju, rok vraćanja za tri dana.',

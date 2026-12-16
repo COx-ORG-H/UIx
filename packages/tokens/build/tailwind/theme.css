@@ -3,6 +3,8 @@
 @theme {
   --color-uix-bg-app: var(--uix-bg-app);
   --color-uix-bg-subtle: var(--uix-bg-subtle);
+  --color-uix-bg-chrome: var(--uix-bg-chrome);
+  --color-uix-nav-selected-bg: var(--uix-nav-selected-bg);
   --color-uix-bg-hover: var(--uix-bg-hover);
   --color-uix-bg-active: var(--uix-bg-active);
   --color-uix-surface: var(--uix-surface);

@@ -4,11 +4,14 @@
  *   - topbar: the same with a topbar, which sits at the top of the main column;
  *   - record: DetailPage variant="staff" with a compact SectionHead and tabular CellSub codes,
  *     inside the viewport shell, with long Bosnian words;
- *   - nav / nav-topbar (HAR-1371): see NavShell. */
+ *   - nav / nav-topbar (HAR-1371): see NavShell;
+ *   - quiet / quiet-rail (2.80): the quiet look set on the element around the identity, the
+ *     toolbar, the Sidebar and the account menu, in German: see QuietShell. */
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  AccountMenu, AppShell, Button, Card, CellStrong, CellSub, DetailPage, Menu, MenuItem, MenuSeparator, NavItem, PageHeader, SectionHead, Sidebar, Table, Th,
+  AccountMenu, AppShell, Button, Card, CellStrong, CellSub, DetailPage, Menu, MenuItem, MenuSeparator, NavFavourites, NavGroup, NavItem, PageHeader, SectionHead, Sidebar,
+  SidebarIdentity, SidebarToolbar, SidebarToolbarBadge, StarButton, SubNavItem, Table, Th,
 } from '../../packages/react/src/index.js';
 
 const view = new URLSearchParams(location.search).get('view') ?? 'shell';
@@ -59,6 +62,75 @@ function Record() {
 type Log = { searches: number; selected: string[]; navChanges: string[] };
 declare global { interface Window { __shell: Log } }
 window.__shell = { searches: 0, selected: [], navChanges: [] };
+
+/** ?view=quiet and quiet-rail (2.80). */
+function QuietShell({ rail }: { rail: boolean }) {
+  const [current, setCurrent] = useState('alle');
+  const [favourites, setFavourites] = useState(['stoerungen', 'probleme', 'konzept']);
+  const names: Record<string, string> = { stoerungen: 'Störungen', probleme: 'Probleme', konzept: 'Berechtigungskonzept und Rollenfreigabe' };
+  const glyph = icon('M12 8v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0');
+  const go = (id: string) => ({ href: `#${id}`, active: current === id, onClick: () => setCurrent(id) });
+  const settings = current === 'einstellungen';
+  return (
+    <div style={{ display: 'flex', height: '100vh' }}>
+      <div id="chrome" data-sidebar-look="quiet" style={{ display: 'flex', flexDirection: 'column', flex: 'none', width: rail ? 56 : 240, borderInlineEnd: '1px solid var(--uix-border)' }}>
+        <SidebarIdentity id="identity" name="Landesförderbank Baden-Württemberg" rail={rail} />
+        <SidebarToolbar rail={rail} id="toolbar">
+          <Button icon variant="ghost" size="sm" aria-label="Start">{icon('M3 12l9-9 9 9M5 10v10h14V10')}</Button>
+          <Button icon variant="ghost" size="sm" aria-label="Mitteilungen, 3 ungelesen" id="bell">
+            {icon('M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0')}
+            <SidebarToolbarBadge count={3} />
+          </Button>
+        </SidebarToolbar>
+        <Sidebar id="sidebar" aria-label="Hauptnavigation" nav={rail ? 'rail' : 'full'} style={{ flex: 1, minHeight: 0, width: '100%' }}>
+          {rail ? null : (
+            <NavFavourites
+              items={favourites.map((id) => ({ id, label: names[id], link: <NavItem href={`#${id}`} icon={glyph}>{names[id]}</NavItem> }))}
+              onRemove={(id) => setFavourites((now) => now.filter((f) => f !== id))}
+              onReorder={setFavourites}
+              labels={{ heading: 'Favoriten', empty: 'Noch nichts angeheftet', moveUp: 'Nach oben', moveDown: 'Nach unten', remove: '{label} aus Favoriten entfernen', options: 'Optionen für {label}' }}
+            />
+          )}
+          {rail ? <NavItem {...go('alle')} icon={glyph}>Störungen</NavItem> : (
+            <>
+              <NavGroup label="Service Desk">
+                <NavItem {...go('arbeit')} icon={glyph} badge={12} trailing={<StarButton pinned={false} label="Meine Arbeit" addLabel="{label} anheften" onToggle={() => undefined} />}>Meine Arbeit</NavItem>
+                <NavItem {...go('stoerungen')} icon={glyph}>Störungen</NavItem>
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                  <li><SubNavItem {...go('alle')}>Alle Störungen</SubNavItem></li>
+                  <li><SubNavItem {...go('kalender')}>Kalender</SubNavItem></li>
+                </ul>
+              </NavGroup>
+              <NavGroup label="Governance">
+                {Array.from({ length: 18 }, (_, i) => <NavItem key={i} {...go(`g${i}`)} icon={glyph}>{`Kontrolle ${i + 1}`}</NavItem>)}
+              </NavGroup>
+            </>
+          )}
+        </Sidebar>
+        <div className="uix-sidebar__foot" style={{ paddingInline: 8, paddingBlockEnd: 8 }}>
+          <AccountMenu
+            user={{ name: 'Maximiliane Schwarzenberger-Hohenfels' }}
+            collapsed={rail}
+            current={settings}
+            header={{ title: 'Maximiliane Schwarzenberger-Hohenfels', description: 'maximiliane.schwarzenberger-hohenfels@example.org' }}
+            labels={{ menu: 'Konto' }}
+            items={(
+              <>
+                <MenuItem href="#profil">Profil anzeigen</MenuItem>
+                <MenuSeparator />
+                <MenuItem href="#einstellungen" current={settings}>Einstellungen</MenuItem>
+                <MenuItem onSelect={() => setCurrent('einstellungen')}>Einstellungen öffnen</MenuItem>
+                <MenuSeparator />
+                <MenuItem>Abmelden</MenuItem>
+              </>
+            )}
+          />
+        </div>
+      </div>
+      <main style={{ padding: 24 }}>Inhalt der Seite.</main>
+    </div>
+  );
+}
 
 /** ?view=nav (HAR-1371): the sidebar head actions and search row, AccountMenu in the foot, the
  *  "[" hotkey with a remembered tier, and the phone drawer. ?view=nav-topbar adds a topbar. */
@@ -121,6 +193,7 @@ function NavShell({ withTopbar }: { withTopbar: boolean }) {
 }
 
 function Harness() {
+  if (view === 'quiet' || view === 'quiet-rail') return <QuietShell rail={view === 'quiet-rail'} />;
   if (view === 'nav' || view === 'nav-topbar') return <NavShell withTopbar={view === 'nav-topbar'} />;
   return (
     <AppShell

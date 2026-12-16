@@ -162,22 +162,6 @@
   }
   .uix-favourites__row:focus-within .uix-favourites__menu-trigger,
   .uix-favourites__menu-trigger[aria-expanded="true"] { opacity: 1; }
-  .uix-favourites__backdrop { position: fixed; inset: 0; cursor: default; background: transparent; z-index: calc(var(--uix-z-tooltip) + 10); }
-  .uix-favourites__menu {
-    position: absolute; right: 0; top: calc(100% + 2px); z-index: calc(var(--uix-z-tooltip) + 20); min-width: 160px;
-    overflow: hidden; margin: 0; padding: var(--uix-space-1) 0; list-style: none;
-    border-radius: calc((var(--uix-radius-xs) + var(--uix-radius-sm)) / 2);
-    border: 1px solid var(--uix-border); background: var(--uix-surface); box-shadow: var(--uix-shadow-popover);
-  }
-  .uix-favourites__menu-item {
-    display: flex; width: 100%; align-items: center;
-    padding: calc(var(--uix-space-1) * 1.5) var(--uix-space-3); border: 0;
-    background: transparent; cursor: pointer; text-align: start;
-    font-size: calc(var(--uix-text-body) * 0.9285714286);
-    color: color-mix(in srgb, var(--uix-text) 85%, transparent);
-    transition: background-color var(--uix-dur-fast) var(--uix-ease-out);
-  }
-  .uix-favourites__menu-item:hover { background: var(--uix-bg-hover); }
 
   /* collapsible group */
   .uix-navgroup { }
@@ -334,6 +318,8 @@
   }
   .uix-account-menu:focus-visible { outline: 2px solid var(--uix-ring); outline-offset: -2px; }
   .uix-account-menu[aria-expanded="true"] { background: var(--uix-bg-active); }
+  /* the open page is one of the menu's own (Settings, Help): the row reads as selected (2.80) */
+  .uix-account-menu[aria-current] { background: var(--uix-brand-muted); }
   .uix-account-menu__avatar { flex: none; }
   .uix-account-menu__text { display: grid; flex: 1 1 auto; gap: var(--uix-space-1); min-width: 0; } /* the kit's one title -> secondary rhythm (HAR-1577) */
   .uix-account-menu__name { font-size: var(--uix-text-body); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -343,7 +329,7 @@
 
   @media (hover: hover) {
     .uix-sidebar__search:hover { border-color: var(--uix-border-strong); color: var(--uix-text-hushed); }
-    .uix-account-menu:hover { background: var(--uix-bg-hover); }
+    .uix-account-menu:not([aria-current]):hover { background: var(--uix-bg-hover); }
   }
 
   /* the rail: the search row and the account trigger become centred icon buttons; their words
@@ -369,5 +355,92 @@
     @media (prefers-reduced-motion: no-preference) and (not (prefers-contrast: more)) and (not (forced-colors: active)) {
       :root:not([data-motion="reduce"]):not([data-contrast="more"]) .uix-sidebar { -webkit-mask-image: revert-layer; mask-image: revert-layer; }
     }
+  }
+}
+
+/* Whose workspace this is (SidebarIdentity, 2.80): a mark and the name, never a control. */
+@layer uix.components {
+  .uix-sidebar__identity { display: flex; align-items: center; gap: var(--uix-space-2); min-height: 44px; padding-inline: var(--uix-space-4) var(--uix-space-3); min-width: 0; }
+  .uix-sidebar__identity[data-rail] { justify-content: center; padding-inline: 0; }
+  .uix-sidebar__identity-mark {
+    display: grid; place-items: center; flex: none; width: 22px; height: 22px; overflow: hidden; border-radius: var(--uix-radius-xs);
+    background: color-mix(in srgb, var(--uix-accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--uix-link) 28%, transparent);
+    color: var(--uix-link); font-size: var(--uix-text-eyebrow); font-weight: 700; line-height: 1;
+  }
+  .uix-sidebar__identity-mark :is(img, svg) { width: 100%; height: 100%; object-fit: cover; }
+  .uix-sidebar__identity-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--uix-text-body); font-weight: 600; color: var(--uix-text); }
+}
+
+/* The quiet look (Sidebar look="quiet", or data-sidebar-look="quiet" on the element around the
+   toolbar, the nav and the account menu; 2.80). The nav steps back behind the page, and the selected
+   row is the one thing that stands out: one flat fill, with no bar, outline or second tint.
+   Opt-in: without the attribute nothing here applies. Last in the file, so at equal specificity it
+   wins over the default look; rail, glide and slide rules stay more specific and keep working. */
+@layer uix.components {
+  [data-sidebar-look="quiet"] {
+    --uix-nav-hover: color-mix(in srgb, var(--uix-text) 6%, transparent);
+    --uix-nav-text: color-mix(in srgb, var(--uix-text) 80%, transparent);
+    --uix-nav-icon: color-mix(in srgb, var(--uix-text) 60%, transparent);
+    --uix-nav-edge: color-mix(in srgb, var(--uix-text) 8%, transparent);
+    --uix-nav-font: calc(var(--uix-text-body) * 0.9285714286);
+    --uix-nav-radius: var(--uix-radius-sm);
+    background: var(--uix-bg-chrome);
+  }
+  .uix-sidebar[data-sidebar-look="quiet"],
+  [data-sidebar-look="quiet"] .uix-sidebar {
+    background: var(--uix-bg-chrome);
+    /* headings stick to the very top, so no row shows above one; scroll-edge.css keeps a focused row
+       below it and drops the top fade */
+    padding-block-start: 0;
+  }
+  .uix-sidebar[data-sidebar-look="quiet"] > .uix-glide,
+  [data-sidebar-look="quiet"] .uix-sidebar > .uix-glide { background: var(--uix-nav-hover); border-radius: var(--uix-nav-radius); }
+  [data-sidebar-look="quiet"] .uix-sidebar__mark { background: var(--uix-nav-selected-bg); border-radius: var(--uix-nav-radius); }
+
+  [data-sidebar-look="quiet"] .uix-navitem {
+    min-height: 32px; gap: var(--uix-space-2); padding-inline: var(--uix-space-3) var(--uix-space-2);
+    border-radius: var(--uix-nav-radius); font-size: var(--uix-nav-font); color: var(--uix-nav-text);
+  }
+  [data-sidebar-look="quiet"] .uix-subitem { min-height: 30px; padding-inline-start: calc(var(--uix-space-3) + var(--uix-icon-sm) + 2 * var(--uix-space-2)); font-size: var(--uix-text-meta); }
+  [data-sidebar-look="quiet"] .uix-navitem__icon { display: grid; place-items: center; width: var(--uix-icon-sm); height: var(--uix-icon-sm); color: var(--uix-nav-icon); }
+  [data-sidebar-look="quiet"] .uix-navitem:is(:hover, :focus-visible):not([aria-current="page"]),
+  [data-sidebar-look="quiet"] .uix-navrow:hover > .uix-navitem:not([aria-current="page"]) { background: var(--uix-nav-hover); color: var(--uix-text); }
+  [data-sidebar-look="quiet"] .uix-navitem[aria-current="page"] { background: var(--uix-nav-selected-bg); color: var(--uix-text); }
+  [data-sidebar-look="quiet"] .uix-navitem:is(:hover, :focus-visible, [aria-current="page"]) .uix-navitem__icon,
+  [data-sidebar-look="quiet"] .uix-navrow:hover .uix-navitem__icon { color: var(--uix-text); }
+  [data-sidebar-look="quiet"] .uix-navitem__badge { color: var(--uix-text-hushed); font-variant-numeric: tabular-nums; }
+
+  /* Section headings: small, and in view while their own rows scroll past. */
+  [data-sidebar-look="quiet"] :is(.uix-navgroup[data-plain] > .uix-navgroup__trigger, .uix-favourites__heading) {
+    position: sticky; inset-block-start: 0; z-index: var(--uix-z-sticky); min-height: 28px; gap: var(--uix-space-2); padding: 0 var(--uix-space-2) 0 var(--uix-space-3);
+    background: var(--uix-bg-chrome); color: var(--uix-text-hushed); font-size: calc(var(--uix-text-meta) * 0.92);
+  }
+  [data-sidebar-look="quiet"] :is(.uix-navgroup[data-plain] > .uix-navgroup__trigger, .uix-favourites__heading):is(:hover, :focus-visible) { background: var(--uix-bg-chrome); color: var(--uix-text); }
+  [data-sidebar-look="quiet"] .uix-navgroup[data-plain] .uix-navgroup__label { font-size: inherit; }
+  /* both kinds of heading carry their chevron at the end */
+  [data-sidebar-look="quiet"] :is(.uix-favourites__chevron, .uix-navgroup__chevron) { width: 12px; height: 12px; color: var(--uix-nav-icon); }
+  /* drawn in a wider box than the group's: 16 px with the overhang pulled in gives the same glyph and edge */
+  [data-sidebar-look="quiet"] .uix-favourites__chevron { order: 1; width: 16px; height: 16px; margin-inline: auto calc(var(--uix-space-1) / -2); }
+  [data-sidebar-look="quiet"] .uix-favourites__empty { padding-inline: var(--uix-space-3); font-size: var(--uix-text-meta); }
+
+  [data-sidebar-look="quiet"] .uix-sidebar__toolbar:not([data-rail]) { gap: calc(var(--uix-space-1) / 2); padding-block-start: 0; }
+  [data-sidebar-look="quiet"] .uix-sidebar__toolbar .uix-btn:not([aria-current]) { color: var(--uix-text-hushed); }
+  [data-sidebar-look="quiet"] .uix-sidebar__toolbar .uix-btn:not([aria-current]):hover { background: var(--uix-nav-hover); color: var(--uix-text); }
+  /* a ring of the surface keeps the count apart from the bell it overlaps */
+  [data-sidebar-look="quiet"] .uix-sidebar__toolbar-badge { top: -3px; inset-inline-end: -3px; font-size: calc(var(--uix-text-eyebrow) * 0.9); background: var(--uix-accent); color: var(--uix-accent-fg); border-color: transparent; box-shadow: 0 0 0 2px var(--uix-bg-chrome); }
+
+  [data-sidebar-look="quiet"] .uix-sidebar__toolbar[data-rail] .uix-sidebar__toolbar-badge { top: 0; inset-inline-end: calc(50% - 18px); }
+  [data-sidebar-look="quiet"] .uix-sidebar__identity-name { font-size: var(--uix-nav-font); }
+
+  [data-sidebar-look="quiet"] .uix-sidebar__foot { border-block-start-color: var(--uix-nav-edge); }
+  [data-sidebar-look="quiet"] .uix-account-menu { min-height: 36px; gap: var(--uix-space-2); border-radius: var(--uix-nav-radius); }
+  [data-sidebar-look="quiet"] .uix-account-menu:not([aria-current]):is(:hover, [aria-expanded="true"]) { background: var(--uix-nav-hover); }
+  [data-sidebar-look="quiet"] .uix-account-menu[aria-current] { background: var(--uix-nav-selected-bg); }
+  [data-sidebar-look="quiet"] .uix-account-menu__avatar { width: 22px; height: 22px; font-size: var(--uix-text-eyebrow); }
+  [data-sidebar-look="quiet"] .uix-account-menu__name { font-size: var(--uix-nav-font); }
+
+  /* forced colours drop every fill, and here the fill is the only mark */
+  @media (forced-colors: active) {
+    [data-sidebar-look="quiet"] :is(.uix-navitem, .uix-account-menu)[aria-current]:not(:focus-visible) { outline: 1px solid Highlight; outline-offset: -1px; }
   }
 }

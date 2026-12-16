@@ -51,6 +51,9 @@
      SC 2.4.11). A table with no <thead>, or in card mode (its header is clipped away), has nothing
      to clear. */
   :where(.uix-scroll-edge--hard) { --uix-scroll-edge-start: 0px; }
+  /* The quiet sidebar (sidebar.css) pins its section headings: a fade would wash over the pinned one
+     and its focus ring. Rows stop below the 28 px heading. */
+  :where(.uix-sidebar[data-sidebar-look="quiet"], [data-sidebar-look="quiet"] .uix-sidebar) { --uix-scroll-edge-start: 0px; scroll-padding-block-start: 32px; }
   :where(.uix-table-wrap) { --uix-scroll-edge-size: var(--uix-space-4); --uix-scroll-edge-head: var(--uix-sticky-head, var(--uix-table-head-h, 44px)); scroll-padding-top: var(--uix-scroll-edge-head); }
   :where(.uix-table-wrap:is(:not(:has(> .uix-table > thead)), :has(> .uix-table--cards))) { --uix-scroll-edge-head: 0px; }
   /* the divider a sticky header gains once content is under it: firmer than the hairline */

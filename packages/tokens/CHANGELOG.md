@@ -1,5 +1,12 @@
 # @tensor_1/tokens
 
+## 2.80.0
+
+### Minor Changes
+
+- The quiet sidebar look (`data-sidebar-look="quiet"`), with two tokens: `--uix-bg-chrome`, a navigation surface one step behind the page, and `--uix-nav-selected-bg`, the flat fill of its selected row. Styles for `.uix-sidebar__identity`, `.uix-menu__header`, and the current row of a menu. The default look is unchanged.
+- Removed the private classes of the hand-built favourites menu (`.uix-favourites__menu`, `__menu-item`, `__backdrop`): `NavFavourites` renders the kit `Menu` since 2.80.
+
 ## 2.79.0
 
 ### Minor Changes

@@ -1,5 +1,17 @@
 # @tensor_1/react
 
+## 2.80.0
+
+### Minor Changes
+
+- The quiet sidebar, for applications with a long navigation. Opt in with `Sidebar look="quiet"`, or `data-sidebar-look="quiet"` on the element around the toolbar, the nav and the account menu; without it nothing changes. The nav sits on its own recessed surface with compact rows, 16 px icons and headings that stay in view, and the selected row is one flat fill.
+- `SidebarIdentity`: whose workspace this is, a mark and the name, at the top of a sidebar or rail.
+- `Menu header` and `AccountMenu header`: an identity block above the rows that describes the menu (`aria-describedby`); the arrow keys skip it. `MenuItem current` marks the row of the open page, and `AccountMenu current` the trigger while one of its pages is open.
+
+### Patch Changes
+
+- `NavFavourites`: the row's options menu is the kit `Menu`, in the top layer. The hand-built one was cut off by the sidebar's own scroll box.
+
 ## 2.79.0
 
 ### Minor Changes

@@ -783,6 +783,7 @@ chart.setOption(mergeChartTheme(uixChartTheme(), {
       ['surface', 'surface: cards, panels, tables'],
       ['table-head-bg', 'surface: the table header band; the same surface as the card in light, a visible step above it in dark'],
       ['border', 'surface: row dividers, card edges and the header rule; in dark &ge; 1.35:1 on the card and the page'],
+      ['bg-chrome', 'surface: the quiet sidebar, one step behind the page'],
       ['bg-subtle', 'surface: a track, a quiet band, a secondary button'],
       ['text', 'text: content and labels'],
       ['text-hushed', 'text: secondary text and the neutral status words'],

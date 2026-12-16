@@ -57,6 +57,13 @@ const itemAttributes = (rest: Record<string, unknown>): Record<string, unknown> 
   return out;
 };
 
+/** Who or what a menu is about, shown above its rows. */
+export interface MenuHeader {
+  title: ReactNode;
+  /** A second line: an e-mail, an organisation. Both lines wrap, so neither is cut short. */
+  description?: ReactNode;
+}
+
 export interface MenuProps {
   /**
    * The menu button, usually a `Button`. It receives `aria-haspopup="menu"`,
@@ -72,6 +79,11 @@ export interface MenuProps {
   /** Accessible name of the menu. Default: labelled by the trigger. */
   label?: string;
   placement?: Placement;
+  /**
+   * An identity block above the rows (2.80): whose account, which record. It is not a row: the
+   * arrow keys skip it, and it describes the menu, so a screen reader says it when the menu opens.
+   */
+  header?: MenuHeader;
   className?: string;
 }
 
@@ -81,10 +93,11 @@ export interface MenuProps {
  * The surface is the kit `Popover`, so it escapes clipping containers; a menu taller than
  * the viewport is capped to it and scrolls (HAR-1613).
  */
-export function Menu({ trigger, children, open: controlledOpen, defaultOpen = false, onOpenChange, label, placement = 'bottom-start', className }: MenuProps) {
+export function Menu({ trigger, children, open: controlledOpen, defaultOpen = false, onOpenChange, label, placement = 'bottom-start', header, className }: MenuProps) {
   const id = useId();
   const menuId = `${id}-menu`;
   const triggerId = `${id}-trigger`;
+  const headerId = `${id}-header`;
   const triggerRef = useRef<HTMLElement | null>(null);
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const open = controlledOpen ?? internalOpen;
@@ -211,10 +224,19 @@ export function Menu({ trigger, children, open: controlledOpen, defaultOpen = fa
         role="menu"
         aria-label={label}
         aria-labelledby={label ? undefined : ((triggerProps.id as string | undefined) ?? triggerId)}
+        aria-describedby={open && header ? headerId : undefined}
         className={cx('uix-menu', className)}
         onKeyDown={onMenuKeyDown}
       >
-        {open ? <><span ref={glideRef} className="uix-glide" aria-hidden="true" />{children}</> : null}
+        {open ? <><span ref={glideRef} className="uix-glide" aria-hidden="true" />{header && (
+          <>
+            <div id={headerId} role="presentation" className="uix-menu__header">
+              <span className="uix-menu__header-title">{header.title}</span>
+              {header.description != null && <span className="uix-menu__header-desc">{header.description}</span>}
+            </div>
+            <MenuSeparator />
+          </>
+        )}{children}</> : null}
       </Popover>
     </MenuContext.Provider>
   );
@@ -227,6 +249,8 @@ export interface MenuItemProps extends MenuItemAttributes {
   /** A link item; it navigates instead of running `onSelect`. */
   href?: string;
   renderLink?: UixRenderLink;
+  /** This row leads to the page that is open now: `aria-current="page"` and the selected fill (2.80). */
+  current?: boolean;
   icon?: ReactNode;
   /**
    * The row's keyboard shortcut, at its end. Key names (`['Mod', 'D']`, `['A']`) render with
@@ -241,7 +265,7 @@ export interface MenuItemProps extends MenuItemAttributes {
   className?: string;
 }
 
-export function MenuItem({ children, onSelect, href, renderLink, icon, shortcut, shortcutId, tone = 'default', disabled, className, ...rest }: MenuItemProps) {
+export function MenuItem({ children, onSelect, href, renderLink, current, icon, shortcut, shortcutId, tone = 'default', disabled, className, ...rest }: MenuItemProps) {
   const menu = useContext(MenuContext);
   const classes = cx('uix-menu__item', tone === 'danger' && 'uix-menu__item--danger', className);
   const attributes = itemAttributes(rest);
@@ -254,7 +278,7 @@ export function MenuItem({ children, onSelect, href, renderLink, icon, shortcut,
     </>
   );
   if (href != null && !disabled) {
-    return <>{renderUixLink(renderLink, { ...attributes, ...keys.aria, href, role: 'menuitem', tabIndex: -1, className: classes, onClick: () => menu?.close(false), children: body })}</>;
+    return <>{renderUixLink(renderLink, { ...attributes, ...keys.aria, href, role: 'menuitem', tabIndex: -1, 'aria-current': current ? 'page' : undefined, className: classes, onClick: () => menu?.close(false), children: body })}</>;
   }
   return (
     <button
@@ -263,6 +287,7 @@ export function MenuItem({ children, onSelect, href, renderLink, icon, shortcut,
       type="button"
       role="menuitem"
       tabIndex={-1}
+      aria-current={current ? 'page' : undefined}
       className={classes}
       aria-disabled={disabled || undefined}
       onClick={() => {
