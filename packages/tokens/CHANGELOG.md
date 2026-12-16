@@ -1,5 +1,12 @@
 # @tensor_1/tokens
 
+## 2.81.0
+
+### Minor Changes
+
+- Notices are calm (HAR-5541): `.uix-alert`, `.uix-note` and `.uix-validation-summary` keep a neutral surface, border and text in every tone, like a toast; only the icon takes the tone. The tinted yellow and red boxes are gone, and with them the private `--tone-bg` / `--tone-border` of an alert. `.uix-confirm__error` and an invalid `RuleBuilder` message are red text without a red box.
+- The icon of an alert or note is centred on the first line of text, with or without a title; an alert without a title shows its message at the body size in the full text colour.
+
 ## 2.80.0
 
 ### Minor Changes

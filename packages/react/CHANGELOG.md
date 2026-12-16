@@ -1,5 +1,12 @@
 # @tensor_1/react
 
+## 2.81.0
+
+### Minor Changes
+
+- `Alert` and `Note` draw the tone's own icon (info, success, warning, danger) when `icon` is not given, because the icon is now the only thing that shows the tone (HAR-5541). Pass `icon={null}` to leave it out.
+- `ErrorSummary` leads its title with the error icon.
+
 ## 2.80.0
 
 ### Minor Changes

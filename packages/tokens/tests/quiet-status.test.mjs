@@ -11,8 +11,8 @@ import { contrast, evaluate, over, scopeFor } from "./css-color.mjs";
  *   toned border. `filled` stays the default look (the React prop accepts it as `soft`).
  * - Stat: the trend chip is neutral unless `sentiment` says otherwise; direction never colours
  *   it. A toned tile keeps a neutral border and leads its value with a dot.
- * - Alert: the warning icon is the text role (>= 3:1 on its tint, WCAG 1.4.11) and the
- *   borders are a 24 % hairline of the tone.
+ * - Alert, Note, ErrorSummary (HAR-5541): the tone is the icon only. No fill, no toned border;
+ *   the icon is the text role and clears 3:1 on the surface (WCAG 1.4.11).
  * The rendered colours are measured in Chromium by tests/a11y/quiet-status.spec.mjs.
  */
 
@@ -20,6 +20,7 @@ const read = (f) => readFileSync(new URL(`../styles/components/${f}`, import.met
 const pill = read("status-pill.css");
 const stat = read("stat-tile.css");
 const alert = read("alert.css");
+const notices = { "alert.css": alert, "prose.css": read("prose.css"), "form.css": read("form.css"), "modal.css": read("modal.css"), "rule-builder.css": read("rule-builder.css") };
 
 /** The declarations of every rule whose selector list is exactly `selector`. */
 const rules = (source, selector) => {
@@ -73,20 +74,34 @@ test("toned stat tile: neutral border, toned value led by a dot", () => {
   assert.equal(dot["border-radius"], "50%");
 });
 
-test("alert borders are a 24 % hairline of the tone", () => {
+test("a notice never paints its box in the tone: neutral surface and border, the icon carries it", () => {
+  assert.equal(rules(alert, ".uix-alert").background, "var(--uix-surface)");
+  assert.equal(rules(alert, ".uix-alert").border, "1px solid var(--uix-border)");
   for (const tone of ["info", "success", "warning", "danger"]) {
-    assert.match(alert, new RegExp(`\\.uix-alert--${tone}\\s*\\{[^}]*--tone-border: color-mix\\(in srgb, var\\(--uix-${tone}\\) 24%, transparent\\)`));
+    assert.deepEqual(rules(alert, `.uix-alert--${tone}`), { "--tone-fg": `var(--uix-${tone}-text)` }, "a tone sets the icon colour and nothing else");
+    assert.deepEqual(rules(notices["prose.css"], `.uix-note--${tone} .uix-note__icon`), { color: `var(--uix-${tone}-text)` });
   }
+  const painted = [];
+  let seen = 0;
+  for (const [file, css] of Object.entries(notices)) {
+    for (const [, selector, body] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/\.uix-(alert|note|validation-summary|confirm__error|rule-builder__(validation|invalid))/.test(selector)) continue;
+      seen++;
+      if (/(?:background|border)[\w-]*\s*:[^;]*--(?:uix-(?:info|success|warning|danger|attention|amber)|tone-)/.test(body)) painted.push(`${file}: ${selector.trim()}`);
+    }
+  }
+  assert.ok(seen > 20, `only ${seen} notice rules read`);
+  assert.deepEqual(painted, [], "a tinted notice box is what HAR-5541 removed: keep the surface neutral and colour the icon");
 });
 
 for (const dark of [false, true]) {
-  test(`${dark ? "dark" : "light"}: the warning alert icon is >= 3:1 on its tint (WCAG 1.4.11)`, () => {
-    assert.match(alert, /\.uix-alert--warning\s*\{[^}]*--tone-fg: var\(--uix-warning-text\)/);
+  test(`${dark ? "dark" : "light"}: every notice icon is >= 3:1 on the surface (WCAG 1.4.11)`, () => {
     const scope = scopeFor([], dark);
     const c = (n) => evaluate(`var(--uix-${n})`, scope);
-    const tint = over(c("warning-bg"), c("surface"));
-    const ratio = contrast(over(c("warning-text"), tint), tint);
-    assert.ok(ratio >= 3, `${ratio.toFixed(2)}:1`);
+    for (const tone of ["info", "success", "warning", "danger"]) {
+      const ratio = contrast(over(c(`${tone}-text`), c("surface")), c("surface"));
+      assert.ok(ratio >= 3, `${tone} ${ratio.toFixed(2)}:1`);
+    }
   });
   test(`${dark ? "dark" : "light"}: a neutral trend chip and a dot pill's label are AA`, () => {
     const scope = scopeFor([], dark);

@@ -197,6 +197,9 @@ These calm rules (calm kit, 2.56) hold for **every app that uses UIx**, not only
 - **Signal budget.** Neutral by default, then info (the accent), attention (amber) and critical (red). Red only as a
   dot plus words, for what is broken now. At most one red-tinted surface per screen. Tints, dots or coloured text
   instead of fills.
+- **Notices.** An Alert, Note, ErrorSummary or toast never tints its box: the surface stays neutral and the icon
+  carries the tone (`tests/quiet-status.test.mjs`). Amber means something needs doing, red means something failed;
+  a greeting, a tip or a result is neither (TENSOR HAR-5541).
 - **Brand and neutrals.** The brand blue is for actions, links, selection and `--uix-chart-1`, never a category or a
   status. The cool neutrals stay.
 - **Chart grammar.** One question per chart; the headline number answers it. At most two series, the second a grey

@@ -23,17 +23,22 @@
   }
   .uix-validation-summary {
     min-inline-size: 0; overflow-wrap: anywhere;
-    border: 1px solid var(--uix-danger); background: var(--uix-danger-bg); color: var(--uix-text);
+    /* neutral like an alert (HAR-5541): the icon in the title is what is red */
+    border: 1px solid var(--uix-border); background: var(--uix-surface); color: var(--uix-text);
     border-radius: var(--uix-radius-md); padding: var(--uix-space-3) var(--uix-space-4); font-size: var(--uix-text-meta);
   }
   .uix-validation-summary strong { color: var(--uix-danger-text); }
   .uix-validation-summary ul { margin: var(--uix-space-2) 0 0; padding-inline-start: var(--uix-space-5); }
   /* each error link stands on its own line, so it owns a 24 px target (WCAG 2.5.8, HAR-3215) */
-  .uix-validation-summary a { display: inline-flex; align-items: center; max-inline-size: 100%; min-height: 24px; color: var(--uix-danger-text); text-decoration: underline; }
+  .uix-validation-summary a { display: inline-flex; align-items: center; max-inline-size: 100%; min-height: 24px; color: var(--uix-text); text-decoration: underline; text-underline-offset: 0.2em; }
   /* ErrorSummary: the heading, an optional line, the list. Focus lands here after a failed submit
      (tabindex="-1"), so the ring shows on every focus, as GOV.UK's does, not only keyboard focus. */
-  .uix-validation-summary__title { margin: 0; font-size: var(--uix-text-body); line-height: var(--uix-leading-body); font-weight: 600; color: var(--uix-danger-text); }
+  .uix-validation-summary__title { display: flex; gap: var(--uix-space-3); margin: 0; font-size: var(--uix-text-body); line-height: var(--uix-leading-body); font-weight: 600; color: var(--uix-text); }
+  .uix-validation-summary__title > .uix-icon { color: var(--uix-danger-text); margin-block-start: calc((var(--uix-text-body) * var(--uix-leading-body) - var(--uix-icon-md)) / 2); }
+  /* the line and the list start where the title's words do, past its icon */
   .uix-validation-summary__body { margin-block-start: var(--uix-space-1); }
+  .uix-validation-summary__title:has(> .uix-icon) ~ :is(.uix-validation-summary__body, .uix-validation-summary__list) { margin-inline-start: calc(var(--uix-icon-md) + var(--uix-space-3)); }
+  .uix-validation-summary__title:has(> .uix-icon) ~ .uix-validation-summary__list { padding-inline-start: var(--uix-space-4); }
   .uix-validation-summary__list li + li { margin-block-start: var(--uix-space-1); }
   .uix-validation-summary:focus { outline: 2px solid var(--uix-ring); outline-offset: 2px; }
   /* room for the ring (and a sticky header) when focus scrolls the summary or the banner into view */

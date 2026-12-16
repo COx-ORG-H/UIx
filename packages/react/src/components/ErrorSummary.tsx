@@ -3,6 +3,7 @@
 import { forwardRef, useCallback, useEffect, useRef } from 'react';
 import type { HTMLAttributes, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { cx } from '../cx.js';
+import { CircleAlertIcon } from '../icons/components.js';
 import { useUixLabels } from '../labels-context.js';
 
 /** The words of an `ErrorSummary`, and the "Error:" a form's fields and the page title start with. */
@@ -93,7 +94,7 @@ export const ErrorSummary = forwardRef<HTMLDivElement, ErrorSummaryProps>(functi
       {/* role="alert" sits on an element inside, not on the focus target: GOV.UK moved it there
           (v4.4.0) because JAWS read only the heading of an alert that was also focused. */}
       <div role="alert">
-        <Heading className="uix-validation-summary__title">{title ?? labels.title}</Heading>
+        <Heading className="uix-validation-summary__title"><CircleAlertIcon />{title ?? labels.title}</Heading>
         {children != null && <div className="uix-validation-summary__body">{children}</div>}
         <ul className="uix-validation-summary__list">
           {/* Explicit tab stops keep recovery links reachable in WebKit's restricted keyboard mode. */}

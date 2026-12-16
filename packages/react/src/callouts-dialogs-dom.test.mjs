@@ -82,6 +82,24 @@ test('Alert without the new props: the 2.31.0 markup plus a class on the text co
   );
 });
 
+test('a toned Alert or Note always has an icon: the tone\'s own, the caller\'s, or none on icon={null} (HAR-5541)', () => {
+  for (const [component, cls] of [[ui.Alert, 'uix-alert__icon'], [ui.Note, 'uix-note__icon']]) {
+    const icon = (props) => parse(renderToStaticMarkup(h(component, props, 'Text'))).querySelector(`.${cls}`);
+    const drawn = new Set();
+    for (const tone of ['info', 'success', 'warning', 'danger']) {
+      const svg = icon({ tone })?.querySelector('svg');
+      assert.ok(svg, `${tone} draws its own icon`);
+      assert.equal(svg.getAttribute('aria-hidden'), 'true');
+      drawn.add(svg.innerHTML);
+    }
+    assert.equal(drawn.size, 4, 'each tone has a different glyph, so colour is never the only sign');
+    assert.equal(icon({ tone: 'warning', icon: h('b') }).innerHTML, '<b></b>', 'the caller\'s icon wins');
+    assert.equal(icon({ tone: 'warning', icon: null }), null);
+    assert.equal(icon({}), null);
+    assert.equal(icon({ tone: 'neutral' }), null);
+  }
+});
+
 test('Alert onDismiss: a named × at the end; the label comes from the prop, the provider, then "Dismiss"', () => {
   const dismissed = [];
   const alert = (props) => h(ui.Alert, { tone: 'info', title: 'New release', onDismiss: () => dismissed.push(1), ...props }, 'Version 4 is out.');

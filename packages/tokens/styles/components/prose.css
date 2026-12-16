@@ -43,16 +43,13 @@
   .uix-markdown__task[data-checked] > span { color: var(--uix-text-muted); }
 
   .uix-note { display: flex; gap: var(--uix-space-3); padding: var(--uix-space-3) var(--uix-space-4); border-radius: var(--uix-radius-md); border: 1px solid var(--uix-border); background: var(--uix-surface); }
-  .uix-note__icon { flex: none; }
+  .uix-note__icon { flex: none; display: grid; align-items: center; block-size: calc(var(--uix-text-body) * var(--uix-leading-body)); color: var(--uix-text-hushed); }
   .uix-note__icon svg { width: var(--uix-icon-md); height: var(--uix-icon-md); }
-  .uix-note__body { font-size: var(--uix-text-body); color: var(--uix-text); }
+  .uix-note__body { flex: 1; min-width: 0; font-size: var(--uix-text-body); line-height: var(--uix-leading-body); color: var(--uix-text); }
   .uix-note__body > * + * { margin-top: var(--uix-space-2); }
-  .uix-note--info { background: var(--uix-info-bg); border-color: color-mix(in srgb, var(--uix-info) 30%, transparent); }
-  .uix-note--info .uix-note__icon { color: var(--uix-info); }
-  .uix-note--success { background: var(--uix-success-bg); border-color: color-mix(in srgb, var(--uix-success) 30%, transparent); }
-  .uix-note--success .uix-note__icon { color: var(--uix-success); }
-  .uix-note--warning { background: var(--uix-warning-bg); border-color: color-mix(in srgb, var(--uix-warning) 30%, transparent); }
-  .uix-note--warning .uix-note__icon { color: var(--uix-warning); }
-  .uix-note--danger { background: var(--uix-danger-bg); border-color: color-mix(in srgb, var(--uix-danger) 30%, transparent); }
-  .uix-note--danger .uix-note__icon { color: var(--uix-danger); }
+  /* The tone is the icon and nothing else, as in alert.css (HAR-5541). */
+  .uix-note--info .uix-note__icon { color: var(--uix-info-text); }
+  .uix-note--success .uix-note__icon { color: var(--uix-success-text); }
+  .uix-note--warning .uix-note__icon { color: var(--uix-warning-text); }
+  .uix-note--danger .uix-note__icon { color: var(--uix-danger-text); }
 }
