@@ -1,6 +1,8 @@
 {
   "bg-app":    { "$type": "color", "$value": "#FAFAFA" },
   "bg-subtle": { "$type": "color", "$value": "#F5F5F5" },
+  "bg-chrome": { "$type": "color", "$value": "#F4F4F3", "$description": "The surface of navigation that steps back behind the page (the quiet sidebar, 2.80): a little darker than the page and the cards." },
+  "nav-selected-bg": { "$type": "color", "$value": "color-mix(in srgb, var(--uix-accent) 13%, transparent)", "$description": "The one flat fill of the selected row in the quiet sidebar (2.80). Stronger than --uix-brand-muted, because nothing else marks the row." },
   "bg-hover":  { "$type": "color", "$value": "#EFEFEF" },
   "bg-active": { "$type": "color", "$value": "#E5E5E5" },
   "surface":   { "$type": "color", "$value": "#FFFFFF" },

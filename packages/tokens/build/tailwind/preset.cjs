@@ -6,6 +6,8 @@ module.exports = {
       colors: {
       "uix-bg-app": "var(--uix-bg-app)",
       "uix-bg-subtle": "var(--uix-bg-subtle)",
+      "uix-bg-chrome": "var(--uix-bg-chrome)",
+      "uix-nav-selected-bg": "var(--uix-nav-selected-bg)",
       "uix-bg-hover": "var(--uix-bg-hover)",
       "uix-bg-active": "var(--uix-bg-active)",
       "uix-surface": "var(--uix-surface)",

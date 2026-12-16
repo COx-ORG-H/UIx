@@ -43,3 +43,25 @@ export function SidebarToolbarBadge({ count, max = 99, className, ...props }: Si
     </span>
   );
 }
+
+export interface SidebarIdentityProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+  /** The organisation or workspace this sidebar belongs to. */
+  name: string;
+  /** A logo in place of the first letter of the name. */
+  mark?: ReactNode;
+  /** The sidebar is a rail: only the mark shows; the name stays for screen readers. */
+  rail?: boolean;
+}
+
+/**
+ * Whose workspace this is, at the top of an application sidebar (2.80): a small mark and the name.
+ * It only says where you are; it is not a control. For switching organisations use a `Menu`.
+ */
+export function SidebarIdentity({ name, mark, rail = false, className, ...props }: SidebarIdentityProps) {
+  return (
+    <div className={cx('uix-sidebar__identity', className)} data-rail={rail ? '' : undefined} title={rail ? name : undefined} {...props}>
+      <span className="uix-sidebar__identity-mark" aria-hidden="true">{mark ?? [...name.trim()][0]?.toLocaleUpperCase()}</span>
+      <span className={rail ? 'uix-visually-hidden' : 'uix-sidebar__identity-name'}>{name}</span>
+    </div>
+  );
+}

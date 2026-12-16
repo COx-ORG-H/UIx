@@ -4,6 +4,7 @@ import { memo, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, u
 import { cx } from '../cx.js';
 import { fillLabel } from '../fill-label.js';
 import { placeId } from '../reorder.js';
+import { Menu, MenuItem } from './Menu.js';
 
 const ChevronDownIcon = () => (
   <svg
@@ -251,127 +252,38 @@ const FavouriteRow = memo(function FavouriteRow({
   onRemove: (id: string) => void;
   registerTrigger: (id: string, element: HTMLButtonElement | null) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const menuId = useId();
-  // Mutable on purpose (assigned in the ref callback below) — under @types/react 18
-  // `useRef<T>(null)` yields a read-only RefObject, so widen T to include null.
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
+  const setTrigger = useCallback((el: HTMLButtonElement | null) => registerTrigger(item.id, el), [registerTrigger, item.id]);
   const optionsTemplate = labels.options ?? '{label} favourite options';
 
-  // Build the enabled menu actions for this row (Move up/down conditional).
-  const actions: Array<{ label: string; onSelect: () => void }> = [
-    ...(isFirst ? [] : [{ label: labels.moveUp, onSelect: () => onMove(item.id, -1) }]),
-    ...(isLast ? [] : [{ label: labels.moveDown, onSelect: () => onMove(item.id, 1) }]),
-    { label: labels.remove.replace('{label}', item.label), onSelect: () => onRemove(item.id) },
-  ];
-
-  // Focus the first menu item when the menu opens (APG menu-button).
-  useEffect(() => {
-    if (open) itemRefs.current[0]?.focus();
-  }, [open]);
-
-  const closeAndReturnFocus = () => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  };
-
-  const onMenuKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
-    const menuItems = itemRefs.current.filter((x): x is HTMLButtonElement => x !== null);
-    const currentIdx = menuItems.findIndex((el) => el === document.activeElement);
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      menuItems[(currentIdx + 1) % menuItems.length]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      menuItems[(currentIdx - 1 + menuItems.length) % menuItems.length]?.focus();
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      menuItems[0]?.focus();
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      menuItems[menuItems.length - 1]?.focus();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      closeAndReturnFocus();
-    } else if (e.key === 'Tab') {
-      setOpen(false);
-    }
-  };
-
   // Alt+ArrowUp / Alt+ArrowDown on the row chain moves without the menu.
+  // Capture: the kit Menu's trigger opens on an arrow key, so the row has to see Alt+arrow first.
   const onRowKeyDown = (e: React.KeyboardEvent<HTMLLIElement>) => {
-    if (!e.altKey) return;
-    if (e.key === 'ArrowUp' && !isFirst) {
-      e.preventDefault();
-      onMove(item.id, -1);
-    } else if (e.key === 'ArrowDown' && !isLast) {
-      e.preventDefault();
-      onMove(item.id, 1);
-    }
+    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    if (e.key === 'ArrowUp' && !isFirst) onMove(item.id, -1);
+    else if (e.key === 'ArrowDown' && !isLast) onMove(item.id, 1);
   };
+  const options = optionsTemplate.replace('{label}', item.label);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: keyboard accelerators on the row; the focusable controls inside carry their own semantics.
-    <li
-      className="uix-favourites__row"
-      onKeyDown={onRowKeyDown}
-    >
+    <li className="uix-favourites__row" onKeyDownCapture={onRowKeyDown}>
       <div className="uix-favourites__link">{item.link}</div>
-      <button
-        ref={(el) => {
-          triggerRef.current = el;
-          registerTrigger(item.id, el);
-        }}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        aria-label={optionsTemplate.replace('{label}', item.label)}
-        onClick={() => setOpen((v) => !v)}
-        className="uix-favourites__menu-trigger"
+      {/* The kit Menu sits in the top layer (2.80): the hand-built one was cut off by the sidebar's
+          own scroll box. */}
+      <Menu
+        label={options}
+        placement="bottom-end"
+        trigger={(
+          <button ref={setTrigger} type="button" aria-label={options} className="uix-favourites__menu-trigger">
+            <MoreIcon />
+          </button>
+        )}
       >
-        <MoreIcon />
-      </button>
-      {open ? (
-        <>
-          {/* biome-ignore lint/a11y/useKeyWithClickEvents: aria-hidden click-outside backdrop; keyboard dismiss is the Escape handler on the menu. */}
-          <div
-            aria-hidden="true"
-            role="presentation"
-            onClick={() => setOpen(false)}
-            className="uix-favourites__backdrop"
-          />
-          <ul
-            id={menuId}
-            role="menu"
-            aria-label={optionsTemplate.replace('{label}', item.label)}
-            onKeyDown={onMenuKeyDown}
-            className="uix-favourites__menu"
-          >
-            {actions.map((action, i) => (
-              <li key={action.label} role="presentation">
-                <button
-                  ref={(el) => {
-                    itemRefs.current[i] = el;
-                  }}
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  onClick={() => {
-                    setOpen(false);
-                    action.onSelect();
-                  }}
-                  className="uix-favourites__menu-item"
-                >
-                  {action.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+        {!isFirst && <MenuItem onSelect={() => onMove(item.id, -1)}>{labels.moveUp}</MenuItem>}
+        {!isLast && <MenuItem onSelect={() => onMove(item.id, 1)}>{labels.moveDown}</MenuItem>}
+        <MenuItem onSelect={() => onRemove(item.id)}>{labels.remove.replace('{label}', item.label)}</MenuItem>
+      </Menu>
     </li>
   );
 });

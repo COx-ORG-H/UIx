@@ -224,9 +224,9 @@ export type { AppShellProps, ShellNav } from './components/AppShell.js';
 export { AreaMark } from './components/AreaMark.js';
 export type { AreaMarkProps, AreaMarkSize, AreaSlot } from './components/AreaMark.js';
 export { Sidebar, SidebarSection, NavItem, NavGroup, SubNavItem } from './components/Sidebar.js';
-export { SidebarToolbar, SidebarToolbarBadge } from './components/SidebarToolbar.js';
-export type { SidebarToolbarProps, SidebarToolbarBadgeProps } from './components/SidebarToolbar.js';
-export type { SidebarProps, SidebarSearch, SidebarSectionProps, NavItemProps, NavGroupProps, SubNavItemProps } from './components/Sidebar.js';
+export { SidebarToolbar, SidebarToolbarBadge, SidebarIdentity } from './components/SidebarToolbar.js';
+export type { SidebarToolbarProps, SidebarToolbarBadgeProps, SidebarIdentityProps } from './components/SidebarToolbar.js';
+export type { SidebarProps, SidebarLook, SidebarSearch, SidebarSectionProps, NavItemProps, NavGroupProps, SubNavItemProps } from './components/Sidebar.js';
 // The signed-in person's menu for the sidebar foot (HAR-1371)
 export { AccountMenu, DEFAULT_ACCOUNT_MENU_LABELS, accountInitials } from './components/AccountMenu.js';
 export type { AccountMenuProps, AccountMenuUser, AccountMenuLabels } from './components/AccountMenu.js';
@@ -527,7 +527,7 @@ export { Popover } from './components/Popover.js';
 
 export { Menu, MenuItem, MenuItemRadio, MenuItemCheckbox, MenuRadioGroup, MenuGroup, MenuSeparator } from './components/Menu.js';
 export type {
-  MenuProps, MenuItemProps, MenuItemAttributes, MenuItemRadioProps, MenuItemCheckboxProps, MenuRadioGroupProps, MenuGroupProps,
+  MenuProps, MenuHeader, MenuItemProps, MenuItemAttributes, MenuItemRadioProps, MenuItemCheckboxProps, MenuRadioGroupProps, MenuGroupProps,
 } from './components/Menu.js';
 export type { PopoverProps } from './components/Popover.js';
 

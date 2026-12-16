@@ -45,3 +45,12 @@
   /* a menu never scrolls sideways (the UA gives a popover overflow:auto) */
   .uix-menu { overflow-x: hidden; }
 }
+
+/* The identity block above the rows, and the row of the open page (2.80). */
+@layer uix.components {
+  .uix-menu__header { display: grid; gap: var(--uix-space-1); max-inline-size: 18rem; padding: var(--uix-space-2) var(--uix-space-3); overflow-wrap: anywhere; }
+  .uix-menu__header-title { font-size: var(--uix-text-body); font-weight: 600; color: var(--uix-text); }
+  .uix-menu__header-desc { font-size: var(--uix-text-meta); color: var(--uix-text-hushed); }
+  .uix-menu__item[aria-current="page"] { background: var(--uix-brand-muted); font-weight: 500; }
+  .uix-menu[data-uix-glide] .uix-menu__item[aria-current="page"]:hover { background: var(--uix-brand-muted); }
+}

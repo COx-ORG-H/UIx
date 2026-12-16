@@ -802,6 +802,10 @@
       "subpath": "."
     },
     {
+      "name": "SidebarIdentity",
+      "subpath": "."
+    },
+    {
       "name": "SidebarSection",
       "subpath": "."
     },

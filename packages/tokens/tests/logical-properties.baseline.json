@@ -144,9 +144,6 @@
       "padding-right": 2,
       "right": 2
     },
-    "components/sidebar.css": {
-      "right": 1
-    },
     "components/spinner.css": {
       "border-right-color": 2
     },

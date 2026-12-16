@@ -34,9 +34,20 @@ export interface SidebarSearch {
   onActivate: () => void;
 }
 
+/**
+ * `quiet` (2.80): the navigation steps back behind the page. Its own recessed surface, compact
+ * rows, 16 px icons, muted headings that stay in view, and one flat fill on the selected row.
+ */
+export type SidebarLook = 'default' | 'quiet';
+
 export interface SidebarProps extends HTMLAttributes<HTMLElement> {
   collapsed?: boolean;
   nav?: 'full' | 'rail';
+  /**
+   * The visual treatment (2.80). When the toolbar, the identity or the account menu sits beside the
+   * `Sidebar` rather than in it, put `data-sidebar-look="quiet"` on the element around them all instead.
+   */
+  look?: SidebarLook;
   onToggle?: () => void;
   brand?: ReactNode;
   toggleIcon?: ReactNode;
@@ -57,7 +68,7 @@ export interface SidebarProps extends HTMLAttributes<HTMLElement> {
   collapseLabel?: string;
 }
 
-export function Sidebar({ collapsed, nav, onToggle, brand, toggleIcon, actions, search, footer, children, expandLabel: expandLabelProp, collapseLabel: collapseLabelProp, className, ...props }: SidebarProps) {
+export function Sidebar({ collapsed, nav, look, onToggle, brand, toggleIcon, actions, search, footer, children, expandLabel: expandLabelProp, collapseLabel: collapseLabelProp, className, ...props }: SidebarProps) {
   const uixLabels = useUixLabels();
   const expandLabel = expandLabelProp ?? uixLabels.sidebar?.expand ?? 'Expand sidebar';
   const collapseLabel = collapseLabelProp ?? uixLabels.sidebar?.collapse ?? 'Collapse sidebar';
@@ -84,7 +95,7 @@ export function Sidebar({ collapsed, nav, onToggle, brand, toggleIcon, actions, 
     return () => { clearTimeout(t); el.removeAttribute('data-uix-toggled'); };
   }, [isCollapsed]);
   return (
-    <nav ref={navRef} className={cx('uix-sidebar', className)} data-collapsed={isCollapsed || undefined} data-nav={inDrawer ? undefined : nav} {...props}>
+    <nav ref={navRef} className={cx('uix-sidebar', className)} data-collapsed={isCollapsed || undefined} data-nav={inDrawer ? undefined : nav} data-sidebar-look={look === 'quiet' ? 'quiet' : undefined} {...props}>
       <span ref={glideRef} className="uix-glide" aria-hidden="true" />
       <span ref={markRef} className="uix-sidebar__mark" aria-hidden="true" hidden />
       {(brand != null || onToggle || actions != null) && (

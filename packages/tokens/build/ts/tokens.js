@@ -8,6 +8,8 @@
 export const cssVar = {
   "bg-app": "var(--uix-bg-app)",
   "bg-subtle": "var(--uix-bg-subtle)",
+  "bg-chrome": "var(--uix-bg-chrome)",
+  "nav-selected-bg": "var(--uix-nav-selected-bg)",
   "bg-hover": "var(--uix-bg-hover)",
   "bg-active": "var(--uix-bg-active)",
   "surface": "var(--uix-surface)",
@@ -333,6 +335,8 @@ export const cssVar = {
 export const light = {
   "bg-app": "#FAFAFA",
   "bg-subtle": "#F5F5F5",
+  "bg-chrome": "#F4F4F3",
+  "nav-selected-bg": "color-mix(in srgb, var(--uix-accent) 13%, transparent)",
   "bg-hover": "#EFEFEF",
   "bg-active": "#E5E5E5",
   "surface": "#FFFFFF",
@@ -657,6 +661,8 @@ export const light = {
 export const dark = {
   "bg-app": "#070707",
   "bg-subtle": "#171717",
+  "bg-chrome": "#0D0D0D",
+  "nav-selected-bg": "color-mix(in srgb, var(--uix-accent) 30%, transparent)",
   "bg-hover": "#232323",
   "bg-active": "#2A2A2A",
   "surface": "#111111",

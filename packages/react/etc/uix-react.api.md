@@ -66,6 +66,8 @@ export interface AccountMenuProps {
     // (undocumented)
     className?: string;
     collapsed?: boolean;
+    current?: boolean;
+    header?: MenuHeader;
     items?: ReactNode;
     // (undocumented)
     labels?: Partial<AccountMenuLabels>;
@@ -5638,6 +5640,13 @@ export interface MenuGroupProps {
     label: ReactNode;
 }
 
+// @public
+export interface MenuHeader {
+    description?: ReactNode;
+    // (undocumented)
+    title: ReactNode;
+}
+
 // @public (undocumented)
 export function MenuItem(input: MenuItemProps): react.JSX.Element;
 
@@ -5677,6 +5686,7 @@ export interface MenuItemProps extends MenuItemAttributes {
     children?: ReactNode;
     // (undocumented)
     className?: string;
+    current?: boolean;
     // (undocumented)
     disabled?: boolean;
     href?: string;
@@ -5719,6 +5729,7 @@ export interface MenuProps {
     className?: string;
     // (undocumented)
     defaultOpen?: boolean;
+    header?: MenuHeader;
     label?: string;
     // (undocumented)
     onOpenChange?: (open: boolean) => void;
@@ -8842,6 +8853,19 @@ export type Side = 'top' | 'bottom' | 'left' | 'right';
 // @public (undocumented)
 export function Sidebar(input: SidebarProps): react.JSX.Element;
 
+// @public
+export function SidebarIdentity(input: SidebarIdentityProps): react.JSX.Element;
+
+// @public (undocumented)
+export interface SidebarIdentityProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    mark?: ReactNode;
+    name: string;
+    rail?: boolean;
+}
+
+// @public
+export type SidebarLook = 'default' | 'quiet';
+
 // @public (undocumented)
 export interface SidebarProps extends HTMLAttributes<HTMLElement> {
     actions?: ReactNode;
@@ -8856,6 +8880,7 @@ export interface SidebarProps extends HTMLAttributes<HTMLElement> {
     // (undocumented)
     expandLabel?: string;
     footer?: ReactNode;
+    look?: SidebarLook;
     // (undocumented)
     nav?: 'full' | 'rail';
     // (undocumented)
