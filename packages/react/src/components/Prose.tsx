@@ -36,7 +36,7 @@ export function Note({ tone, icon, children, className, ...props }: NoteProps) {
   const mark = toneIcon(tone, icon);
   return (
     <div className={cx('uix-note', tone && tone !== 'neutral' && `uix-note--${tone}`, className)} {...props}>
-      {mark != null && <div className="uix-note__icon">{mark}</div>}
+      {mark && <div className="uix-note__icon">{mark}</div>}
       <div className="uix-note__body">{children}</div>
     </div>
   );

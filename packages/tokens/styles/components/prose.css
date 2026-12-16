@@ -45,7 +45,7 @@
   .uix-note { display: flex; gap: var(--uix-space-3); padding: var(--uix-space-3) var(--uix-space-4); border-radius: var(--uix-radius-md); border: 1px solid var(--uix-border); background: var(--uix-surface); }
   .uix-note__icon { flex: none; display: grid; align-items: center; block-size: calc(var(--uix-text-body) * var(--uix-leading-body)); color: var(--uix-text-hushed); }
   .uix-note__icon svg { width: var(--uix-icon-md); height: var(--uix-icon-md); }
-  .uix-note__body { flex: 1; min-width: 0; font-size: var(--uix-text-body); line-height: var(--uix-leading-body); color: var(--uix-text); }
+  .uix-note__body { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--uix-text-body); line-height: var(--uix-leading-body); color: var(--uix-text); }
   .uix-note__body > * + * { margin-top: var(--uix-space-2); }
   /* The tone is the icon and nothing else, as in alert.css (HAR-5541). */
   .uix-note--info .uix-note__icon { color: var(--uix-info-text); }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { contrast, evaluate, over, scopeFor } from "./css-color.mjs";
 
@@ -20,7 +20,7 @@ const read = (f) => readFileSync(new URL(`../styles/components/${f}`, import.met
 const pill = read("status-pill.css");
 const stat = read("stat-tile.css");
 const alert = read("alert.css");
-const notices = { "alert.css": alert, "prose.css": read("prose.css"), "form.css": read("form.css"), "modal.css": read("modal.css"), "rule-builder.css": read("rule-builder.css") };
+const everyFile = Object.fromEntries(readdirSync(new URL("../styles/components/", import.meta.url)).filter((f) => f.endsWith(".css")).map((f) => [f, read(f)]));
 
 /** The declarations of every rule whose selector list is exactly `selector`. */
 const rules = (source, selector) => {
@@ -74,24 +74,54 @@ test("toned stat tile: neutral border, toned value led by a dot", () => {
   assert.equal(dot["border-radius"], "50%");
 });
 
+/** A selector whose last part is a notice's own box (not one of its parts, `__icon` and so on). */
+const NOTICE_BOX = /\.uix-(?:(?:alert|note|validation-summary|toast)(?:--[\w-]+)?|confirm__error|rule-builder__(?:validation|invalid))(?![\w-])/;
+/** All a notice box may be painted with. Anything else is refused, whatever it is called. */
+const NEUTRAL_PAINT = /^(?:0|none|transparent|inherit|(?:1px solid )?var\(--uix-(?:surface|surface-2|bg-subtle|border|border-strong)\)|var\(--uix-shadow-[\w-]+\)(?:, ?var\(--uix-shadow-[\w-]+\))*)$/;
+const PAINTS = /^(?:background(?:-color|-image)?|border(?:-(?:block|inline|top|right|bottom|left)(?:-(?:start|end))?)?(?:-color)?|box-shadow)$/;
+
+/** Every notice box painted with something that is not on the neutral list. */
+const paintedNotices = (files) => {
+  const painted = [];
+  let seen = 0;
+  for (const [file, css] of Object.entries(files)) {
+    for (const [, list, body] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const boxes = list.split(/,(?![^()]*\))/).map((x) => x.trim()).filter((x) => NOTICE_BOX.test(x.split(/(?:\s*[>+~]\s*|\s+)(?![^()[\]]*[)\]])/).pop()));
+      if (!boxes.length) continue;
+      seen++;
+      for (const decl of body.split(";")) {
+        const [name, value] = [decl.slice(0, decl.indexOf(":")).trim(), decl.slice(decl.indexOf(":") + 1).trim()];
+        if (PAINTS.test(name) && !NEUTRAL_PAINT.test(value)) painted.push(`${file}: ${boxes.join(", ")} { ${name}: ${value} }`);
+      }
+    }
+  }
+  return { painted, seen };
+};
+
 test("a notice never paints its box in the tone: neutral surface and border, the icon carries it", () => {
   assert.equal(rules(alert, ".uix-alert").background, "var(--uix-surface)");
   assert.equal(rules(alert, ".uix-alert").border, "1px solid var(--uix-border)");
   for (const tone of ["info", "success", "warning", "danger"]) {
     assert.deepEqual(rules(alert, `.uix-alert--${tone}`), { "--tone-fg": `var(--uix-${tone}-text)` }, "a tone sets the icon colour and nothing else");
-    assert.deepEqual(rules(notices["prose.css"], `.uix-note--${tone} .uix-note__icon`), { color: `var(--uix-${tone}-text)` });
+    assert.deepEqual(rules(everyFile["prose.css"], `.uix-note--${tone} .uix-note__icon`), { color: `var(--uix-${tone}-text)` });
   }
-  const painted = [];
-  let seen = 0;
-  for (const [file, css] of Object.entries(notices)) {
-    for (const [, selector, body] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      if (!/\.uix-(alert|note|validation-summary|confirm__error|rule-builder__(validation|invalid))/.test(selector)) continue;
-      seen++;
-      if (/(?:background|border)[\w-]*\s*:[^;]*--(?:uix-(?:info|success|warning|danger|attention|amber)|tone-)/.test(body)) painted.push(`${file}: ${selector.trim()}`);
-    }
-  }
-  assert.ok(seen > 20, `only ${seen} notice rules read`);
+  const { painted, seen } = paintedNotices(everyFile);
+  assert.ok(seen >= 10, `only ${seen} notice rules read`);
   assert.deepEqual(painted, [], "a tinted notice box is what HAR-5541 removed: keep the surface neutral and colour the icon");
+});
+
+test("the notice rule catches a tint by any name, in any file", () => {
+  for (const css of [
+    ".uix-toast--warning { background: var(--uix-warning-bg); }",
+    ".uix-page .uix-alert--warning { background: var(--uix-warning-bg); }",
+    ".uix-alert[role=alert] { background: #fff3cd; }",
+    ".uix-alert.uix-alert--warning { --x: var(--uix-warning-bg); background: var(--x); }",
+    ".uix-note--danger { border-inline-start: 3px solid var(--uix-danger); }",
+    ".uix-card > .uix-validation-summary:focus { box-shadow: 0 0 0 4px var(--uix-danger-bg); }",
+  ]) assert.equal(paintedNotices({ "planted.css": css }).painted.length, 1, css);
+  for (const css of [".uix-alert { background: var(--uix-surface); }", ".uix-alert__icon { background: red; }", ".uix-alert .uix-btn { background: red; }"]) {
+    assert.deepEqual(paintedNotices({ "fine.css": css }).painted, [], css);
+  }
 });
 
 for (const dark of [false, true]) {

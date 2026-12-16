@@ -95,9 +95,17 @@ test('a toned Alert or Note always has an icon: the tone\'s own, the caller\'s, 
     assert.equal(drawn.size, 4, 'each tone has a different glyph, so colour is never the only sign');
     assert.equal(icon({ tone: 'warning', icon: h('b') }).innerHTML, '<b></b>', 'the caller\'s icon wins');
     assert.equal(icon({ tone: 'warning', icon: null }), null);
+    assert.equal(icon({ tone: 'warning', icon: false }), null, 'a false condition leaves no empty icon slot');
     assert.equal(icon({}), null);
     assert.equal(icon({ tone: 'neutral' }), null);
   }
+});
+
+test('ErrorSummary keeps a title with markup in one piece beside its icon (HAR-5541)', () => {
+  const title = h('span', null, 'There are ', h('strong', null, '3 errors'));
+  const heading = parse(renderToStaticMarkup(h(ui.ErrorSummary, { errors: [{ message: 'Enter a title' }], title }))).querySelector('.uix-validation-summary__title');
+  assert.deepEqual([...heading.children].map((c) => c.tagName.toLowerCase()), ['svg', 'span'], 'the heading is a row of two: the icon and the words');
+  assert.equal(heading.textContent, 'There are 3 errors');
 });
 
 test('Alert onDismiss: a named × at the end; the label comes from the prop, the provider, then "Dismiss"', () => {
