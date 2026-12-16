@@ -17,9 +17,9 @@
       "brotli": 2227
     },
     "styles/components/alert.css": {
-      "raw": 3420,
-      "gzip": 1245,
-      "brotli": 1039
+      "raw": 3528,
+      "gzip": 1340,
+      "brotli": 1132
     },
     "styles/components/app-shell.css": {
       "raw": 7854,
@@ -227,9 +227,9 @@
       "brotli": 2874
     },
     "styles/components/form.css": {
-      "raw": 5125,
-      "gzip": 1521,
-      "brotli": 1248
+      "raw": 5909,
+      "gzip": 1724,
+      "brotli": 1410
     },
     "styles/components/heartbeat.css": {
       "raw": 1020,
@@ -397,9 +397,9 @@
       "brotli": 682
     },
     "styles/components/prose.css": {
-      "raw": 4749,
-      "gzip": 1375,
-      "brotli": 1151
+      "raw": 4559,
+      "gzip": 1386,
+      "brotli": 1174
     },
     "styles/components/qr-code.css": {
       "raw": 1113,
