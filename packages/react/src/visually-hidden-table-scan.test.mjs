@@ -6,9 +6,10 @@
  * invisible rows (112 px for eight weeks) made every dashboard card around a chart scroll into an
  * empty area. Hide a table by wrapping it: `<div className="uix-visually-hidden"><table>…`.
  *
- * This scans each React source for an opening `<table` tag whose attributes name the class (or
- * Tailwind's `sr-only`, which has the same shape). The scan is calibrated against known snippets so
- * a parser that finds nothing cannot pass. Run: node --test (from packages/react). */
+ * This scans each React source, and the docs specimens a consumer copies markup from, for an
+ * opening `<table` tag whose attributes name the class (or Tailwind's `sr-only`, which has the same
+ * shape). The scan is calibrated against known snippets so a parser that finds nothing cannot pass.
+ * Run: node --test (from packages/react). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -38,11 +39,12 @@ export const hiddenTables = (code) => {
   return found;
 };
 
-const sources = (dir) =>
+const docs = join(here, '..', '..', 'tokens', 'docs');
+const sources = (dir, pattern) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return sources(path);
-    return /\.tsx?$/.test(entry.name) && !/\.test\./.test(entry.name) ? [path] : [];
+    if (entry.isDirectory()) return sources(path, pattern);
+    return pattern.test(entry.name) && !/\.test\./.test(entry.name) ? [path] : [];
   });
 
 test('the scan finds a hidden <table> and passes a wrapped one (calibration)', () => {
@@ -50,13 +52,15 @@ test('the scan finds a hidden <table> and passes a wrapped one (calibration)', (
   assert.equal(hiddenTables("<table className={cx('x', 'sr-only')}>").length, 1);
   assert.equal(hiddenTables('<table\n  key={i}\n  className="uix-visually-hidden"\n>').length, 1);
   assert.equal(hiddenTables('<div className="uix-visually-hidden"><table id={id} aria-label="x">').length, 0);
+  assert.equal(hiddenTables('  <table class="uix-visually-hidden">…values…</table>').length, 1);
   assert.equal(hiddenTables('<table className="uix-table">').length, 0);
   assert.equal(hiddenTables('/* <table className="uix-visually-hidden"> */').length, 0);
 });
 
 test('no kit <table> carries uix-visually-hidden or sr-only itself', () => {
-  const files = sources(here);
+  const files = [...sources(here, /\.tsx?$/), ...sources(docs, /\.(?:js|html)$/)];
   assert.ok(files.some((file) => file.endsWith(join('components', 'ChartCore.tsx'))), 'the scan reads ChartCore.tsx');
+  assert.ok(files.some((file) => file.endsWith(join('docs', 'docs.js'))), 'the scan reads the docs specimens');
   const offenders = files.flatMap((file) =>
     hiddenTables(readFileSync(file, 'utf8')).map((hit) => `${relative(here, file)}:${hit.line} ${hit.tag}`),
   );

@@ -87,11 +87,11 @@ test.describe('harness', () => {
   });
 
   test('the hidden tables gain lower, upper, threshold and event columns', async ({ page }) => {
-    const headers = await page.locator('#analytic table.uix-visually-hidden th').allTextContents();
+    const headers = await page.locator('#analytic .uix-visually-hidden > table th').allTextContents();
     for (const h of ['Lower', 'Upper', 'Threshold: 15 h budget', 'Event', 'Previous 15 days', 'Projection']) expect(headers).toContain(h);
     // one table per panel in the level-2 chart, plus the scatter's table of label, x and y
-    await expect(page.locator('#delivery .uix-insight__main table.uix-visually-hidden')).toHaveCount(3);
-    expect(await page.locator('#delivery .uix-insight__aside table.uix-visually-hidden th').allTextContents())
+    await expect(page.locator('#delivery .uix-insight__main .uix-visually-hidden > table')).toHaveCount(3);
+    expect(await page.locator('#delivery .uix-insight__aside .uix-visually-hidden > table th').allTextContents())
       .toEqual(['Point', 'Items in Review', 'Residence (h)']);
   });
 

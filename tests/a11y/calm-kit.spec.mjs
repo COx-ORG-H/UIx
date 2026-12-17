@@ -118,7 +118,7 @@ test('glance charts: dashed gridlines, a direct label, a dark tooltip with the e
   // the paired bars: blue and grey, no legend drawn by the chart (the note carries the key)
   await expect(page.locator('#card-flow svg path[fill^="url("]').first()).toBeAttached();
   await expect(page.locator('#card-flow .uix-legend__item')).toHaveCount(2);
-  await expect(page.locator('#card-flow table.uix-visually-hidden th')).toHaveText(['Tag', 'eröffnet', 'gelöst']);
+  await expect(page.locator('#card-flow .uix-visually-hidden > table th')).toHaveText(['Tag', 'eröffnet', 'gelöst']);
 });
 
 test('status words and dots wear the text roles; only the destructive button is a solid red fill', async ({ page }, testInfo) => {
