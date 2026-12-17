@@ -1,5 +1,11 @@
 # @tensor_1/tokens
 
+## 2.81.1
+
+### Patch Changes
+
+- Released with `@tensor_1/react` 2.81.1 (linked versions); no token or CSS change.
+
 ## 2.81.0
 
 ### Minor Changes

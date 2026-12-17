@@ -1184,7 +1184,7 @@ graph.fitView({ animate: !reduce });`, 'tsx')}${compare('Fade the change in plac
     <ul class="uix-legend">…</ul>
     <span class="uix-chart__source">…source and freshness…</span>
   </footer>
-  <table class="uix-visually-hidden">…equivalent values…</table>
+  <div class="uix-visually-hidden"><table>…equivalent values…</table></div>
 </article>`)}<p>Decision-grade overlays (limits, events, projections, the previous period, a partial period), aligned panels, a correlation scatter and the <code>InsightCard</code> are on <a href="#examples-insight-charts">Decision-grade charts</a>, from <code>@tensor_1/react/chart/analytic</code>.</p>`)}
     ${section('react-api', 'React composition', `${codeBlock(`import { Chart, ChartLegend, ChartLegendItem, ChartMetric } from "@tensor_1/react/chart";
 

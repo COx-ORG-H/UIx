@@ -282,25 +282,33 @@ export function ChartCore({
           />
         </div>
       )}
+      {/* The data tables hide inside a visually hidden <div>, never with the class on the <table>
+          itself: a table treats `height: 1px` as a minimum and ignores `overflow: hidden`, so its
+          invisible rows kept their full height and made the consumer's scroll box scroll
+          (TENSOR HAR-5574). Gate: src/visually-hidden-table-scan.test.mjs. */}
       {hasTable ? (
-        <table id={tableId} className="uix-visually-hidden" aria-label={`${effectiveAriaLabel} — ${labels.dataTableSuffix}`}>
-          <thead><tr>{tableHeaders!.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
-          <tbody>
-            {tableData!.map((row, index) => (
-              <tr key={index}>{tableHeaders!.map((label) => <td key={label}>{row[label]}</td>)}</tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="uix-visually-hidden">
+          <table id={tableId} aria-label={`${effectiveAriaLabel} — ${labels.dataTableSuffix}`}>
+            <thead><tr>{tableHeaders!.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <tbody>
+              {tableData!.map((row, index) => (
+                <tr key={index}>{tableHeaders!.map((label) => <td key={label}>{row[label]}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
       {extraTables.map((table, index) => (
-        <table key={index} id={`${tableId}-${index}`} className="uix-visually-hidden" aria-label={table.caption}>
-          <thead><tr>{table.headers.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
-          <tbody>
-            {table.rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>{table.headers.map((label) => <td key={label}>{row[label]}</td>)}</tr>
-            ))}
-          </tbody>
-        </table>
+        <div key={index} className="uix-visually-hidden">
+          <table id={`${tableId}-${index}`} aria-label={table.caption}>
+            <thead><tr>{table.headers.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <tbody>
+              {table.rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>{table.headers.map((label) => <td key={label}>{row[label]}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ))}
       {footer != null && <div className="uix-chart__footer">{footer}</div>}
     </div>
