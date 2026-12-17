@@ -20,6 +20,8 @@
   .uix-alert--success { --tone-fg: var(--uix-success-text); }
   .uix-alert--warning { --tone-fg: var(--uix-warning-text); }
   .uix-alert--danger  { --tone-fg: var(--uix-danger-text); }
+  /* attention (TENSOR HAR-5577): something needs doing, nothing failed; the attention orange, not the warning amber */
+  .uix-alert--attention { --tone-fg: var(--uix-attention-text); }
 }
 
 /* Keep room for the text and let actions move below it when the alert is narrow. */

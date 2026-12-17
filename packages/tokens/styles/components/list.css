@@ -13,3 +13,23 @@
   .uix-list__title + .uix-list__meta { margin-top: var(--uix-space-1); }
   .uix-list__trail { margin-inline-start: auto; display: flex; align-items: center; gap: var(--uix-space-2); }
 }
+
+/* A linked row, its chevron and a fixed trailing-action slot (ListItem href / chevron / action,
+   TENSOR HAR-5577). The title is the anchor and its ::after covers the row (ContentListItem's way),
+   so the action is a control of its own above it. The right edge is always action slot, then
+   chevron: rows with and without an action line up because the slot has a fixed width. */
+@layer uix.components {
+  .uix-list__item--link { position: relative; }
+  .uix-list__link::after { content: ""; position: absolute; inset: 0; }
+  .uix-list__link:focus-visible { outline: none; }
+  /* inset: the list clips its rows to its corners */
+  .uix-list__item--link:has(.uix-list__link:focus-visible) { outline: 2px solid var(--uix-ring); outline-offset: -2px; }
+  .uix-list__action, .uix-list__chevron { margin-inline-start: auto; flex: none; }
+  :is(.uix-list__trail, .uix-list__action) ~ :is(.uix-list__action, .uix-list__chevron) { margin-inline-start: 0; }
+  .uix-list__action { position: relative; z-index: var(--uix-z-raised); display: flex; justify-content: flex-end; align-items: center; gap: var(--uix-space-2); min-inline-size: var(--uix-list-action-w, 6rem); }
+  .uix-list__item--link > .uix-list__trail { position: relative; z-index: var(--uix-z-raised); }
+  .uix-list__chevron { display: inline-flex; color: var(--uix-text-muted); }
+  .uix-list__chevron svg { width: var(--uix-icon-sm); height: var(--uix-icon-sm); }
+  .uix-list__chevron:dir(rtl) svg { transform: scaleX(-1); }
+  .uix-list__item--link:hover .uix-list__chevron { color: var(--uix-text); }
+}

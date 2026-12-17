@@ -69,6 +69,11 @@ A `ContentListItem` with `href` (and `renderLink`) is one link for the whole row
 renders as the anchor, its `::after` covers the row, an arrow shows at rest unless `trailing` is set, and
 the focus ring draws around the row. Pass a plain-text `title` with it, not a link of your own.
 
+A `ListItem` with `href` (and `renderLink`) is the same for the compact list (HAR-5577): the title is the
+row's link, a chevron closes the row (`chevron={false}` drops it), and `action` puts a control in a
+trailing slot of a fixed minimum width (`List actionWidth`, default 6rem) that sits above the row link.
+Pass `action={null}` on a row without one, so its slot stays and the buttons and chevrons line up.
+
 The registry is locked from both ends by `packages/react/src/quiet-link.test.mjs`: the wrappers must nest
 the anchor inside the slot-classed element, and every asserted slot must still appear in `link.css`.
 Demo + rationale: styleguide → Utility / typography.
@@ -89,6 +94,8 @@ scale (in `tokens/base/size.json`). This is the reusable replacement for the old
 | `--uix-col-w-md` | 132 | `.uix-col--w-md` | id, status, category, team |
 | `--uix-col-w-lg` | 176 | `.uix-col--w-lg` | assignee / person |
 | `--uix-col-w-xl` | 240 | `.uix-col--w-xl` | long label |
+| `--uix-col-w-2xl` | 320 | `.uix-col--w-2xl` | product or system name (HAR-5577) |
+| `--uix-col-w-3xl` | 400 | `.uix-col--w-3xl` | role or report name (HAR-5577) |
 | `--uix-col-title-min` | 340 | (floor for `.uix-col--flex`) | subject / title |
 
 **Classes:**
@@ -96,7 +103,9 @@ scale (in `tokens/base/size.json`). This is the reusable replacement for the old
 | Class | Applies to | Behaviour |
 |---|---|---|
 | `.uix-table--fixed` | `<table>` | `table-layout: fixed; width: 100%` — column widths become authoritative and cell content no longer widens a column, so truncation is reliable. Use this (or emit a `<colgroup>`) whenever you set column widths. |
-| `.uix-col--w-xs … --w-xl` | `<col>` / `<th>` / `<td>` | Sets the column to a width tier: xs 92, sm 112, md 132, lg 176, lg-plus 208 (a status pill of about 165 px, HAR-3099), xl 240 px. |
+| `.uix-col--w-xs … --w-xl` | `<col>` / `<th>` / `<td>` | Sets the column to a width tier: xs 92, sm 112, md 132, lg 176, lg-plus 208 (a status pill of about 165 px, HAR-3099), xl 240, 2xl 320, 3xl 400 px (HAR-5577; the two wide tiers are column defaults, not resize stops: `COLUMN_WIDTH_SCALE` is unchanged, `COLUMN_WIDE_TIERS` exports them). |
+| `.uix-col--grow` | `<col>` / `<th>` / `<td>` | The column takes the spare width (HAR-5577). In a fixed layout it has no width of its own; in an auto layout it is `width: 100%`, and the other columns that say nothing about wrapping keep one line. DataWorkspace: `size: 'grow'`. |
+| `.uix-col--fit` | `<th>` / `<td>` | As wide as its content, on one line (HAR-5577). In an auto layout CSS fits it (`width: 1%`); in a DataWorkspace with a fixed layout the header and the cells on screen are measured. DataWorkspace: `size: 'fit'`. |
 | `.uix-col--flex` (alias `.uix-col--primary`) | header cell (`<th>`) | `width: auto` (fills remaining space) **plus** a `min-width: var(--uix-col-title-min)` floor so the title never collapses; the table scrolls horizontally instead. |
 | `.uix-col--truncate` | `<th>` / `<td>` | One line + ellipsis. Needs a width source (a tier, the flex floor, or fixed layout). The primary/title column defaults to this. |
 | `.uix-col--wrap` | `<th>` / `<td>` | Allows the cell to break to multiple lines. |
@@ -104,6 +113,24 @@ scale (in `tokens/base/size.json`). This is the reusable replacement for the old
 | `.uix-cell-clamp` | cell content | At most `--uix-clamp` lines (default 2), then an ellipsis (HAR-3201). DataWorkspace: `lineClamp: 2` wraps each body cell in it. |
 | `.uix-col--num` | `<th>` / `<td>` | Tabular figures + right alignment for numeric columns. |
 | `.uix-id-cell__btn` / `.uix-id-cell__arrow` | cell content | The canonical row **click-through**: ID text + ↗ arrow as one button — a row click opens the side-peek, the arrow (revealed on row hover) opens the full record directly. |
+
+**Flush table in a section (HAR-5577).** A table (`TableWrap`, or a `DataWorkspace`'s wrap) that is the
+direct content of a `CollapsibleSection` or `Card` body drops its own frame and runs to the section's edges:
+no box in a box. Its first and last cells' text sits on the section's content edge (in line with the section
+title), the header row sits on the section's rule when the table opens the body, and the last row meets the
+section's bottom edge when it closes it. The section publishes its inset in `--uix-flush-inline / -start /
+-end` (card.css). `TableWrap flush` / `DataWorkspace flush` asks for it anywhere (a product wrapper between
+the body and the table, as in TENSOR's `DataTable`); `flush={false}` (`.uix-table-wrap--framed`) keeps the
+frame. Card layout and a maximized workspace never flush.
+
+**Sort arrows (HAR-5577).** A sortable header that is not the active sort shows no arrow at rest: a faint
+one (60 %) on hover (pointer devices) and on keyboard focus, so the arrow means "sorted" where it is full.
+The header's sort button, its 24 px hit area and `aria-sort` are unchanged.
+
+**A title cell that looks like a link (HAR-5577).** `CellLink` renders the cell's anchor with
+`.uix-cell-link` (and `renderLink`): quiet by default (the row is the affordance). `tone="link"`
+(`.uix-cell-link--link`) draws it in `--uix-link` at rest with an underline on hover, for a report whose
+rows are not otherwise clickable.
 
 > A `<col>` element can only carry `width` / `background` / `border`, so **width** classes work on `<col>`
 > **and** cells, while **truncate / wrap / num** are cell-only (they set text properties). The primary
@@ -199,10 +226,14 @@ These calm rules (calm kit, 2.56) hold for **every app that uses UIx**, not only
   instead of fills.
 - **Notices.** An Alert, Note, ErrorSummary or toast never tints its box: the surface stays neutral and the icon
   carries the tone (`tests/quiet-status.test.mjs`). Amber means something needs doing, red means something failed;
-  a greeting, a tip or a result is neither (TENSOR HAR-5541).
+  a greeting, a tip or a result is neither (TENSOR HAR-5541). `Alert tone="attention"` (HAR-5577) is the amber of
+  "needs doing soon" with a flag icon, for a call to act that is not a warning of risk; like every notice, only
+  the icon carries the tone, and it announces politely (`role="status"`).
 - **Brand and neutrals.** The brand blue is for actions, links, selection and `--uix-chart-1`, never a category or a
   status. The cool neutrals stay.
-- **Chart grammar.** One question per chart; the headline number answers it. At most two series, the second a grey
+- **Chart grammar.** One question per chart; the headline number answers it. On a report page a chart panel
+  takes `ChartCard title`: the heading is the Card title (same class, size, weight, inset) and the question
+  becomes the quiet line under it (HAR-5577); a glance card without `title` keeps the question as its heading. At most two series, the second a grey
   comparison. Direct labels, at most three gridlines, no axis titles. Red is never a series. An empty chart is one
   sentence. Draw-in on the first load only. On home and overview surfaces only: a number, a number with a sparkline,
   an area or line, bars (at most 12), a bar list, progress to a target, service status.

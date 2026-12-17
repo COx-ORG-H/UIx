@@ -63,7 +63,7 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
   firstHref?: string;
   previousHref?: string;
   nextHref?: string;
-  /** Cursor mode: text between the controls, e.g. "21–40". */
+  /** Cursor mode: text between the controls, e.g. "21–40". A polite live region: a change is announced. */
   summary?: ReactNode;
   labels?: Partial<PaginationLabels>;
 }
@@ -110,7 +110,8 @@ export function Pagination({
       <>
         {(onFirst || firstHref != null) && render({ key: 'first', content: <ChevronsLeftIcon />, label: labels.first, disabled: !hasPrevious || (linked && !firstHref), isLink: linked, href: firstHref, onClick: onFirst })}
         {render({ key: 'prev', content: <ChevronLeftIcon />, label: labels.previous, disabled: !hasPrevious || (linked && !previousHref), isLink: linked, href: previousHref, onClick: onPrevious })}
-        {summary != null && <span className="uix-pagination__summary">{summary}</span>}
+        {/* polite (TENSOR HAR-5577): the range changes without focus moving, so it is announced */}
+        {summary != null && <span className="uix-pagination__summary" role="status" aria-live="polite" aria-atomic="true">{summary}</span>}
         {render({ key: 'next', content: <ChevronRightIcon />, label: labels.next, disabled: !hasNext || (linked && !nextHref), isLink: linked, href: nextHref, onClick: onNext })}
       </>
     );

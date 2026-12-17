@@ -164,7 +164,7 @@ test('filters: "+ Filter" lists the unset fields; applying makes a chip with a �
 
 test('the footer: x–y of N, rows per page, the offset pager; a cursor pager with no total', () => {
   const html = renderToStaticMarkup(h(Workspace, { log: [] }));
-  assert.match(html, /<span class="uix-data-workspace__range">7–12 of 20<\/span>/);
+  assert.match(html, /<span class="uix-data-workspace__range" role="status" aria-live="polite" aria-atomic="true">7–12 of 20<\/span>/);
   assert.match(html, /Rows per page/);
   assert.match(html, /aria-current="page"[^>]*>2</);
   const cursor = renderToStaticMarkup(h(Workspace, { log: [], extra: { pagination: { mode: 'cursor', hasPrevious: true, hasNext: false, onPrevious() {}, onNext() {}, summary: '21–26' } } }));

@@ -106,6 +106,8 @@ test("a notice never paints its box in the tone: neutral surface and border, the
     assert.deepEqual(rules(alert, `.uix-alert--${tone}`), { "--tone-fg": `var(--uix-${tone}-text)` }, "a tone sets the icon colour and nothing else");
     assert.deepEqual(rules(everyFile["components/prose.css"], `.uix-note--${tone} .uix-note__icon`), { color: `var(--uix-${tone}-text)` });
   }
+  // attention (TENSOR HAR-5577): needs action, not an error; the icon alone carries it too
+  assert.deepEqual(rules(alert, ".uix-alert--attention"), { "--tone-fg": "var(--uix-attention-text)" }, "attention sets the icon colour and nothing else");
   const { painted, seen } = paintedNotices(everyFile);
   assert.ok(seen >= 10, `only ${seen} notice rules read`);
   assert.deepEqual(painted, [], "a tinted notice box is what HAR-5541 removed: keep the surface neutral and colour the icon");

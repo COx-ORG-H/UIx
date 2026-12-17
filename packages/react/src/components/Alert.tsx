@@ -4,7 +4,11 @@ import { cx } from '../cx.js';
 import { AlertDismissButton } from './AlertDismiss.js';
 import { toneIcon } from './tone-icon.js';
 
-export type AlertTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+/**
+ * `attention` (TENSOR HAR-5577) is "needs doing, nothing failed": a step the reader still has to
+ * take. `warning` is a risk ahead, `danger` a failure. Like every tone it colours the icon only.
+ */
+export type AlertTone = 'neutral' | 'info' | 'success' | 'warning' | 'attention' | 'danger';
 
 export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   tone?: AlertTone;

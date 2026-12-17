@@ -22,15 +22,28 @@ export interface TableWrapProps extends HTMLAttributes<HTMLDivElement> {
    * (TanStack Query `placeholderData: keepPreviousData`); skeleton rows are for a first load.
    */
   refreshing?: boolean;
+  /**
+   * The table without its own frame (TENSOR HAR-5577): no border, radius or surface, running to
+   * the edges of the section it sits in, its first and last cells' text on the section's content
+   * edge (`.uix-table-wrap--flush`). Default: automatic, flush when the wrap is the direct content
+   * of a `CollapsibleSection` or `Card` body, framed anywhere else. `true` asks for it anywhere;
+   * `false` keeps the frame (`.uix-table-wrap--framed`).
+   */
+  flush?: boolean;
   children?: ReactNode;
 }
 
 export const TableWrap = forwardRef<HTMLDivElement, TableWrapProps>(function TableWrap(
-  { announcement, refreshing, children, className, ...props },
+  { announcement, refreshing, flush, children, className, ...props },
   ref,
 ) {
   return (
-    <div ref={ref} className={cx('uix-table-wrap', className)} aria-busy={refreshing || undefined} {...props}>
+    <div
+      ref={ref}
+      className={cx('uix-table-wrap', flush === true && 'uix-table-wrap--flush', flush === false && 'uix-table-wrap--framed', className)}
+      aria-busy={refreshing || undefined}
+      {...props}
+    >
       {refreshing !== undefined && <BusyBar busy={refreshing} />}
       <TableOverflowProbe />
       {announcement != null && (
@@ -288,6 +301,25 @@ export interface CellSubProps extends HTMLAttributes<HTMLSpanElement> {
    * down the column and a 1 is as wide as an 8.
    */
   tabular?: boolean;
+}
+
+export interface CellLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  href: string;
+  /**
+   * `quiet` (default) is the cell's own text colour, the row tint and the focus ring say it opens
+   * (`.uix-cell-link`). `link` is the link colour with an underline under the pointer or the
+   * keyboard (`.uix-cell-link--link`, TENSOR HAR-5577): for a title cell on a table where nothing
+   * else says the row opens. Both have the same 24 px target and never move the row's text.
+   */
+  tone?: 'quiet' | 'link';
+  /** Renders the link with your router, as on `ButtonLink`. Default: a plain `<a>`. */
+  renderLink?: UixRenderLink;
+  children?: ReactNode;
+}
+
+/** A data cell's whole value as a link (`.uix-cell-link`). */
+export function CellLink({ tone = 'quiet', renderLink, href, className, children, ...rest }: CellLinkProps) {
+  return <>{renderUixLink(renderLink, { ...rest, href, className: cx('uix-cell-link', tone === 'link' && 'uix-cell-link--link', className), children })}</>;
 }
 
 /** Secondary line under a primary cell value (muted, meta size). */

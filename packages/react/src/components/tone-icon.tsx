@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
-import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon } from '../icons/components.js';
+import { CircleAlertIcon, CircleCheckIcon, FlagIcon, InfoIcon, TriangleAlertIcon } from '../icons/components.js';
 
 const TONE_ICON = {
   info: InfoIcon,
   success: CircleCheckIcon,
   warning: TriangleAlertIcon,
+  // a step to take, not a fault: a flag, so it never reads as the warning triangle (HAR-5577)
+  attention: FlagIcon,
   danger: CircleAlertIcon,
 } as const;
 

@@ -118,6 +118,16 @@
      The rest of form 4 (flex/grid rows) set theirs already and must NOT be overridden —
      link.css is imported last, so a blanket display here would flatten them. */
   a:is(.uix-card, .uix-stat, .uix-kanban__card) { display: block; }
+
+  /* .uix-cell-link--link (CellLink tone="link", TENSOR HAR-5577): a title cell whose link must read
+     as a link, on a table where nothing else says the row opens. The link colour at rest and an
+     underline under the pointer or the keyboard; the same 24 px target as form 5. It outranks
+     table.css's calm row links on purpose. */
+  a.uix-cell-link--link,
+  a.uix-cell-link--link:is(:hover, :focus-visible),
+  .uix-table tbody a.uix-cell-link--link:is(:hover, :focus-visible) { color: var(--uix-link); }
+  a.uix-cell-link--link:is(:hover, :focus-visible),
+  .uix-table tbody a.uix-cell-link--link:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 0.2em; }
 }
 
 @layer uix.components {

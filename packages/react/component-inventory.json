@@ -126,6 +126,10 @@
       "subpath": "."
     },
     {
+      "name": "CellLink",
+      "subpath": "."
+    },
+    {
       "name": "CellStrong",
       "subpath": "."
     },

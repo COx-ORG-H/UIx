@@ -24,6 +24,16 @@
      value, so the gap inside a pair (4 px) is smaller than the gap between pairs (12 px). */
   /* Pairs may sit in display:contents <div>s, which HTML allows. The pull assumes the default
      12 px row gap: shrink the list's row-gap below 8 px and a stacked label touches its value. */
+  /* Two columns (DescriptionList columns={2}, TENSOR HAR-5577): one grid of four tracks, term and
+     value twice, so the pairs side by side share their rows and line up row by row. The items flow
+     row by row (1 | 2, then 3 | 4), the reading order. Below 40rem of the list's own width each
+     pair takes the whole row again: the term in the first track, the value over the other three,
+     and the second term track stays empty (0 wide). Below 22rem they stack, as one column does. */
+  .uix-dl--cols-2 { grid-template-columns: var(--uix-dl-terms, fit-content(25%)) minmax(0, 1fr) var(--uix-dl-terms, fit-content(25%)) minmax(0, 1fr); }
+  @container uix-dl (max-width: 40rem) {
+    .uix-dl--cols-2 > dt, .uix-dl--cols-2 > div > dt { grid-column: 1; }
+    .uix-dl--cols-2 > dd, .uix-dl--cols-2 > div > dd { grid-column: 2 / -1; }
+  }
   @container uix-dl (max-width: 22rem) {
     .uix-dl > :is(dt, dd), .uix-dl > div > :is(dt, dd) { grid-column: 1 / -1; }
     .uix-dl > dt, .uix-dl > div > dt { margin-bottom: calc(-1 * var(--uix-space-2)); overflow-wrap: anywhere; }

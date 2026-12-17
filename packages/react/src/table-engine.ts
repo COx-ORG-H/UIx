@@ -596,6 +596,11 @@ export function clampWidth(width: number, min = 64, max = Infinity): number {
  * column to the next stop on it, so resized columns keep landing on the widths the kit draws.
  */
 export const COLUMN_WIDTH_SCALE: readonly number[] = [92, 112, 132, 176, 208, 240, 340];
+/**
+ * The wide column tiers in px (`--uix-col-w-2xl` / `-3xl`, `.uix-col--w-2xl` / `-3xl`; TENSOR
+ * HAR-5577): a column's default for a name that must stay on one line. Not resize stops.
+ */
+export const COLUMN_WIDE_TIERS: Readonly<{ '2xl': number; '3xl': number }> = { '2xl': 320, '3xl': 400 };
 /** The narrowest a resized column gets unless it names its own floor: the scale's first tier. */
 export const COLUMN_WIDTH_MIN = 92;
 /** The widest a resized column gets: about the width of a long description. */

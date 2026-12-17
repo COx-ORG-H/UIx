@@ -1,9 +1,17 @@
-import type { ReactNode, HTMLAttributes } from 'react';
+import type { CSSProperties, ReactNode, HTMLAttributes } from 'react';
 import { cx } from '../cx.js';
+import { renderUixLink } from '../link.js';
+import type { UixRenderLink } from '../link.js';
+import { ChevronRightIcon } from '../icons/components.js';
 import { RovingList } from './ListRoving.js';
 
 export interface ListProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
+  /**
+   * The width of the rows' trailing-action slot (`ListItem action`), a CSS length such as `7rem`
+   * (TENSOR HAR-5577). Default 6rem: a small quiet button with a short German verb.
+   */
+  actionWidth?: string;
   /**
    * Makes the list one tab stop: ArrowUp and ArrowDown move between its `ListItem`s, Home and
    * End go to the first and last, Enter and Space activate the focused item (its `onClick`).
@@ -14,10 +22,11 @@ export interface ListProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /** Bordered, rounded list container over `.uix-list`. */
-export function List({ children, className, roving, ...props }: ListProps) {
-  if (roving) return <RovingList className={className} {...props}>{children}</RovingList>;
+export function List({ children, className, roving, actionWidth, style, ...props }: ListProps) {
+  const sized = actionWidth ? ({ ...style, '--uix-list-action-w': actionWidth } as CSSProperties) : style;
+  if (roving) return <RovingList className={className} style={sized} {...props}>{children}</RovingList>;
   return (
-    <div className={cx('uix-list', className)} {...props}>
+    <div className={cx('uix-list', className)} style={sized} {...props}>
       {children}
     </div>
   );
@@ -30,23 +39,51 @@ export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
   trail?: ReactNode;
   /** Leading content (icon/avatar) rendered before the title block. */
   leading?: ReactNode;
+  /**
+   * Makes the row one link (TENSOR HAR-5577), as `ContentListItem` does: the title renders as the
+   * anchor, its hit area covers the row, and the focus ring draws around the row. Pass a
+   * plain-text `title` with it, not a link of your own. An `action` stays its own control.
+   */
+  href?: string;
+  /** Renders the row's link with your router, as on `ButtonLink`. Default: `<a>`. */
+  renderLink?: UixRenderLink;
+  /**
+   * A trailing chevron that says the row opens something. Default: on for a row with `href`, off
+   * otherwise; `false` hides it, `true` shows it on a row whose own click opens a page.
+   */
+  chevron?: boolean;
+  /**
+   * The row's one trailing action (a quiet small button: "Erstellen"), in a slot of a fixed width
+   * just before the chevron, so rows with and without one line up (HAR-5577). Pass it on every row
+   * of the list: `null` (or `false`) keeps the empty slot; leave the prop out for no slot at all.
+   * The width is `List actionWidth` (default 6rem); a wider action widens only its own row.
+   */
+  action?: ReactNode;
   children?: ReactNode;
 }
 
 /** A single `.uix-list__item`. Provide `title`/`meta`, or arbitrary `children`. */
-export function ListItem({ title, meta, trail, leading, children, className, ...props }: ListItemProps) {
+export function ListItem({ title, meta, trail, leading, href, renderLink, chevron, action, children, className, ...props }: ListItemProps) {
+  const linked = href !== undefined;
   const hasTitleBlock = title != null || meta != null;
+  const showChevron = chevron ?? linked;
   return (
-    <div className={cx('uix-list__item', className)} {...props}>
+    <div className={cx('uix-list__item', linked && 'uix-list__item--link', className)} {...props}>
       {leading}
       {hasTitleBlock && (
         <div style={{ minWidth: 0 }}>
-          {title != null && <div className="uix-list__title">{title}</div>}
+          {title != null && (
+            <div className="uix-list__title">
+              {linked ? renderUixLink(renderLink, { href, className: 'uix-list__link', children: title }) : title}
+            </div>
+          )}
           {meta != null && <div className="uix-list__meta">{meta}</div>}
         </div>
       )}
       {children}
       {trail != null && <div className="uix-list__trail">{trail}</div>}
+      {action !== undefined && <div className="uix-list__action">{action || null}</div>}
+      {showChevron && <span className="uix-list__chevron" aria-hidden="true"><ChevronRightIcon /></span>}
     </div>
   );
 }
