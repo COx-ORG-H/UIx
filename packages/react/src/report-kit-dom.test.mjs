@@ -280,6 +280,8 @@ test('List actionWidth sets the slot width; the slot CSS has a fixed minimum and
   assert.equal(renderToStaticMarkup(h(ui.List, null)), '<div class="uix-list"></div>');
   assert.match(LIST_CSS, /\.uix-list__action \{ position: relative; z-index: var\(--uix-z-raised\); display: flex; justify-content: flex-end; align-items: center; gap: var\(--uix-space-2\); min-inline-size: var\(--uix-list-action-w, 6rem\); \}/);
   assert.match(LIST_CSS, /\.uix-list__link::after \{ content: ""; position: absolute; inset: 0; \}/);
+  // the anchor itself owns a 24 px target (target-size.spec.mjs measures the element, not its ::after)
+  assert.match(LINK_CSS, /\.uix-cell-link, \.uix-list__link,\s*:is\(\.uix-table td, \.uix-dl dd\) a:not\(\[class\]\) \{ padding-block: max\(var\(--uix-space-1\), calc\(\(24px - 1em\) \/ 2\)\);/);
   assert.match(LIST_CSS, /:is\(\.uix-list__trail, \.uix-list__action\) ~ :is\(\.uix-list__action, \.uix-list__chevron\) \{ margin-inline-start: 0; \}/);
 });
 
