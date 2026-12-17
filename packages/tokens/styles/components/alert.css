@@ -2,19 +2,24 @@
 @layer uix.components {
   .uix-alert {
     display: flex; flex-wrap: wrap; gap: var(--uix-space-3); padding: var(--uix-space-3) var(--uix-space-4); border-radius: var(--uix-radius-md);
-    border: 1px solid var(--tone-border, var(--uix-border)); background: var(--tone-bg, var(--uix-bg-subtle));
+    border: 1px solid var(--uix-border); background: var(--uix-surface);
     color: var(--uix-text); font-size: var(--uix-text-body);
   }
-  .uix-alert__icon { color: var(--tone-fg, var(--uix-text)); flex: none; }
+  /* as tall as the first text line, so the icon sits on it whether the alert has a title or not */
+  .uix-alert__icon { color: var(--tone-fg, var(--uix-text-hushed)); flex: none; display: grid; align-items: center; block-size: calc(var(--uix-text-body) * var(--uix-leading-body)); }
   .uix-alert__icon svg { width: var(--uix-icon-md); height: var(--uix-icon-md); }
-  .uix-alert__title { font-weight: 600; margin-bottom: var(--uix-space-1); }
-  .uix-alert__body { font-size: var(--uix-text-meta); color: var(--uix-text-hushed); }
-  /* the border is a 24 % hairline of the tone (HAR-1563): the tint already says the tone, and a
-     stronger edge made a page of alerts loud. The icon takes the text role, which clears 3:1. */
-  .uix-alert--info    { --tone-bg: var(--uix-info-bg);    --tone-border: color-mix(in srgb, var(--uix-info) 24%, transparent);    --tone-fg: var(--uix-info-text); }
-  .uix-alert--success { --tone-bg: var(--uix-success-bg); --tone-border: color-mix(in srgb, var(--uix-success) 24%, transparent); --tone-fg: var(--uix-success-text); }
-  .uix-alert--warning { --tone-bg: var(--uix-warning-bg); --tone-border: color-mix(in srgb, var(--uix-warning) 24%, transparent); --tone-fg: var(--uix-warning-text); }
-  .uix-alert--danger  { --tone-bg: var(--uix-danger-bg);  --tone-border: color-mix(in srgb, var(--uix-danger) 24%, transparent);  --tone-fg: var(--uix-danger-text); }
+  .uix-alert__title { font-weight: 600; line-height: var(--uix-leading-body); }
+  .uix-alert__title + .uix-alert__body { margin-block-start: var(--uix-space-1); color: var(--uix-text-hushed); }
+  /* without a title the body is the message: full text colour, body size, on the icon's line */
+  .uix-alert__body { line-height: var(--uix-leading-body); }
+  .uix-alert__title + .uix-alert__body { font-size: var(--uix-text-meta); }
+  /* The tone is the icon and nothing else (HAR-5541): the surface, the border and the text stay
+     neutral, like a toast. A tinted box turned dark themes muddy and made every notice shout, so
+     the one that mattered did not stand out. The icon takes the text role, which clears 3:1. */
+  .uix-alert--info    { --tone-fg: var(--uix-info-text); }
+  .uix-alert--success { --tone-fg: var(--uix-success-text); }
+  .uix-alert--warning { --tone-fg: var(--uix-warning-text); }
+  .uix-alert--danger  { --tone-fg: var(--uix-danger-text); }
 }
 
 /* Keep room for the text and let actions move below it when the alert is narrow. */

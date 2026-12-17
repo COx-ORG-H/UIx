@@ -6,7 +6,7 @@
  *     outline keeps a toned border;
  *   - a stat trend: a rise in SLA breaches is red, a fall in open tickets green, and no trend
  *     tile has a toned border;
- *   - the warning alert icon clears 3:1 on its tint (WCAG 1.4.11);
+ *   - the warning alert icon clears 3:1 on the alert's neutral surface (WCAG 1.4.11);
  *   - axe is clean on the Status pill, Stat tile, Alert and Data display pages.
  * The stylesheet rules are pinned in packages/tokens/tests/quiet-status.test.mjs. */
 import { test, expect } from '@playwright/test';
@@ -101,7 +101,7 @@ test('a trend without sentiment is neutral', async ({ page }, testInfo) => {
   expect(color).toBe(await tokenColour(page, '--uix-text-hushed'));
 });
 
-test('the warning alert icon is at least 3:1 on its tint', async ({ page }, testInfo) => {
+test('the warning alert icon is at least 3:1 on its surface', async ({ page }, testInfo) => {
   await open(page, 'alert', testInfo.project.name);
   const ratio = await page.evaluate(() => {
     const host = document.createElement('div');

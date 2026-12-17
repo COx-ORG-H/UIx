@@ -13,7 +13,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { createElement as h, act, createRef, useRef } from 'react';
+import { Fragment, createElement as h, act, createRef, useRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 let dom;
@@ -80,6 +80,32 @@ test('Alert without the new props: the 2.31.0 markup plus a class on the text co
     '<div class="uix-alert uix-alert--warning" role="alert"><div class="uix-alert__icon"><svg></svg></div>'
     + '<div class="uix-alert__content"><div class="uix-alert__title">Maintenance tonight</div><div class="uix-alert__body">From 22:00 to 23:00.</div></div></div>',
   );
+});
+
+test('a toned Alert or Note always has an icon: the tone\'s own, the caller\'s, or none on icon={null} (HAR-5541)', () => {
+  for (const [component, cls] of [[ui.Alert, 'uix-alert__icon'], [ui.Note, 'uix-note__icon']]) {
+    const icon = (props) => parse(renderToStaticMarkup(h(component, props, 'Text'))).querySelector(`.${cls}`);
+    const drawn = new Set();
+    for (const tone of ['info', 'success', 'warning', 'danger']) {
+      const svg = icon({ tone })?.querySelector('svg');
+      assert.ok(svg, `${tone} draws its own icon`);
+      assert.equal(svg.getAttribute('aria-hidden'), 'true');
+      drawn.add(svg.innerHTML);
+    }
+    assert.equal(drawn.size, 4, 'each tone has a different glyph, so colour is never the only sign');
+    assert.equal(icon({ tone: 'warning', icon: h('b') }).innerHTML, '<b></b>', 'the caller\'s icon wins');
+    assert.equal(icon({ tone: 'warning', icon: null }), null);
+    assert.equal(icon({ tone: 'warning', icon: false }), null, 'a false condition leaves no empty icon slot');
+    assert.equal(icon({}), null);
+    assert.equal(icon({ tone: 'neutral' }), null);
+  }
+});
+
+test('ErrorSummary keeps a title with markup in one piece beside its icon (HAR-5541)', () => {
+  const title = h(Fragment, null, 'There are ', h('strong', null, '3 errors'));
+  const heading = parse(renderToStaticMarkup(h(ui.ErrorSummary, { errors: [{ message: 'Enter a title' }], title }))).querySelector('.uix-validation-summary__title');
+  assert.deepEqual([...heading.children].map((c) => c.tagName.toLowerCase()), ['svg', 'span'], 'the heading is a row of two: the icon and the words');
+  assert.equal(heading.textContent, 'There are 3 errors');
 });
 
 test('Alert onDismiss: a named × at the end; the label comes from the prop, the provider, then "Dismiss"', () => {

@@ -1,5 +1,6 @@
 import type { ReactNode, HTMLAttributes } from 'react';
 import { cx } from '../cx.js';
+import { toneIcon } from './tone-icon.js';
 
 export interface ProseProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
@@ -25,15 +26,17 @@ export interface NoteProps extends HTMLAttributes<HTMLDivElement> {
    * so `tone={maybeTone}` also compiles under `exactOptionalPropertyTypes` (HAR-1614).
    */
   tone?: NoteTone | undefined;
+  /** Default: the tone's own icon (none for `neutral`); `null` leaves it out. */
   icon?: ReactNode;
   children?: ReactNode;
 }
 
 /** Callout / note box over `.uix-note`. */
 export function Note({ tone, icon, children, className, ...props }: NoteProps) {
+  const mark = toneIcon(tone, icon);
   return (
     <div className={cx('uix-note', tone && tone !== 'neutral' && `uix-note--${tone}`, className)} {...props}>
-      {icon != null && <div className="uix-note__icon">{icon}</div>}
+      {mark && <div className="uix-note__icon">{mark}</div>}
       <div className="uix-note__body">{children}</div>
     </div>
   );

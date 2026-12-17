@@ -391,7 +391,6 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
     // (undocumented)
     children?: ReactNode;
     dismissLabel?: string;
-    // (undocumented)
     icon?: ReactNode;
     onDismiss?: () => void;
     // (undocumented)
@@ -6017,7 +6016,6 @@ export function Note(input: NoteProps): react.JSX.Element;
 export interface NoteProps extends HTMLAttributes<HTMLDivElement> {
     // (undocumented)
     children?: ReactNode;
-    // (undocumented)
     icon?: ReactNode;
     tone?: NoteTone | undefined;
 }

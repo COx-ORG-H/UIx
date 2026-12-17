@@ -2,12 +2,17 @@ import { forwardRef } from 'react';
 import type { ReactNode, HTMLAttributes } from 'react';
 import { cx } from '../cx.js';
 import { AlertDismissButton } from './AlertDismiss.js';
+import { toneIcon } from './tone-icon.js';
 
 export type AlertTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   tone?: AlertTone;
   title?: ReactNode;
+  /**
+   * Default: the tone's own icon (none for `neutral`). The icon is what shows the tone, the box
+   * stays neutral (HAR-5541); `null` leaves it out, when the content already carries one.
+   */
   icon?: ReactNode;
   children?: ReactNode;
   /**
@@ -33,6 +38,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
   { tone, title, icon, children, actions, onDismiss, dismissLabel, className, ...props },
   ref,
 ) {
+  const mark = toneIcon(tone, icon);
   const content = (
     <div className="uix-alert__content">
       {title && <div className="uix-alert__title">{title}</div>}
@@ -47,7 +53,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       role={tone === 'danger' || tone === 'warning' ? 'alert' : 'status'}
       {...props}
     >
-      {icon && <div className="uix-alert__icon">{icon}</div>}
+      {mark && <div className="uix-alert__icon">{mark}</div>}
       {actions != null ? (
         // HAR-4803: text and actions share one wrapping row, so the actions move under the text
         // when there is no room beside it, and the × keeps the top end.
