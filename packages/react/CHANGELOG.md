@@ -1,5 +1,11 @@
 # @tensor_1/react
 
+## 2.81.1
+
+### Patch Changes
+
+- Charts: the screen-reader data table no longer adds scroll height. The table sat under `uix-visually-hidden` itself, and a table keeps its rows' full height whatever height and overflow it is given, so a chart inside a scrolling container (a dashboard card) scrolled into an empty area (TENSOR HAR-5574). The table now hides inside a visually hidden `<div>`.
+
 ## 2.81.0
 
 ### Minor Changes
