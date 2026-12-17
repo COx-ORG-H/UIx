@@ -20,7 +20,8 @@
     padding: 0 var(--uix-space-4); height: var(--uix-table-head-h, 44px); border-bottom: 1px solid var(--uix-border); white-space: nowrap;
   }
   .uix-table th[data-sort] { cursor: pointer; user-select: none; }
-  .uix-table th[data-sort]:hover { color: var(--uix-text); }
+  /* the keyboard on the header darkens it as the pointer does, so the revealed arrow reads too (HAR-5577) */
+  .uix-table th[data-sort]:is(:hover, :focus-within) { color: var(--uix-text); }
   /* sort arrows: Lucide arrow-up-down / arrow-up / arrow-down through a mask in currentColor, so they
      match the icon set and follow the theme (HAR-1576; scripts/glyph-mask.mjs prints the urls) */
   .uix-table th[data-sort]::after {
@@ -29,6 +30,16 @@
   }
   .uix-table th[aria-sort="ascending"]::after { opacity: 1; color: var(--uix-accent); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3Cpath d='M12 19V5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3Cpath d='M12 19V5'/%3E%3C/svg%3E"); }
   .uix-table th[aria-sort="descending"]::after { opacity: 1; color: var(--uix-accent); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='m19 12-7 7-7-7'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='m19 12-7 7-7-7'/%3E%3C/svg%3E"); }
+  /* The ↑↓ of a column that is not sorted shows only where it means something (TENSOR HAR-5577): on
+     the header the pointer is over or the keyboard is on. At rest only the active sort draws its
+     arrow, so it stands out. The glyph keeps its box, so the label never moves and a header's
+     width (and Fit to content) is the same with or without it. Hidden only where hover exists, as
+     the other hide-until-hover rules: on a touch screen the resting arrow is the only sign that a
+     column sorts, so it stays. */
+  @media (hover: hover) and (pointer: fine) {
+    .uix-table th[data-sort]:not([aria-sort="ascending"], [aria-sort="descending"])::after { opacity: 0; }
+    .uix-table th[data-sort]:not([aria-sort="ascending"], [aria-sort="descending"]):is(:hover, :focus-within)::after { opacity: .6; }
+  }
   /* multi-column sort ordinal (⇧+click adds a secondary key) */
   .uix-table th[data-sort-order]::before { content: attr(data-sort-order); display: inline-block; margin-right: var(--uix-space-1); font-size: var(--uix-text-eyebrow); font-variant-numeric: tabular-nums; color: var(--uix-accent-text); }
 
@@ -141,6 +152,21 @@
   .uix-col--w-lg { width: var(--uix-col-w-lg); }
   .uix-col--w-lg-plus { width: var(--uix-col-w-lg-plus); }
   .uix-col--w-xl { width: var(--uix-col-w-xl); }
+  /* wider tiers for names that must stay on one line (TENSOR HAR-5577) */
+  .uix-col--w-2xl { width: var(--uix-col-w-2xl); }
+  .uix-col--w-3xl { width: var(--uix-col-w-3xl); }
+  /* grow takes the spare width; fit is as wide as its content and never wraps (HAR-5577). In a
+     fixed table the <col> of a grow column has no width (DataWorkspace leaves it out) and fit is
+     measured; in an auto table 100 % and 1 % do it, so give the other columns a tier, fit or nowrap.
+     In card layout none of this applies: a card's cells are blocks with the label beside the value,
+     and the cards reset (width auto, the value wraps) wins. A fit cell still narrower than its
+     content (measured before a font arrived, a row scrolled in) clips it rather than paint over the
+     next column. */
+  .uix-table:not(.uix-table--fixed, .uix-table--cards) .uix-col--grow { width: 100%; }
+  .uix-table--fixed:not(.uix-table--cards) .uix-col--grow { width: auto; }
+  .uix-table:not(.uix-table--cards) .uix-col--fit { white-space: nowrap; }
+  .uix-table:not(.uix-table--fixed, .uix-table--cards) .uix-col--fit { width: 1%; }
+  .uix-table--fixed:not(.uix-table--cards) td.uix-col--fit { overflow: hidden; text-overflow: ellipsis; }
   .uix-col--flex,
   .uix-col--primary { width: auto; min-width: var(--uix-col-title-min); }
   .uix-col--truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -301,6 +327,99 @@
   .uix-compare__head > div { font-weight: 600; border-top: 0; }
   .uix-compare__head > div + div, .uix-compare__cell + .uix-compare__cell { border-left: 1px solid var(--uix-border); }
   .uix-compare__attr { grid-column: 1 / -1; background: var(--uix-bg-subtle); padding: var(--uix-space-1) var(--uix-space-3); border-top: 1px solid var(--uix-border); font-size: var(--uix-text-eyebrow); letter-spacing: var(--uix-tracking-eyebrow); text-transform: uppercase; color: var(--uix-text-muted); }
+}
+
+/* ── flush table (TENSOR HAR-5577) ──────────────────────────────────────────────────────────
+   A table that is the content of a section (a CollapsibleSection or a Card body) drew its own
+   bordered, rounded frame inside the section's frame: a box in a box on every report. Flush, the
+   wrap drops its frame, runs to the section's edges and puts its first and last cells' text on
+   the section's content edge, so the header row, the rows and the section title line up. Where
+   the table opens or closes the section, it also meets the section's rule and bottom edge.
+
+   Automatic only where the container draws the frame that replaces the table's: a wrap (or a
+   DataWorkspace's wrap) that is the direct content of a Card body or a framed section's body, or
+   of a compact section that is itself the direct content of one of those. A compact section on
+   its own (no card around it) draws no frame, so its table keeps its own. A wrap holding a card
+   layout table (.uix-table--cards) never goes flush: its row cards need the gap to the edge.
+   `.uix-table-wrap--flush` (TableWrap / DataWorkspace `flush`) drops the frame anywhere, and
+   `.uix-table-wrap--framed` (`flush={false}`) keeps it.
+
+   The inset (--uix-flush-inline / -start / -end) is set on the direct content of a section from
+   that section's own padding, never inherited from a section further up: a table in a well or a
+   grid cell inside a card does not take the card's inset (it would overflow the well or run over
+   the next grid cell). Explicit `flush` is the exception: a product wrapper (TENSOR's DataTable puts
+   a <div> between the section body and its workspace) must not cost the alignment, so the explicit
+   wrap also reads --uix-flush-host-inline, which a Card body and a framed section's body publish
+   from their own padding knobs (card.css) and which nothing between resets but a well (.uix-inset)
+   and a table's cells. With no inset, a margin that reads one is invalid at computed-value time and
+   stays 0, and the edge cells keep their own padding: the table stays where it is. The rounded
+   corners are the container's radius as is: the wrap sits 1px (the container's border) inside
+   it, and a curve of the same radius there stays inside the container's inner curve (by about
+   0.4px at the diagonal), so no corner is hand-computed. */
+@layer uix.components {
+  /* no inset by default; a DataWorkspace's own wrap takes its workspace's */
+  :where(.uix-data-workspace, :not(.uix-data-workspace) > .uix-table-wrap) { --uix-flush-inline: initial; --uix-flush-start: initial; --uix-flush-end: initial; }
+  /* a table's cells hand no section inset to a table nested in them */
+  .uix-table { --uix-flush-host-inline: initial; }
+  /* the inline inset is the section's real padding, which the section publishes (card.css); the
+     frame rule below falls back to that published inset only for explicit `flush` behind a wrapper */
+  .uix-card__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-flush-host-inline); --uix-flush-start: var(--uix-card-body-padding-block, var(--uix-space-6)); --uix-flush-end: var(--uix-card-body-padding-block, var(--uix-space-6)); }
+  .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-flush-host-inline); --uix-flush-start: var(--uix-space-4); --uix-flush-end: var(--uix-space-5); }
+  /* a compact section has no inline padding: its container's inline inset, and no bleed up or down */
+  :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-flush-host-inline); }
+
+  :is(
+    .uix-table-wrap--flush,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body) > .uix-table-wrap,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body) > .uix-data-workspace:not(.uix-data-workspace--maximized) > .uix-table-wrap
+  ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) {
+    border: 0; border-radius: 0; background: transparent;
+    margin-inline: calc(-1 * var(--uix-flush-inline, var(--uix-flush-host-inline)));
+    --uix-table-edge: var(--uix-flush-inline, var(--uix-flush-host-inline, var(--uix-space-4)));
+  }
+  /* The edge cells' text sits on the section's content edge (the row tint still runs edge to edge).
+     A selection column grows by what its start padding grows (44 px with 12 px of it), and says so
+     in --uix-selcol-w, so the id column frozen after it sticks at its real width. */
+  :is(
+    .uix-table-wrap--flush,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body) > .uix-table-wrap,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body) > .uix-data-workspace:not(.uix-data-workspace--maximized) > .uix-table-wrap
+  ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) > .uix-table:not(.uix-table--cards) { --uix-selcol-w: calc(44px - var(--uix-space-3) + var(--uix-table-edge)); --uix-selcell-start: var(--uix-table-edge); }
+  :is(
+    .uix-table-wrap--flush,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body) > .uix-table-wrap,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body) > .uix-data-workspace:not(.uix-data-workspace--maximized) > .uix-table-wrap
+  ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) > .uix-table:not(.uix-table--cards) > :is(thead, tbody, tfoot) > tr > :first-child { padding-inline-start: var(--uix-table-edge); }
+  :is(
+    .uix-table-wrap--flush,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body) > .uix-table-wrap,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body) > .uix-data-workspace:not(.uix-data-workspace--maximized) > .uix-table-wrap
+  ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) > .uix-table:not(.uix-table--cards) > :is(thead, tbody, tfoot) > tr > :last-child { padding-inline-end: var(--uix-table-edge); }
+
+  /* opening the section: the header row sits on the section's rule */
+  :is(
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-table-wrap:first-child,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-data-workspace:not(.uix-data-workspace--maximized):first-child > .uix-table-wrap:first-child
+  ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) { margin-block-start: calc(-1 * var(--uix-flush-start)); }
+  /* a card without a header: the wrap clips the header row to the card's corners */
+  :is(
+    .uix-card__body:first-child > .uix-table-wrap:first-child,
+    .uix-card__body:first-child > .uix-data-workspace:not(.uix-data-workspace--maximized):first-child > .uix-table-wrap:first-child
+  ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) { border-start-start-radius: var(--uix-radius-lg); border-start-end-radius: var(--uix-radius-lg); }
+
+  /* closing the section: the last row meets the section's bottom edge, which is its rule */
+  :is(
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-table-wrap:last-child,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-data-workspace:not(.uix-data-workspace--maximized):last-child > .uix-table-wrap:last-child
+  ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) { margin-block-end: calc(-1 * var(--uix-flush-end)); }
+  :is(
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-table-wrap:last-child,
+    :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-data-workspace:not(.uix-data-workspace--maximized):last-child > .uix-table-wrap:last-child
+  ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) > .uix-table:not(.uix-table--cards) > tbody:last-of-type > tr:last-child > td { border-bottom: 0; }
+  :is(
+    :is(.uix-card__body:last-child, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-table-wrap:last-child,
+    :is(.uix-card__body:last-child, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-data-workspace:not(.uix-data-workspace--maximized):last-child > .uix-table-wrap:last-child
+  ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) { border-end-start-radius: var(--uix-radius-lg); border-end-end-radius: var(--uix-radius-lg); }
 }
 
 /* The row's state colour (above) is registered so it can be eased: the row and its frozen cells,

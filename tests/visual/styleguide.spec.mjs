@@ -37,6 +37,11 @@ const PAGES = [
   { name: 'docs-scheduling-calendar', path: 'docs/explorer.html#examples-scheduling-calendar' },
   // HAR-1509: the Week view of the same specimen is the time grid. Captured as that panel only.
   { name: 'docs-scheduling-calendar-week', path: 'docs/explorer.html#examples-scheduling-calendar', calendarView: 'week', element: '.uix-docs__page [data-calendar-panel="week"]' },
+  // TENSOR HAR-5577 (UIx #372): a table that is the section's content runs flush (no frame of its own,
+  // the header row on the section's rule); only the active sort draws its arrow at rest.
+  { name: 'docs-report-flush-table', path: 'docs/explorer.html#examples-data-display', element: '[data-report-kit="flush"]' },
+  // ...and an unsorted header with keyboard focus: the faint arrow and the header darkened as on hover.
+  { name: 'docs-report-sort-focus', path: 'docs/explorer.html#examples-data-display', element: '[data-report-kit="flush"] thead', focus: '[data-report-kit="flush"] thead th:nth-child(2) button' },
 ];
 
 for (const pg of PAGES) {
@@ -86,6 +91,12 @@ for (const pg of PAGES) {
       await expect(page.locator(`.uix-docs__page [data-calendar-panel="${pg.calendarView}"]`)).toBeVisible();
       await page.locator(`.uix-docs__page [data-calendar-panel="${pg.calendarView}"] [data-calendar-view="${pg.calendarView}"]`).blur();
       await page.evaluate(() => window.scrollTo(0, 0));
+    }
+
+    // a control with keyboard focus (a :focus-within or :focus-visible state in the golden)
+    if (pg.focus) {
+      await page.mouse.move(0, 0);
+      await page.locator(pg.focus).focus();
     }
 
     if (pg.element) {

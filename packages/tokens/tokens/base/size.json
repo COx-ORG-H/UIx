@@ -33,5 +33,7 @@
   "col-w-lg":      { "$type": "dimension", "$value": "176px" },
   "col-w-lg-plus": { "$type": "dimension", "$value": "208px", "$description": "HAR-3099: between lg and xl — 176 px of content after the cell's 16 + 16 px padding, so a md StatusPill of about 165 px (\"Wartet auf Zustimmung\") stays on one line without a 240 px column." },
   "col-w-xl":      { "$type": "dimension", "$value": "240px" },
+  "col-w-2xl":     { "$type": "dimension", "$value": "320px", "$description": "TENSOR HAR-5577: a product or role name of about 36 characters on one line (288 px of content after the cell's padding). Above the resize scale's stops on purpose: it is a column default, not a resize stop." },
+  "col-w-3xl":     { "$type": "dimension", "$value": "400px", "$description": "TENSOR HAR-5577: a long name or a short description on one line." },
   "col-title-min": { "$type": "dimension", "$value": "340px", "$description": "Min-width floor for the primary/flex column (.uix-col--flex) — the subject/title never collapses below this; the table scrolls horizontally (pinned first column intact) instead of squeezing the title. Generalises the old 280px title cap." }
 }

@@ -6,7 +6,7 @@ import type {
   MouseEvent as ReactMouseEvent, ReactNode,
 } from 'react';
 import { cx } from '../cx.js';
-import { COLUMN_WIDTH_MAX, COLUMN_WIDTH_MIN, COLUMN_WIDTH_SCALE, fitColumnWidth, setColumnWidth, toggleSort } from '../table-engine.js';
+import { COLUMN_WIDE_TIERS, COLUMN_WIDTH_MAX, COLUMN_WIDTH_MIN, COLUMN_WIDTH_SCALE, fitColumnWidth, setColumnWidth, toggleSort } from '../table-engine.js';
 import type { ColumnWidths } from '../table-engine.js';
 import { fillLabel } from '../fill-label.js';
 import { useUixLabels, useUixLocale } from '../labels-context.js';
@@ -250,6 +250,17 @@ export interface DataWorkspaceColumn<T> {
   /** At most this many lines of each body cell, then an ellipsis (HAR-3201), e.g. `2` for a description. */
   lineClamp?: number;
   /**
+   * How the column shares the table's width (TENSOR HAR-5577; or the class `uix-col--grow` /
+   * `uix-col--fit`). `grow` takes the spare width: in a fixed layout it has no width of its own (a
+   * `minWidth` is its floor), in an auto layout the columns that say nothing about wrapping keep
+   * one line so the spare width goes to it. `fit` is as wide as its widest header or cell on screen
+   * and never wraps (measured in a fixed layout, so a resize grip still sets it). Neither form
+   * switches the table's layout: the prop and the class behave the same. In card layout neither
+   * applies. Without it the column behaves as before. For a fixed width above 240 px use the `uix-col--w-2xl` (320 px) or
+   * `uix-col--w-3xl` (400 px) tier.
+   */
+  size?: 'grow' | 'fit';
+  /**
    * The responsive ladder (`mobile`, HAR-2622): `low` columns go below 900 px of workspace width,
    * `mid` ones below 600 px; `high` (the default) stay.
    */
@@ -487,9 +498,19 @@ export interface DataWorkspaceProps<T, S extends DataWorkspaceSortState = DataWo
   /**
    * `table-layout: fixed` with a `<colgroup>` from the columns' widths and tiers, and the table's
    * min-width at the sum of the columns' floors (TENSOR HAR-997), so a truncating column clips
-   * instead of growing. Default: on when a column has `className` or `minWidth`. Not in cards.
+   * instead of growing. Default: on when a column has `minWidth` or a `className` other than the
+   * size classes `uix-col--grow` / `uix-col--fit` (so `size` and its class lay out the same). Not in cards.
    */
   fixed?: boolean;
+  /**
+   * The table without its own frame (TENSOR HAR-5577): no border, radius or surface, running to
+   * the edges of the section it sits in, its first and last cells' text on the section's content
+   * edge. Default: automatic, flush when the workspace is the direct content of a
+   * `CollapsibleSection` or `Card` body (or of a compact section that is the direct content of one),
+   * framed anywhere else. `true` drops the frame anywhere; it runs to the edges only where a section
+   * hands it its inset (its direct content). `false` keeps the frame. Never in cards or while maximized.
+   */
+  flush?: boolean;
   /**
    * Column widths in px, by column id (the id column by `idColumn.id`, default `'id'`): the
    * `widths` of a table-engine `ViewState`, so a URL (`serializeView`) and a saved view hold
@@ -711,7 +732,8 @@ const ladderAttrs = <T,>(on: boolean, column: DataWorkspaceColumn<T>, body: bool
 } : {});
 
 /** What a maximized workspace leaves alone when it makes the page under it inert (HAR-4943). */
-const LIVE_SELECTOR = 'dialog, [popover], [aria-live], [role="alert"], [role="status"], [role="log"]';
+// A pager's range region ([data-uix-range], HAR-5577) is not one: a subtree with a pager in it goes inert as before.
+const LIVE_SELECTOR = 'dialog, [popover], [aria-live]:not([data-uix-range]), [role="alert"], [role="status"]:not([data-uix-range]), [role="log"]';
 const staysLive = (el: Element, atBody: boolean): boolean => {
   if (/^(SCRIPT|STYLE|TEMPLATE|LINK|META)$/.test(el.tagName)) return true;
   if (el.matches(LIVE_SELECTOR)) return true;
@@ -736,7 +758,7 @@ const staysLive = (el: Element, atBody: boolean): boolean => {
 export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspaceSort | null, Q = DataWorkspaceQuery>({
   label, rows, getRowId, rowLabel, columns, idColumn, sort, onSortChange, selection, onSelectionChange, maxSelection, selectionScope, bulkActions,
   disableRowActionsWhileSelected = false, rowActions, rowActionsColumn,
-  getRowProps, density, zebra, freezeFirstColumn = false, fixed, columnWidths, onColumnWidthsChange, mobile, search, filters, savedViews, viewMenu, viewChanged = false,
+  getRowProps, density, zebra, freezeFirstColumn = false, fixed, flush, columnWidths, onColumnWidthsChange, mobile, search, filters, savedViews, viewMenu, viewChanged = false,
   onSaveView, onSaveViewAs, saveViewAs = 'changed', maximized = false, onMaximizedChange, maximizedHeader, toolbarMenu, toolbarEnd, beforeBody, pagination,
   status = 'ready', refreshing = false, rowMotion = false, onRetry, loadingRows = 6, empty, emptyAction, filteredEmpty, filteredEmptyAction,
   error, stateOverride, groups, collapsedGroups, onCollapsedGroupsChange, virtualize, rowNavigation, onRowActivate,
@@ -1192,7 +1214,8 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
       <WorkspaceGrid<T>
         label={label} rows={shownRows} ids={ids} groups={shownGroups} collapsed={collapsed} onToggleGroup={toggleGroupOpen}
         getRowId={getRowId} rowLabel={rowLabel} columns={columns} idColumn={idColumn} getRowProps={getRowProps} density={density} zebra={zebra}
-        freezeFirstColumn={freezeFirstColumn} fixed={resizable || (fixed ?? columns.some((column) => column.className != null || column.minWidth != null))}
+        freezeFirstColumn={freezeFirstColumn} fixed={resizable || (fixed ?? columns.some((column) => sizingClassName(column.className) || column.minWidth != null))}
+        flush={maximized ? undefined : flush}
         resizable={resizable} widths={widths} onWidthsCommit={commitWidths}
         ladderOn={mobile != null} ladder={ladder} refreshing={refreshing} rowMotion={rowMotion}
         selectable={selectable} isSelected={isSelected} onPage={onPage} atCap={atCap} toggleRow={toggleRow} toggleMany={toggleMany}
@@ -1204,6 +1227,33 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
       />
     );
   }
+
+  // The pager's range, announced (TENSOR HAR-5577): one polite live region that stays mounted while
+  // the footer comes and goes with `status`, so a server-paged table that shows its loading state
+  // for each page still has its new range heard (a region mounted with its text already in it is not
+  // reliably read). It speaks after a page or page-size change, once the new page is on screen and
+  // no longer refreshing: not on mount, and not when a polled total turns "1–10 of 27" into "of 28".
+  const footerShown = pagination != null && status === 'ready' && stateOverride == null && shownRows.length > 0;
+  const rangeNow: ReactNode = footerShown
+    ? (pagination.mode === 'offset' ? offsetRange(pagination, labels, shownRows.length) : pagination.summary ?? null)
+    : null;
+  const pageKey = pagination == null ? '' : pagination.mode === 'offset' ? `${pagination.page}\u0000${pagination.pageSize}` : `\u0000${pagination.pageSize ?? ''}`;
+  const lastPageKey = useRef(pageKey);
+  // a requested page: `from` is the range on screen when it was asked for (a cursor pager's summary)
+  const rangePending = useRef<{ from: ReactNode } | null>(null);
+  const [rangeNews, setRangeNews] = useState<ReactNode>(null);
+  useEffect(() => {
+    if (pageKey !== lastPageKey.current) { lastPageKey.current = pageKey; rangePending.current = { from: null }; }
+    const pending = rangePending.current;
+    if (!pending || rangeNow == null || refreshing) return;
+    if (typeof rangeNow === 'string' && rangeNow === pending.from) return; // a cursor page still on its way
+    rangePending.current = null;
+    setRangeNews(rangeNow);
+  });
+  const requested = (go: () => void) => () => { rangePending.current = { from: rangeNow }; go(); };
+  const pager: DataWorkspacePagination | undefined = pagination?.mode === 'cursor'
+    ? { ...pagination, onFirst: pagination.onFirst && requested(pagination.onFirst), onPrevious: requested(pagination.onPrevious), onNext: requested(pagination.onNext) }
+    : pagination;
 
   return (
     <section
@@ -1251,7 +1301,8 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
       )}
       {beforeBody != null && <div className="uix-data-workspace__before">{beforeBody}</div>}
       {body}
-      {pagination && status === 'ready' && stateOverride == null && shownRows.length > 0 && <Footer pagination={pagination} labels={labels} rowCount={shownRows.length} />}
+      {footerShown && pager && <Footer pagination={pager} labels={labels} rowCount={shownRows.length} />}
+      {pagination && <span className="uix-visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-uix-range="">{rangeNews}</span>}
     </section>
   );
 }
@@ -1306,6 +1357,8 @@ interface WorkspaceGridProps<T> {
   zebra?: boolean;
   freezeFirstColumn: boolean;
   fixed: boolean;
+  /** `true` flush, `false` framed, `undefined` automatic (HAR-5577). */
+  flush?: boolean;
   /** Column resize is on (`onColumnWidthsChange`). */
   resizable: boolean;
   widths: ColumnWidths;
@@ -1390,16 +1443,20 @@ const columnFloor = (width?: string, minWidth?: string, className?: string) => {
   if (width && !width.trim().endsWith('%')) return width;
   const classes = className?.split(/\s+/) ?? [];
   for (const cls of classes) {
-    const tier = /^uix-col--w-(xs|sm|md|lg|lg-plus|xl)$/.exec(cls)?.[1];
+    const tier = /^uix-col--w-(xs|sm|md|lg|lg-plus|xl|2xl|3xl)$/.exec(cls)?.[1];
     if (tier) return `var(--uix-col-w-${tier})`;
   }
   if (classes.includes('uix-col--flex') || classes.includes('uix-col--primary')) return 'var(--uix-col-title-min)';
   return 'var(--uix-col-w-sm)';
 };
-/** The column-width scale by tier name (table-engine COLUMN_WIDTH_SCALE, tokens/base/size.json). */
+/**
+ * The column-width scale by tier name (table-engine COLUMN_WIDTH_SCALE, tokens/base/size.json), and
+ * the two wide tiers (HAR-5577), which are column defaults, not resize stops.
+ */
 const TIER_PX: Readonly<Record<string, number>> = {
   'w-xs': COLUMN_WIDTH_SCALE[0], 'w-sm': COLUMN_WIDTH_SCALE[1], 'w-md': COLUMN_WIDTH_SCALE[2], 'w-lg': COLUMN_WIDTH_SCALE[3],
   'w-lg-plus': COLUMN_WIDTH_SCALE[4], 'w-xl': COLUMN_WIDTH_SCALE[5], 'title-min': COLUMN_WIDTH_SCALE[6],
+  'w-2xl': COLUMN_WIDE_TIERS['2xl'], 'w-3xl': COLUMN_WIDE_TIERS['3xl'],
 };
 const TITLE_MIN = TIER_PX['title-min'];
 /** The id column's floor without `minWidth`: the md tier, as in the fixed layout. */
@@ -1410,7 +1467,7 @@ const lengthPx = (length?: string): number | null => {
   if (!value) return null;
   const unit = /^(\d+(?:\.\d+)?)(px|rem)$/.exec(value);
   if (unit) return Number(unit[1]) * (unit[2] === 'rem' ? 16 : 1);
-  const tier = /^var\(--uix-col-(w-(?:xs|sm|md|lg|lg-plus|xl)|title-min)\)$/.exec(value);
+  const tier = /^var\(--uix-col-(w-(?:xs|sm|md|lg|lg-plus|xl|2xl|3xl)|title-min)\)$/.exec(value);
   return tier ? TIER_PX[tier[1]] : null;
 };
 const EMPTY_WIDTHS: ColumnWidths = {};
@@ -1451,10 +1508,32 @@ const headerContentWidth = (th: HTMLElement) => {
   return inner + paddingOf(th);
 };
 const isFlex = (className?: string) => /(^|\s)uix-col--(flex|primary)(\s|$)/.test(className ?? '');
-/** The classes of a column that size a `<col>` (a tier, the flex column). */
-const colClasses = (className?: string) => className?.split(/\s+/).filter((cls) => /^uix-col--(w-(xs|sm|md|lg|lg-plus|xl)|flex|primary)$/.test(cls)).join(' ') || undefined;
-/** The classes of a column's header and body cells: alignment, the product's class and its text wrapping (HAR-3201). */
-const cellClasses = <T,>(column: DataWorkspaceColumn<T>) => cx(column.align === 'end' && 'uix-col--num', column.className, column.textWrap && `uix-col--${column.textWrap}`) || undefined;
+/** A `className` that asks for the fixed layout: any class but the size classes (HAR-5577), which work in both. */
+const sizingClassName = (className?: string) => className != null && className.split(/\s+/).some((cls) => cls !== '' && cls !== 'uix-col--grow' && cls !== 'uix-col--fit');
+/** A column's `size` (HAR-5577): the prop, else a `uix-col--grow` / `uix-col--fit` class. */
+const sizeOf = <T,>(column: DataWorkspaceColumn<T>): 'grow' | 'fit' | undefined =>
+  column.size ?? (/(^|\s)uix-col--grow(\s|$)/.test(column.className ?? '') ? 'grow' : /(^|\s)uix-col--fit(\s|$)/.test(column.className ?? '') ? 'fit' : undefined);
+/** A column that takes the table's slack in a fixed layout: the flex (title) column or a `grow` one. */
+const takesSlack = <T,>(column: DataWorkspaceColumn<T>) => isFlex(column.className) || sizeOf(column) === 'grow';
+/** The classes of a column that size a `<col>` (a tier, the flex column, grow). */
+const colClasses = <T,>(column: DataWorkspaceColumn<T>) => cx(
+  ...(column.className?.split(/\s+/).filter((cls) => /^uix-col--(w-(xs|sm|md|lg|lg-plus|xl|2xl|3xl)|flex|primary)$/.test(cls)) ?? []),
+  sizeOf(column) === 'grow' && 'uix-col--grow',
+) || undefined;
+/**
+ * The classes of a column's header and body cells: alignment, the product's class, its size
+ * (HAR-5577) and its text wrapping (HAR-3201). `keepLine`: an auto-layout table has a grow column,
+ * so a column that says nothing about wrapping keeps one line and the grow column takes the rest.
+ */
+const cellClasses = <T,>(column: DataWorkspaceColumn<T>, keepLine = false) => {
+  const size = sizeOf(column);
+  return cx(
+    // the prop adds its class; a class in `className` is there already
+    column.align === 'end' && 'uix-col--num', column.className, column.size && `uix-col--${column.size}`,
+    column.textWrap && `uix-col--${column.textWrap}`,
+    keepLine && size == null && !column.textWrap && clampLines(column.lineClamp) == null && 'uix-col--nowrap',
+  ) || undefined;
+};
 /** A body cell's content, inside the clamping box when the column clamps its lines (HAR-3201). */
 const clampLines = (lineClamp: number | undefined) => {
   const lines = Math.floor(lineClamp ?? 0);
@@ -1469,7 +1548,7 @@ const cellContent = <T,>(column: DataWorkspaceColumn<T>, row: T) => {
 
 function WorkspaceTable<T>({
   label, rows, ids, groups, collapsed, onToggleGroup, getRowId, rowLabel, columns, idColumn, getRowProps, density, zebra, freezeFirstColumn,
-  fixed, resizable, widths, onWidthsCommit, ladderOn, ladder, refreshing, rowMotion, selectable, isSelected, onPage, atCap, toggleRow, toggleMany, selectionKeys, actionsDisabled, actionsByRow, lazyRowActions, hasActions, keys, sortable,
+  fixed, flush, resizable, widths, onWidthsCommit, ladderOn, ladder, refreshing, rowMotion, selectable, isSelected, onPage, atCap, toggleRow, toggleMany, selectionKeys, actionsDisabled, actionsByRow, lazyRowActions, hasActions, keys, sortable,
   multi, sortFor, cycleSort, rowNavigation, onRowActivate, activateOnClick, activeRowId, onActiveRowChange, peekRowId, getRowActions, actionPanelTrigger,
   labels, windowing, virtual, onRowsExited,
 }: WorkspaceGridProps<T> & { windowing: DataWorkspaceVirtualize | null; virtual: UseVirtualRowsResult<T> | null }) {
@@ -1811,6 +1890,72 @@ function WorkspaceTable<T>({
   // column clips instead of growing, and the table never gets narrower than its columns' floors
   // (fixed layout ignores a cell's min-width): narrower than that, the wrap scrolls.
   const fixedOn = fixed && !cards;
+  // An auto-layout table with a grow column (HAR-5577): the columns that say nothing about wrapping
+  // keep one line, so the spare width goes to the grow column, not to wrapping its neighbours.
+  const keepLine = !fixedOn && !cards && shown.some((column) => sizeOf(column) === 'grow');
+  // A fit column in a fixed layout (HAR-5577) is measured: the widest of its header and the cells on
+  // screen, with their padding (as Fit to content measures). In an auto layout CSS fits it. No layout
+  // (jsdom, a hidden tab) measures nothing: the column keeps its floor, or what it last measured.
+  // Measured again on a render that can change it, and when it can change without one: the table
+  // comes into view or changes size (an inactive TabPanel shown), a webfont arrives, a header's or a
+  // cell's text changes, windowed rows scroll in. Those last two only widen it, so a column never
+  // jumps narrower while rows scroll. Still too narrow, a fit cell clips (table.css).
+  const [fitPx, setFitPx] = useState<ColumnWidths>(EMPTY_WIDTHS);
+  const fitPxRef = useRef(fitPx);
+  fitPxRef.current = fitPx;
+  const fitIds = fixedOn ? shown.filter((column) => sizeOf(column) === 'fit').map((column) => column.id) : [];
+  const fitKey = fitIds.join('\u0000');
+  const measureFit = (widenOnly: boolean) => {
+    const wrap = wrapRef.current;
+    const prev = fitPxRef.current;
+    if (!wrap) return;
+    const next: Record<string, number> = {};
+    for (const th of Array.from(wrap.querySelectorAll<HTMLTableCellElement>('thead th[data-uix-fit]'))) {
+      const id = th.getAttribute('data-uix-fit')!;
+      // not laid out (a hidden tab): keep what it had; the resize observer measures it when shown
+      if (th.getBoundingClientRect().width === 0) { if (prev[id] != null) next[id] = prev[id]; continue; }
+      const cells = Array.from(wrap.querySelectorAll<HTMLTableRowElement>('tbody > tr'))
+        .filter((tr) => !tr.classList.contains('uix-data-workspace__group-head') && !tr.classList.contains('uix-data-workspace__spacer'))
+        .map((tr) => tr.cells[th.cellIndex]).filter((td): td is HTMLTableCellElement => td != null);
+      const width = Math.min(Math.ceil(Math.max(headerContentWidth(th), ...cells.map(contentWidth))), COLUMN_WIDTH_MAX);
+      const kept = widenOnly ? Math.max(width, prev[id] ?? 0) : width;
+      if (kept > 0) next[id] = kept;
+    }
+    if (!sameWidths(next, prev)) { fitPxRef.current = next; setFitPx(next); }
+  };
+  useIsomorphicLayoutEffect(() => {
+    if (fitIds.length === 0) { if (Object.keys(fitPx).length > 0) setFitPx(EMPTY_WIDTHS); return; }
+    measureFit(false);
+  }, [fitKey, rows, ladder, density]);
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || fitKey === '' || typeof requestAnimationFrame !== 'function') return;
+    let frame = 0;
+    let widenOnly = true;
+    const schedule = (fresh: boolean) => {
+      if (fresh) widenOnly = false;
+      if (frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; const only = widenOnly; widenOnly = true; measureFit(only); });
+    };
+    const fresh = () => schedule(true);
+    const widen = () => schedule(false);
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(fresh) : null;
+    resize?.observe(wrap);
+    const content = typeof MutationObserver === 'function' ? new MutationObserver(widen) : null;
+    content?.observe(wrap, { childList: true, subtree: true, characterData: true });
+    const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+    let live = true;
+    fonts?.ready?.then(() => { if (live) fresh(); });
+    fonts?.addEventListener?.('loadingdone', fresh);
+    return () => {
+      live = false;
+      if (frame) cancelAnimationFrame(frame);
+      resize?.disconnect();
+      content?.disconnect();
+      fonts?.removeEventListener?.('loadingdone', fresh);
+    };
+  }, [fitKey, cards]);
+  const fitWidth = (column: DataWorkspaceColumn<T>) => (fitPx[column.id] != null && sizeOf(column) === 'fit' ? `${fitPx[column.id]}px` : undefined);
   // A frozen actions cell is for compact controls (a peek, a kebab): it must never cover the row
   // (HAR-2634). At any width, when the actions cell is wider than a quarter of the wrap (word
   // verbs: MOTUS's 335 px in a 312 px wrap at 360 px, and 333 px at 1280 px, where it hid the
@@ -1903,7 +2048,7 @@ function WorkspaceTable<T>({
   /** A column that takes the table's slack (no width of its own), other than `except`. */
   const slackTaker = (of: ColumnWidths, except: string | null) =>
     (idColumn != null && idKey !== except && !idColumn.width && of[idKey!] == null)
-    || shown.some((column) => column.id !== except && of[column.id] == null && (column.width ? column.width.trim().endsWith('%') : isFlex(column.className)));
+    || shown.some((column) => column.id !== except && of[column.id] == null && (column.width ? column.width.trim().endsWith('%') : takesSlack(column)));
   const resizeHeaders = () => Array.from(wrapRef.current?.querySelectorAll<HTMLTableCellElement>('thead th[data-uix-col-key]') ?? []);
   const beginResize = (id: string) => {
     if (gestureBase.current) return;
@@ -1953,7 +2098,7 @@ function WorkspaceTable<T>({
   const floors = fixedOn ? [
     ...(selectable ? ['var(--uix-selcol-w)'] : []),
     ...(idColumn ? [setPx(idKey) ?? columnFloor(idColumn.width, idColumn.minWidth, undefined)] : []),
-    ...shown.map((column) => setPx(column.id) ?? columnFloor(column.width, column.minWidth, column.className)),
+    ...shown.map((column) => setPx(column.id) ?? fitWidth(column) ?? columnFloor(column.width, column.minWidth, column.className)),
     ...(hasActions ? [actionsCol] : []),
   ] : [];
   const sum = (parts: readonly string[]) => (parts.length === 1 ? parts[0] : `calc(${parts.join(' + ')})`);
@@ -1963,7 +2108,7 @@ function WorkspaceTable<T>({
   const colWidths = exact ? [
     ...(selectable ? ['var(--uix-selcol-w)'] : []),
     ...(idColumn ? [setPx(idKey) ?? columnFloor(idColumn.width, idColumn.minWidth, undefined)] : []),
-    ...shown.map((column) => setPx(column.id) ?? column.width ?? columnFloor(undefined, column.minWidth, column.className)),
+    ...shown.map((column) => setPx(column.id) ?? column.width ?? fitWidth(column) ?? columnFloor(undefined, column.minWidth, column.className)),
     ...(hasActions ? [actionsCol] : []),
   ] : [];
   const tableStyle = fixedOn && floors.length
@@ -1996,7 +2141,7 @@ function WorkspaceTable<T>({
       <WorkspaceRow<T>
         key={rowId} row={row} rowId={rowId} rowLabel={rowLabel} columns={columns} idColumn={idColumn} getRowProps={getRowProps}
         selectable={selectable} selected={rowSelected} selectDisabled={!rowSelected && atCap}
-        hasActions={hasActions} actions={actionsByRow[index]} actionsDisabled={actionsDisabled} lazyRowActions={lazyRowActions} ladder={ladder} ladderOn={ladderOn}
+        hasActions={hasActions} actions={actionsByRow[index]} actionsDisabled={actionsDisabled} lazyRowActions={lazyRowActions} ladder={ladder} ladderOn={ladderOn} keepLine={keepLine}
         selectRowLabel={selectRowLabel} openLabel={openLabel}
         getRowActions={actionPanelTrigger ? getRowActions : undefined} panelTitle={panelLabels.title}
         marked={nav || selectionKeys || windowing != null || peekRowId !== undefined} ariaRowIndex={windowed ? index + 2 : undefined}
@@ -2011,7 +2156,7 @@ function WorkspaceTable<T>({
       <WorkspaceRow<T>
         key={rowId} row={row} rowId={rowId} rowLabel={rowLabel} columns={columns} idColumn={idColumn} getRowProps={getRowProps}
         selectable={selectable} selected={false} selectDisabled
-        hasActions={hasActions} actions={null} actionsDisabled={false} ladder={ladder} ladderOn={ladderOn}
+        hasActions={hasActions} actions={null} actionsDisabled={false} ladder={ladder} ladderOn={ladderOn} keepLine={keepLine}
         selectRowLabel={selectRowLabel} openLabel={openLabel}
         marked={false} nav={false} tabStop={false} handlers={handlers}
       />
@@ -2117,6 +2262,7 @@ function WorkspaceTable<T>({
   return (
     <TableWrap
       ref={setWrap} refreshing={refreshing} style={wrapStyle} tabIndex={windowing != null && nav ? -1 : undefined}
+      flush={cards ? undefined : flush}
       className={cx('uix-data-workspace__table', long && 'uix-table-wrap--scroll', cards && 'uix-data-workspace__table--cards')}
     >
       {/* With selection, the checkbox and the id (or the first column) are both frozen (the id at the checkbox's width). */}
@@ -2135,10 +2281,11 @@ function WorkspaceTable<T>({
           <colgroup>
             {selectable && <col style={{ width: 'var(--uix-selcol-w)' }} />}
             {idColumn && <col style={(setPx(idKey) ?? idColumn.width) ? { width: setPx(idKey) ?? idColumn.width } : undefined} />}
-            {/* A flex column (uix-col--flex) takes the slack; every other column holds its width or its floor. */}
+            {/* A flex column (uix-col--flex) or a grow column takes the slack; a fit column is as wide as
+                its measured content; every other column holds its width or its floor. */}
             {shown.map((column) => {
-              const width = setPx(column.id) ?? column.width ?? (isFlex(column.className) ? undefined : columnFloor(undefined, column.minWidth, column.className));
-              return <col key={column.id} className={colClasses(column.className)} style={width ? { width } : undefined} />;
+              const width = setPx(column.id) ?? column.width ?? fitWidth(column) ?? (takesSlack(column) ? undefined : columnFloor(undefined, column.minWidth, column.className));
+              return <col key={column.id} className={colClasses(column)} style={width ? { width } : undefined} />;
             })}
             {hasActions && <col style={{ width: actionsCol }} />}
           </colgroup>
@@ -2173,8 +2320,9 @@ function WorkspaceTable<T>({
                 : undefined;
               return (
                 <Th
-                  key={column.id} scope="col" className={cellClasses(column)} style={style}
+                  key={column.id} scope="col" className={cellClasses(column, keepLine)} style={style}
                   {...(resizeOn && shownNow ? { 'data-uix-col-key': column.id } : {})}
+                  {...(fixedOn && shownNow && sizeOf(column) === 'fit' ? { 'data-uix-fit': column.id } : {})}
                   {...sortProps(column, column.sortable === true)}
                   {...ladderAttrs(ladderOn, column, false)}
                   resizeHandle={grip}
@@ -2211,6 +2359,8 @@ interface WorkspaceRowProps<T> {
   lazyRowActions?: (row: T, context: DataWorkspaceRowActionsContext) => ReactNode;
   ladder: DataWorkspaceRowActionsContext['ladder'];
   ladderOn: boolean;
+  /** An auto-layout table with a grow column: plain columns keep one line (HAR-5577). */
+  keepLine?: boolean;
   selectRowLabel: string;
   openLabel: string;
   /** The action panel's ⋯ button, for a row with an enabled action (`getRowActions`, with `actionPanelTrigger`). */
@@ -2235,7 +2385,7 @@ interface WorkspaceRowProps<T> {
  * (`useMemo` / `useCallback`).
  */
 function WorkspaceRowInner<T>({
-  row, rowId, rowLabel, columns, idColumn, getRowProps, selectable, selected, selectDisabled, hasActions, actions, actionsDisabled, lazyRowActions, ladder, ladderOn,
+  row, rowId, rowLabel, columns, idColumn, getRowProps, selectable, selected, selectDisabled, hasActions, actions, actionsDisabled, lazyRowActions, ladder, ladderOn, keepLine = false,
   selectRowLabel, openLabel, getRowActions, panelTitle, marked, ariaRowIndex, nav, tabStop, handlers,
   'data-uix-key': motionKey, 'data-uix-exiting': motionExiting, 'aria-hidden': motionHidden,
 }: WorkspaceRowProps<T>) {
@@ -2273,7 +2423,7 @@ function WorkspaceRowInner<T>({
         </Td>
       )}
       {columns.map((column) => (
-        <Td key={column.id} className={cellClasses(column)} {...ladderAttrs(ladderOn, column, true)}>
+        <Td key={column.id} className={cellClasses(column, keepLine)} {...ladderAttrs(ladderOn, column, true)}>
           {cellContent(column, row)}
         </Td>
       ))}
@@ -2347,6 +2497,13 @@ function IdCell<T>({ row, text, idColumn, openLabel }: { row: T; text: string; i
 /** `CSS.escape` where there is one (a group id inside an attribute selector). */
 const cssEscape = (value: string) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replace(/["\\]/g, '\\$&'));
 
+/** An offset pager's "x–y of N". */
+const offsetRange = (pagination: Extract<DataWorkspacePagination, { mode: 'offset' }>, labels: DataWorkspaceLabels, rowCount: number) => fillLabel(labels.range, {
+  from: pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.pageSize + 1,
+  to: Math.min(pagination.total, (pagination.page - 1) * pagination.pageSize + rowCount),
+  total: pagination.total,
+});
+
 /** "x–y of N", rows per page, and the pager. */
 function Footer({ pagination, labels, rowCount }: { pagination: DataWorkspacePagination; labels: DataWorkspaceLabels; rowCount: number }) {
   // Pagination is server-safe and reads no context, so the workspace hands it the provider's words.
@@ -2354,15 +2511,10 @@ function Footer({ pagination, labels, rowCount }: { pagination: DataWorkspacePag
   const pagerLabels = provided || pagination.labels ? { ...provided, ...pagination.labels } : undefined;
   const sizes = pagination.pageSizes;
   const size = pagination.mode === 'offset' ? pagination.pageSize : pagination.pageSize;
-  const rangeText = pagination.mode === 'offset'
-    ? fillLabel(labels.range, {
-      from: pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.pageSize + 1,
-      to: Math.min(pagination.total, (pagination.page - 1) * pagination.pageSize + rowCount),
-      total: pagination.total,
-    })
-    : null;
+  const rangeText = pagination.mode === 'offset' ? offsetRange(pagination, labels, rowCount) : null;
   return (
     <div className="uix-data-workspace__footer">
+      {/* the workspace's own live region announces a new range (HAR-5577), so this one is plain text */}
       {rangeText != null && <span className="uix-data-workspace__range">{rangeText}</span>}
       {sizes && sizes.length > 1 && size != null && pagination.onPageSizeChange && (
         <label className="uix-data-workspace__size">
@@ -2373,7 +2525,7 @@ function Footer({ pagination, labels, rowCount }: { pagination: DataWorkspacePag
       <span className="uix-toolbar__spacer" />
       {pagination.mode === 'offset'
         ? <Pagination mode="offset" page={pagination.page} pageCount={Math.max(1, Math.ceil(pagination.total / pagination.pageSize))} onChange={pagination.onPageChange} labels={pagerLabels} />
-        : <Pagination mode="cursor" hasPrevious={pagination.hasPrevious} hasNext={pagination.hasNext} onFirst={pagination.onFirst} onPrevious={pagination.onPrevious} onNext={pagination.onNext} summary={pagination.summary} labels={pagerLabels} />}
+        : <Pagination mode="cursor" hasPrevious={pagination.hasPrevious} hasNext={pagination.hasNext} onFirst={pagination.onFirst} onPrevious={pagination.onPrevious} onNext={pagination.onNext} summary={pagination.summary} announceSummary={false} labels={pagerLabels} />}
     </div>
   );
 }

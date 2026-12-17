@@ -17,9 +17,9 @@
       "brotli": 2227
     },
     "styles/components/alert.css": {
-      "raw": 3528,
-      "gzip": 1340,
-      "brotli": 1132
+      "raw": 3714,
+      "gzip": 1407,
+      "brotli": 1186
     },
     "styles/components/app-shell.css": {
       "raw": 7854,
@@ -87,9 +87,9 @@
       "brotli": 915
     },
     "styles/components/card.css": {
-      "raw": 10372,
-      "gzip": 2788,
-      "brotli": 2397
+      "raw": 11428,
+      "gzip": 3080,
+      "brotli": 2646
     },
     "styles/components/change-highlight.css": {
       "raw": 5469,
@@ -97,9 +97,9 @@
       "brotli": 1338
     },
     "styles/components/chart-card.css": {
-      "raw": 8460,
-      "gzip": 2364,
-      "brotli": 1995
+      "raw": 9263,
+      "gzip": 2638,
+      "brotli": 2230
     },
     "styles/components/chart.css": {
       "raw": 6062,
@@ -177,9 +177,9 @@
       "brotli": 1195
     },
     "styles/components/description-list.css": {
-      "raw": 2399,
-      "gzip": 1152,
-      "brotli": 967
+      "raw": 3677,
+      "gzip": 1585,
+      "brotli": 1337
     },
     "styles/components/detail-layout.css": {
       "raw": 2349,
@@ -292,9 +292,9 @@
       "brotli": 1602
     },
     "styles/components/link.css": {
-      "raw": 8002,
-      "gzip": 3091,
-      "brotli": 2569
+      "raw": 8878,
+      "gzip": 3337,
+      "brotli": 2787
     },
     "styles/components/list-motion.css": {
       "raw": 1989,
@@ -307,9 +307,9 @@
       "brotli": 487
     },
     "styles/components/list.css": {
-      "raw": 1224,
-      "gzip": 536,
-      "brotli": 410
+      "raw": 3744,
+      "gzip": 1373,
+      "brotli": 1117
     },
     "styles/components/match-review.css": {
       "raw": 6038,
@@ -532,9 +532,9 @@
       "brotli": 1804
     },
     "styles/components/table.css": {
-      "raw": 28824,
-      "gzip": 7565,
-      "brotli": 6520
+      "raw": 41827,
+      "gzip": 9941,
+      "brotli": 8609
     },
     "styles/components/tabs.css": {
       "raw": 7115,

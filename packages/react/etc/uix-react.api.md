@@ -399,8 +399,8 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
     tone?: AlertTone;
 }
 
-// @public (undocumented)
-export type AlertTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+// @public
+export type AlertTone = 'neutral' | 'info' | 'success' | 'warning' | 'attention' | 'danger';
 
 // @public (undocumented)
 export type Align = 'start' | 'center' | 'end';
@@ -1184,6 +1184,19 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
 }
 
 // @public
+export function CellLink(input: CellLinkProps): react.JSX.Element;
+
+// @public (undocumented)
+export interface CellLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+    // (undocumented)
+    children?: ReactNode;
+    // (undocumented)
+    href: string;
+    renderLink?: UixRenderLink;
+    tone?: 'quiet' | 'link';
+}
+
+// @public
 export function CellStrong(input: HTMLAttributes<HTMLSpanElement>): react.JSX.Element;
 
 // @public
@@ -1230,7 +1243,8 @@ export interface ChartCardProps extends Omit<HTMLAttributes<HTMLElement>, 'title
     headingLevel?: 2 | 3 | 4;
     headline?: ReactNode;
     note?: ReactNode;
-    question: ReactNode;
+    question?: ReactNode;
+    title?: ReactNode;
 }
 
 // @public (undocumented)
@@ -1448,6 +1462,12 @@ export interface ColorPickerProps {
     // (undocumented)
     value: string;
 }
+
+// @public
+export const COLUMN_WIDE_TIERS: Readonly<{
+    '2xl': number;
+    '3xl': number;
+}>;
 
 // @public
 export const COLUMN_WIDTH_MAX = 960;
@@ -2307,6 +2327,7 @@ export interface DataWorkspaceColumn<T> {
     minWidth?: string;
     priority?: 'high' | 'mid' | 'low';
     resizable?: boolean;
+    size?: 'grow' | 'fit';
     // (undocumented)
     sortable?: boolean;
     textWrap?: 'wrap' | 'nowrap' | 'truncate';
@@ -2478,6 +2499,7 @@ export interface DataWorkspaceProps<T, S extends DataWorkspaceSortState = DataWo
         }) => void;
     };
     fixed?: boolean;
+    flush?: boolean;
     freezeFirstColumn?: boolean;
     getRowActions?: (row: T) => readonly ActionPanelAction[] | null | undefined;
     // (undocumented)
@@ -3079,6 +3101,7 @@ export interface DescriptionListItem {
 export interface DescriptionListProps extends HTMLAttributes<HTMLDListElement> {
     // (undocumented)
     children?: ReactNode;
+    columns?: 1 | 2;
     // (undocumented)
     items?: DescriptionListItem[];
     termWidth?: string;
@@ -5237,11 +5260,15 @@ export function ListItem(input: ListItemProps): react.JSX.Element;
 
 // @public (undocumented)
 export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+    action?: ReactNode;
+    chevron?: boolean;
     // (undocumented)
     children?: ReactNode;
+    href?: string;
     leading?: ReactNode;
     // (undocumented)
     meta?: ReactNode;
+    renderLink?: UixRenderLink;
     // (undocumented)
     title?: ReactNode;
     trail?: ReactNode;
@@ -5249,6 +5276,7 @@ export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
 
 // @public (undocumented)
 export interface ListProps extends HTMLAttributes<HTMLDivElement> {
+    actionWidth?: string;
     // (undocumented)
     children?: ReactNode;
     roving?: boolean;
@@ -6230,6 +6258,7 @@ export interface PaginationLabels {
 
 // @public (undocumented)
 export interface PaginationProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+    announceSummary?: boolean;
     // (undocumented)
     firstHref?: string;
     hasNext?: boolean;
@@ -9522,6 +9551,7 @@ export interface TableWrapProps extends HTMLAttributes<HTMLDivElement> {
     announcement?: string;
     // (undocumented)
     children?: ReactNode;
+    flush?: boolean;
     refreshing?: boolean;
 }
 

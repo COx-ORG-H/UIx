@@ -4,8 +4,18 @@ import { cx } from '../cx.js';
 import { ArriveIndexProvider } from './Arrive.js';
 
 export interface ChartCardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
-  /** The title is a question a person would ask in passing: "Wächst der Rückstand?". */
-  question: ReactNode;
+  /**
+   * The question a person would ask in passing: "Wächst der Rückstand?". Without `title` it is the
+   * card's heading, in the quiet glance voice; with `title` it is the line under the title.
+   */
+  question?: ReactNode;
+  /**
+   * A panel heading like every other panel on the page (TENSOR HAR-5577): the `Card` title's
+   * class, size, weight and colour (`.uix-card__title`) in the heading element of `headingLevel`,
+   * as a `Card titleAs="h3"` or a `CollapsibleSection headingLevel={3}` on a report. It names the
+   * card. Give a chart on a report page a title; a glance card keeps its question.
+   */
+  title?: ReactNode;
   /** The answer's number, large: `85`, `+22`, or `<Count arrive value={85} />`. */
   headline?: ReactNode;
   /** The rest of the answer, short: "offen, Prognose 140 bis 23. Nov.". */
@@ -32,22 +42,28 @@ export interface ChartCardProps extends Omit<HTMLAttributes<HTMLElement>, 'title
  * chart, a note line. The question names the card (`aria-labelledby`). Analysis that needs
  * reading time belongs in a report, not here.
  */
-export function ChartCard({ question, headline, answer, action, note, empty, headingLevel = 3, arriveIndex, className, style, children, ...props }: ChartCardProps) {
+export function ChartCard({ question, title, headline, answer, action, note, empty, headingLevel = 3, arriveIndex, className, style, children, ...props }: ChartCardProps) {
   const id = useId();
   const Heading = `h${headingLevel}` as const;
   const arriving = typeof arriveIndex === 'number';
   const hasEmpty = empty != null && empty !== false;
+  const titled = title != null;
+  // No title and no question: no heading, and nothing names the section (an empty heading would)
+  const named = titled || question != null;
   return (
     <section
-      className={cx('uix-chart-card', arriving && 'uix-arrive__item', className)}
-      aria-labelledby={`${id}-q`}
+      className={cx('uix-chart-card', titled && 'uix-chart-card--titled', arriving && 'uix-arrive__item', className)}
+      aria-labelledby={named ? `${id}-q` : undefined}
       style={arriving ? ({ '--uix-arrive-i': arriveIndex, ...style } as CSSProperties) : style}
       {...props}
     >
       <div className="uix-chart-card__head">
-        <Heading className="uix-chart-card__question" id={`${id}-q`}>{question}</Heading>
+        {titled
+          ? <Heading className="uix-card__title uix-chart-card__title" id={`${id}-q`}>{title}</Heading>
+          : named && <Heading className="uix-chart-card__question" id={`${id}-q`}>{question}</Heading>}
         {action != null && <div className="uix-chart-card__action">{action}</div>}
       </div>
+      {titled && question != null && <p className="uix-chart-card__question">{question}</p>}
       {hasEmpty ? (
         <p className="uix-chart-card__empty">{empty}</p>
       ) : (

@@ -325,11 +325,11 @@ export type {
 // Data display
 export {
   TableWrap, Table, Th, Td, Tr,
-  BulkBar, RowActions, RowAction, ExpandToggle, CellStrong, CellSub, Mark, Highlighted,
+  BulkBar, RowActions, RowAction, ExpandToggle, CellStrong, CellSub, CellLink, Mark, Highlighted,
 } from './components/Table.js';
 export type {
   TableWrapProps, TableProps, ThProps, TdProps, TrProps, TableDensity, SortDirection,
-  BulkBarProps, RowActionsProps, RowActionProps, RowActionLinkProps, ExpandToggleProps, MarkProps, HighlightedProps, CellSubProps,
+  BulkBarProps, RowActionsProps, RowActionProps, RowActionLinkProps, ExpandToggleProps, MarkProps, HighlightedProps, CellSubProps, CellLinkProps,
 } from './components/Table.js';
 
 // Table engine — framework-agnostic sort / filter / search / view-state / virtualization / selection

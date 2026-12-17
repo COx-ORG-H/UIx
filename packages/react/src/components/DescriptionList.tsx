@@ -59,14 +59,23 @@ export interface DescriptionListProps extends HTMLAttributes<HTMLDListElement> {
    * their values line up. At most half the list; omitted, terms keep their natural width.
    */
   termWidth?: string;
+  /**
+   * `2` sets the pairs in two columns of one grid (TENSOR HAR-5577), so the pairs side by side
+   * share their rows and line up row by row, instead of two lists that drift apart. The items flow
+   * row by row: the first pair on the left, the second on the right, then the next row (also the
+   * reading order). Below 40rem of the list's own width it is one column again, below 22rem the
+   * pairs stack. A `termWidth` is capped at a quarter of the list (half of it below 40rem, as in one
+   * column). Default `1`.
+   */
+  columns?: 1 | 2;
 }
 
-export function DescriptionList({ items, children, className, termWidth, style, ...props }: DescriptionListProps) {
+export function DescriptionList({ items, children, className, termWidth, columns = 1, style, ...props }: DescriptionListProps) {
   const sized = termWidth
-    ? ({ ...style, '--uix-dl-terms': `min(${termWidth}, 50%)` } as CSSProperties)
+    ? ({ ...style, '--uix-dl-terms': `min(${termWidth}, ${columns === 2 ? 'var(--uix-dl-term-cap, 25%)' : '50%'})` } as CSSProperties)
     : style;
   return (
-    <dl className={cx('uix-dl', className)} style={sized} {...props}>
+    <dl className={cx('uix-dl', columns === 2 && 'uix-dl--cols-2', className)} style={sized} {...props}>
       {items?.map((item, i) => (
         <Fragment key={item.id ?? i}>
           <dt {...item.termProps}>{item.term}</dt>
