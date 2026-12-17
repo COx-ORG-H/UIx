@@ -48,17 +48,19 @@ export function ChartCard({ question, title, headline, answer, action, note, emp
   const arriving = typeof arriveIndex === 'number';
   const hasEmpty = empty != null && empty !== false;
   const titled = title != null;
+  // No title and no question: no heading, and nothing names the section (an empty heading would)
+  const named = titled || question != null;
   return (
     <section
       className={cx('uix-chart-card', titled && 'uix-chart-card--titled', arriving && 'uix-arrive__item', className)}
-      aria-labelledby={`${id}-q`}
+      aria-labelledby={named ? `${id}-q` : undefined}
       style={arriving ? ({ '--uix-arrive-i': arriveIndex, ...style } as CSSProperties) : style}
       {...props}
     >
       <div className="uix-chart-card__head">
         {titled
           ? <Heading className="uix-card__title uix-chart-card__title" id={`${id}-q`}>{title}</Heading>
-          : <Heading className="uix-chart-card__question" id={`${id}-q`}>{question}</Heading>}
+          : named && <Heading className="uix-chart-card__question" id={`${id}-q`}>{question}</Heading>}
         {action != null && <div className="uix-chart-card__action">{action}</div>}
       </div>
       {titled && question != null && <p className="uix-chart-card__question">{question}</p>}

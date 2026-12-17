@@ -28,8 +28,15 @@
      value twice, so the pairs side by side share their rows and line up row by row. The items flow
      row by row (1 | 2, then 3 | 4), the reading order. Below 40rem of the list's own width each
      pair takes the whole row again: the term in the first track, the value over the other three,
-     and the second term track stays empty (0 wide). Below 22rem they stack, as one column does. */
-  .uix-dl--cols-2 { grid-template-columns: var(--uix-dl-terms, fit-content(25%)) minmax(0, 1fr) var(--uix-dl-terms, fit-content(25%)) minmax(0, 1fr); }
+     and the second term track stays empty (0 wide). Below 22rem they stack, as one column does.
+     A term takes at most a quarter of the list in two columns and half of it in one, as a one-column
+     list: a container query cannot size the list's own tracks, so --uix-dl-term-cap switches at the
+     same 40rem by the list's own width (25 % from 40rem up, 50 % below; DescriptionList termWidth
+     is capped by it too). */
+  .uix-dl--cols-2 {
+    --uix-dl-term-cap: clamp(25%, (40rem - 100%) * 1000, 50%);
+    grid-template-columns: var(--uix-dl-terms, fit-content(var(--uix-dl-term-cap))) minmax(0, 1fr) var(--uix-dl-terms, fit-content(var(--uix-dl-term-cap))) minmax(0, 1fr);
+  }
   @container uix-dl (max-width: 40rem) {
     .uix-dl--cols-2 > dt, .uix-dl--cols-2 > div > dt { grid-column: 1; }
     .uix-dl--cols-2 > dd, .uix-dl--cols-2 > div > dd { grid-column: 2 / -1; }

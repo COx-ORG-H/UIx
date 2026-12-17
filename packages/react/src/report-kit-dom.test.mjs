@@ -98,23 +98,32 @@ test('DataWorkspace flush reaches its wrap; a maximized workspace never flushes'
   max.unmount();
 });
 
-test('flush CSS: automatic only for the direct content of a section body, never cards or maximized, and the sections publish their inset', () => {
+test('flush CSS: automatic only where the container draws the frame; the inset is the direct container\'s own, never inherited', () => {
   const flushRule = TABLE_CSS.slice(TABLE_CSS.indexOf('/* ── flush table'));
   assert.ok(flushRule.length > 0, 'the flush block is in table.css');
+  const HOSTS = ':is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body)';
   for (const selector of [
     '.uix-table-wrap--flush',
-    ':is(.uix-collapsible__body, .uix-card__body) > .uix-table-wrap',
-    ':is(.uix-collapsible__body, .uix-card__body) > .uix-data-workspace:not(.uix-data-workspace--maximized) > .uix-table-wrap',
+    `${HOSTS} > .uix-table-wrap`,
+    `${HOSTS} > .uix-data-workspace:not(.uix-data-workspace--maximized) > .uix-table-wrap`,
   ]) assert.ok(flushRule.includes(selector), selector);
-  assert.match(flushRule, /:not\(\.uix-table-wrap--framed, \.uix-data-workspace__table--cards\) \{\s*border: 0; border-radius: 0; background: transparent;\s*margin-inline: calc\(-1 \* var\(--uix-flush-inline\)\);\s*--uix-table-edge: var\(--uix-flush-inline, var\(--uix-space-4\)\);/);
+  // a wrap holding a card-layout table never flushes, whoever renders it
+  assert.match(flushRule, /:not\(\.uix-table-wrap--framed, \.uix-data-workspace__table--cards, :has\(> \.uix-table--cards\)\) \{\s*border: 0; border-radius: 0; background: transparent;\s*margin-inline: calc\(-1 \* var\(--uix-flush-inline\)\);\s*--uix-table-edge: var\(--uix-flush-inline, var\(--uix-space-4\)\);/);
   assert.doesNotMatch(flushRule, /0px|calc\(var\(--uix-radius/, 'no raw fallback, no hand-computed corner');
   assert.match(flushRule, /> tr > :first-child \{ padding-inline-start: var\(--uix-table-edge\); \}/);
   assert.match(flushRule, /> tr > :last-child \{ padding-inline-end: var\(--uix-table-edge\); \}/);
+  // the inset is set on the section's direct content from its own padding, never inherited
+  assert.doesNotMatch(flushRule, /--uix-flush-[a-z]+: inherit/);
+  assert.doesNotMatch(CARD_CSS, /--uix-flush-/, 'the sections no longer publish an inset their descendants inherit');
+  assert.ok(flushRule.includes(':where(.uix-data-workspace, :not(.uix-data-workspace) > .uix-table-wrap) { --uix-flush-inline: initial; --uix-flush-start: initial; --uix-flush-end: initial; }'));
+  assert.ok(flushRule.includes('.uix-card__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-6); --uix-flush-start: var(--uix-space-6); --uix-flush-end: var(--uix-space-6); }'));
+  assert.ok(flushRule.includes('.uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-5); --uix-flush-start: var(--uix-space-4); --uix-flush-end: var(--uix-space-5); }'));
+  assert.ok(flushRule.includes('.uix-card__body > .uix-collapsible--compact > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-6); }'));
+  // the selection column grows with its start padding, and the frozen id column sticks after it
+  assert.match(flushRule, /\{ --uix-selcol-w: calc\(44px - var\(--uix-space-3\) \+ var\(--uix-table-edge\)\); --uix-selcell-start: var\(--uix-table-edge\); \}/);
+  assert.match(css('data-workspace.css'), /inline-size: calc\(var\(--uix-selcol-w\) - var\(--uix-selcell-start, var\(--uix-space-3\)\)\)/);
   // the default wrap keeps its frame
   assert.match(TABLE_CSS, /\.uix-table-wrap \{ position: relative; overflow: auto; border: 1px solid var\(--uix-border\); border-radius: var\(--uix-radius-lg\); background: var\(--uix-surface\); \}/);
-  assert.match(CARD_CSS, /\.uix-card__body \{ --uix-flush-inline: var\(--uix-space-6\); --uix-flush-start: var\(--uix-space-6\); --uix-flush-end: var\(--uix-space-6\); \}/);
-  assert.match(CARD_CSS, /\.uix-collapsible__body \{ --uix-flush-inline: var\(--uix-space-5\); --uix-flush-start: var\(--uix-space-4\); --uix-flush-end: var\(--uix-space-5\); \}/);
-  assert.match(CARD_CSS, /\.uix-collapsible--compact > \.uix-collapsible__body \{ --uix-flush-inline: inherit; --uix-flush-start: initial; --uix-flush-end: initial; \}/);
   // and the insets are the bodies' own padding
   assert.match(CARD_CSS, /\.uix-card__body \{ padding: var\(--uix-space-6\); \}/);
   assert.match(CARD_CSS, /\.uix-collapsible__body \{ padding: 0 var\(--uix-space-5\) var\(--uix-space-5\); \}/);
@@ -167,10 +176,25 @@ test('size grow: no width of its own in a fixed layout, it takes the slack, and 
   viaClass.unmount();
 });
 
-test('size grow in an auto layout: the columns that say nothing about wrapping keep one line; a table without grow renders as before', () => {
+test('size: the prop and the class lay out the same (neither switches to the fixed layout); a table without it renders as before', () => {
   const before = mount(workspace());
   assert.deepEqual([...before.host.querySelectorAll('thead th')].map((th) => th.className), ['', '', 'uix-col--num']);
+  assert.equal(before.host.querySelector('table').classList.contains('uix-table--fixed'), false);
   before.unmount();
+  const layout = (column) => {
+    const one = mount(withColumns([{ id: 'name', header: 'Rolle', cell: (r) => r.name, ...column }, { id: 'product', header: 'Produkt', cell: (r) => r.product }]));
+    const result = [one.host.querySelector('table').className, [...one.host.querySelectorAll('tbody tr:first-child td')].map((td) => td.className).join('|')];
+    one.unmount();
+    return result;
+  };
+  assert.deepEqual(layout({ size: 'grow' }), layout({ className: 'uix-col--grow' }));
+  assert.deepEqual(layout({ size: 'fit' }), layout({ className: 'uix-col--fit' }));
+  assert.equal(layout({ size: 'grow' })[0].includes('uix-table--fixed'), false);
+  // any other class still asks for the fixed layout, as before
+  assert.equal(layout({ className: 'uix-col--grow uix-col--w-md' })[0].includes('uix-table--fixed'), true);
+});
+
+test('size grow in an auto layout: the columns that say nothing about wrapping keep one line', () => {
   const { host, unmount } = mount(withColumns([
     { id: 'name', header: 'Rolle', size: 'grow', cell: (r) => r.name },
     { id: 'product', header: 'Produkt', cell: (r) => r.product },
@@ -181,9 +205,14 @@ test('size grow in an auto layout: the columns that say nothing about wrapping k
   assert.deepEqual([...host.querySelectorAll('thead th')].map((th) => th.className), ['uix-col--grow', 'uix-col--nowrap', 'uix-col--wrap', 'uix-col--num uix-col--fit']);
   assert.deepEqual([...host.querySelectorAll('tbody tr:first-child td')].map((td) => td.className), ['uix-col--grow', 'uix-col--nowrap', 'uix-col--wrap', 'uix-col--num uix-col--fit']);
   unmount();
-  assert.match(TABLE_CSS, /\.uix-table:not\(\.uix-table--fixed\) \.uix-col--grow \{ width: 100%; \}/);
-  assert.match(TABLE_CSS, /\.uix-col--fit \{ white-space: nowrap; \}/);
-  assert.match(TABLE_CSS, /\.uix-table:not\(\.uix-table--fixed\) \.uix-col--fit \{ width: 1%; \}/);
+  // none of it in card layout: the cards reset (width auto, the value wraps) wins
+  assert.match(TABLE_CSS, /\.uix-table:not\(\.uix-table--fixed, \.uix-table--cards\) \.uix-col--grow \{ width: 100%; \}/);
+  assert.match(TABLE_CSS, /\.uix-table--fixed:not\(\.uix-table--cards\) \.uix-col--grow \{ width: auto; \}/);
+  assert.match(TABLE_CSS, /\.uix-table:not\(\.uix-table--cards\) \.uix-col--fit \{ white-space: nowrap; \}/);
+  assert.match(TABLE_CSS, /\.uix-table:not\(\.uix-table--fixed, \.uix-table--cards\) \.uix-col--fit \{ width: 1%; \}/);
+  // a fit cell measured too narrow clips instead of painting over the next column
+  assert.match(TABLE_CSS, /\.uix-table--fixed:not\(\.uix-table--cards\) td\.uix-col--fit \{ overflow: hidden; text-overflow: ellipsis; \}/);
+  assert.doesNotMatch(TABLE_CSS, /^\s*\.uix-col--(fit|grow) \{/m, 'no grow or fit rule without the cards exclusion');
 });
 
 test('size fit in a fixed layout: measured from the header and the cells, and without layout it keeps its floor', () => {
@@ -219,6 +248,46 @@ test('size fit in a fixed layout: measured from the header and the cells, and wi
   }
 });
 
+test('size fit is measured again when it becomes measurable (an inactive tab shown) and widens when content changes', async () => {
+  const columns = [
+    { id: 'name', header: 'Rolle', className: 'uix-col--flex', cell: (r) => r.name },
+    { id: 'users', header: 'Benutzer', size: 'fit', cell: (r) => String(r.users) },
+  ];
+  const { HTMLElement: El, Range } = window;
+  const rect = El.prototype.getBoundingClientRect;
+  const rangeRect = Range.prototype.getBoundingClientRect;
+  const StubRO = globalThis.ResizeObserver;
+  const observers = [];
+  globalThis.ResizeObserver = class { constructor(cb) { this.cb = cb; observers.push(this); } observe() {} unobserve() {} disconnect() { this.gone = true; } };
+  let shown = false; // a TabPanel keepMounted: no layout until it is shown
+  El.prototype.getBoundingClientRect = function measured() { const w = shown ? (this.textContent ?? '').length * 7 : 0; return { width: w, height: shown ? 20 : 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0 }; };
+  Range.prototype.getBoundingClientRect = function measured() { return { width: shown ? this.toString().length * 7 : 0, height: 20, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0 }; };
+  const frame = () => new Promise((resolve) => window.requestAnimationFrame(() => resolve()));
+  try {
+    const laid = mount(withColumns(columns));
+    const width = () => laid.host.querySelectorAll('colgroup col')[1].style.width;
+    assert.equal(width(), 'var(--uix-col-w-sm)', 'hidden: the floor');
+    shown = true;
+    await act(async () => { for (const o of observers) if (!o.gone) o.cb([]); await frame(); await frame(); });
+    const header = parseFloat(width());
+    assert.ok(header >= 56 && header < 70, `measured when shown: ${width()}`);
+    // a cell's text grows without a new rows array (a live value): measured again, wider
+    const cell = laid.host.querySelector('tbody tr td:nth-child(2)');
+    await act(async () => { cell.firstChild.textContent = '1234567890123'; await frame(); await frame(); });
+    assert.equal(parseFloat(width()) - header, 91 - 56, 'the longer text sets the width');
+    // hidden again: what it measured stays
+    shown = false;
+    await act(async () => { for (const o of observers) if (!o.gone) o.cb([]); await frame(); await frame(); });
+    assert.equal(parseFloat(width()) - header, 91 - 56);
+    laid.unmount();
+    assert.ok(observers.every((o) => o.gone), 'the observers go with the table');
+  } finally {
+    El.prototype.getBoundingClientRect = rect;
+    Range.prototype.getBoundingClientRect = rangeRect;
+    globalThis.ResizeObserver = StubRO;
+  }
+});
+
 /* ── 3 · CellLink ───────────────────────────────────────────────────────────────────────── */
 
 test('CellLink: quiet by default, tone="link" adds the link class, renderLink renders it', () => {
@@ -239,9 +308,16 @@ test('link tone CSS: the link colour at rest and under the pointer, outranking t
 
 test('sort glyph: hidden at rest on an unsorted header, shown on hover (hover devices) and keyboard focus; the active arrow untouched', () => {
   const NOT_ACTIVE = 'th[data-sort]:not([aria-sort="ascending"], [aria-sort="descending"])';
-  assert.ok(TABLE_CSS.includes(`.uix-table ${NOT_ACTIVE}::after { opacity: 0; }`));
-  assert.ok(TABLE_CSS.includes(`.uix-table ${NOT_ACTIVE}:focus-within::after { opacity: .6; }`));
-  assert.ok(TABLE_CSS.includes(`@media (hover: hover) { .uix-table ${NOT_ACTIVE}:hover::after { opacity: .6; } }`));
+  // hidden only where hover exists, as the other hide-until-hover rules; touch keeps the resting arrow
+  const hoverOnly = /@media \(hover: hover\) and \(pointer: fine\) \{\s*([^}]*\}[^}]*\})\s*\}/g;
+  const blocks = [...TABLE_CSS.matchAll(hoverOnly)].map((m) => m[1]).filter((b) => b.includes(NOT_ACTIVE));
+  assert.equal(blocks.length, 1, 'one hover-device block hides the resting arrow');
+  assert.ok(blocks[0].includes(`.uix-table ${NOT_ACTIVE}::after { opacity: 0; }`));
+  assert.ok(blocks[0].includes(`.uix-table ${NOT_ACTIVE}:is(:hover, :focus-within)::after { opacity: .6; }`));
+  const outside = TABLE_CSS.replace(hoverOnly, '');
+  assert.ok(!outside.includes(`${NOT_ACTIVE}::after { opacity: 0; }`), 'never hidden outside it');
+  // keyboard focus darkens the header as the pointer does (the arrow's contrast)
+  assert.ok(TABLE_CSS.includes('.uix-table th[data-sort]:is(:hover, :focus-within) { color: var(--uix-text); }'));
   assert.match(TABLE_CSS, /\.uix-table th\[aria-sort="ascending"\]::after \{ opacity: 1; color: var\(--uix-accent\);/);
   // the header keeps its sort button and aria-sort
   const { host, unmount } = mount(workspace({ columns: [
@@ -275,6 +351,36 @@ test('ListItem: href makes the title the row link with a chevron; action keeps a
   assert.match(routed, /<a href="\/b\/1" class="uix-list__link" data-router="">X<\/a>/);
 });
 
+test('ListItem: href without a title is no link (no link class, no chevron); controls in leading and meta stay above the row link', () => {
+  assert.equal(renderToStaticMarkup(h(ui.ListItem, { href: '/b/1', meta: 'Monatlich' })),
+    '<div class="uix-list__item"><div style="min-width:0"><div class="uix-list__meta">Monatlich</div></div></div>');
+  assert.match(renderToStaticMarkup(h(ui.ListItem, { href: '/b/1', meta: 'x', chevron: true })), /uix-list__chevron/, 'asked for, it is drawn');
+  // everything but the title block lies above the row link; it lets clicks through except to controls
+  assert.ok(LIST_CSS.includes('.uix-list__item--link > :not(:has(> .uix-list__title), .uix-list__chevron),\n  .uix-list__item--link .uix-list__meta { position: relative; z-index: var(--uix-z-raised); pointer-events: none; }'));
+  assert.match(LIST_CSS, /\.uix-list__item--link :is\(a\[href\], button, input, select, textarea, summary, label, \[tabindex\]:not\(\[tabindex="-1"\]\), \[role="button"\], \[role="link"\]\):not\(\.uix-list__link\) \{ pointer-events: auto; \}/);
+});
+
+test('List roving with linked rows: the row is the one stop, Enter follows its link, Space keeps the row\'s click', () => {
+  const followed = [];
+  const clicked = [];
+  const { host, unmount } = mount(h(ui.List, { roving: true, 'aria-label': 'Berichte' },
+    h(ui.ListItem, { key: 'a', href: '#a', title: 'Änderungen', onClick: () => clicked.push('a') }),
+    h(ui.ListItem, { key: 'b', href: '#b', title: 'Rollen', action: h('button', { type: 'button' }, 'Erstellen') })));
+  const links = [...host.querySelectorAll('.uix-list__link')];
+  assert.deepEqual(links.map((a) => a.getAttribute('tabindex')), ['-1', '-1'], 'the row links are no extra tab stops');
+  assert.equal(host.querySelector('.uix-list__action button').hasAttribute('tabindex'), false, 'a real control keeps its stop');
+  for (const a of links) a.addEventListener('click', (event) => { event.preventDefault(); followed.push(a.getAttribute('href')); });
+  const [first] = host.querySelectorAll('.uix-list__item');
+  act(() => first.focus());
+  act(() => { first.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+  assert.deepEqual(followed, ['#a'], 'Enter on the row follows its link');
+  const before = clicked.length;
+  act(() => { first.dispatchEvent(new window.KeyboardEvent('keydown', { key: ' ', bubbles: true })); });
+  assert.equal(clicked.length, before + 1, 'Space activates the row');
+  assert.deepEqual(followed, ['#a'], 'and does not follow the link');
+  unmount();
+});
+
 test('List actionWidth sets the slot width; the slot CSS has a fixed minimum and sits above the row link', () => {
   assert.match(renderToStaticMarkup(h(ui.List, { actionWidth: '8rem' })), /^<div class="uix-list" style="--uix-list-action-w:8rem">/);
   assert.equal(renderToStaticMarkup(h(ui.List, null)), '<div class="uix-list"></div>');
@@ -289,10 +395,12 @@ test('List actionWidth sets the slot width; the slot CSS has a fixed minimum and
 
 test('DescriptionList columns={2}: one four-track grid, a quarter for terms, one column below 40rem', () => {
   const two = renderToStaticMarkup(h(ui.DescriptionList, { columns: 2, termWidth: '10rem', items: [{ term: 'A', description: '1' }, { term: 'B', description: '2' }] }));
-  assert.match(two, /^<dl class="uix-dl uix-dl--cols-2" style="--uix-dl-terms:min\(10rem, 25%\)"><dt>A<\/dt><dd>1<\/dd><dt>B<\/dt><dd>2<\/dd><\/dl>$/);
+  assert.match(two, /^<dl class="uix-dl uix-dl--cols-2" style="--uix-dl-terms:min\(10rem, var\(--uix-dl-term-cap, 25%\)\)"><dt>A<\/dt><dd>1<\/dd><dt>B<\/dt><dd>2<\/dd><\/dl>$/);
   assert.equal(renderToStaticMarkup(h(ui.DescriptionList, { items: [{ term: 'A', description: '1' }] })), '<dl class="uix-dl"><dt>A</dt><dd>1</dd></dl>');
   assert.match(renderToStaticMarkup(h(ui.DescriptionList, { termWidth: '10rem' })), /--uix-dl-terms:min\(10rem, 50%\)/);
-  assert.match(DL_CSS, /\.uix-dl--cols-2 \{ grid-template-columns: var\(--uix-dl-terms, fit-content\(25%\)\) minmax\(0, 1fr\) var\(--uix-dl-terms, fit-content\(25%\)\) minmax\(0, 1fr\); \}/);
+  // a quarter from 40rem up, half below (the one-column term width): switched by the list's own width
+  assert.match(DL_CSS, /--uix-dl-term-cap: clamp\(25%, \(40rem - 100%\) \* 1000, 50%\);/);
+  assert.match(DL_CSS, /grid-template-columns: var\(--uix-dl-terms, fit-content\(var\(--uix-dl-term-cap\)\)\) minmax\(0, 1fr\) var\(--uix-dl-terms, fit-content\(var\(--uix-dl-term-cap\)\)\) minmax\(0, 1fr\);/);
   assert.match(DL_CSS, /@container uix-dl \(max-width: 40rem\) \{\s*\.uix-dl--cols-2 > dt, \.uix-dl--cols-2 > div > dt \{ grid-column: 1; \}\s*\.uix-dl--cols-2 > dd, \.uix-dl--cols-2 > div > dd \{ grid-column: 2 \/ -1; \}/);
   // the 22rem stack comes after, so it wins at the narrowest widths
   assert.ok(DL_CSS.indexOf('(max-width: 40rem)') < DL_CSS.indexOf('(max-width: 22rem)'));
@@ -310,10 +418,14 @@ test('ChartCard title: the Card title class in the heading element, naming the c
   // without a title: the glance card, unchanged
   const glance = renderToStaticMarkup(h(ui.ChartCard, { question: 'Wächst der Rückstand?' }));
   assert.match(glance, /^<section class="uix-chart-card" aria-labelledby="([^"]+)"><div class="uix-chart-card__head"><h3 class="uix-chart-card__question" id="\1">Wächst der Rückstand\?<\/h3><\/div><\/section>$/);
-  // the look is the Card title's: chart-card.css only resets the heading's margin
-  assert.match(CHART_CARD_CSS, /\.uix-chart-card__title \{ margin: 0; min-width: 0; \}/);
+  // the look is a default Card title's (a <div>): chart-card.css takes back what the heading element adds
+  assert.match(CHART_CARD_CSS, /\.uix-chart-card__title \{ margin: 0; min-width: 0; font-family: inherit; letter-spacing: inherit; line-height: inherit; color: inherit; \}/);
   assert.match(CARD_CSS, /\.uix-card__title \{ font-size: var\(--uix-text-h3\); font-weight: 600; overflow-wrap: anywhere; \}/);
-  assert.doesNotMatch(CHART_CARD_CSS, /\.uix-chart-card__title[^{]*\{[^}]*(font|color)/, 'no look of its own');
+  assert.doesNotMatch(CHART_CARD_CSS, /\.uix-chart-card__title[^{]*\{[^}]*(font-size|font-weight)/, 'size and weight are the Card title\'s');
+  // neither title nor question: no empty heading naming the section
+  const bare = renderToStaticMarkup(h(ui.ChartCard, { headline: '85' }));
+  assert.doesNotMatch(bare, /<h[234]|aria-labelledby/);
+  assert.match(renderToStaticMarkup(h(ui.ChartCard, { headline: '85', 'aria-label': 'Offen' })), /aria-label="Offen"/);
 });
 
 /* ── 8 · Alert attention ───────────────────────────────────────────────────────────────── */
@@ -330,17 +442,67 @@ test('Alert attention: its class, the flag icon, a polite status; the box stays 
 
 /* ── 9 · pager live region ─────────────────────────────────────────────────────────────── */
 
-test('the pager range is a polite live region and says the new range when the page changes', () => {
-  const paged = (page) => workspace({ pagination: { mode: 'offset', page, pageSize: 1, total: 2, onPageChange() {} } });
+test('the pager range: one live region that stays mounted through loading and speaks on a page change only', () => {
+  const paged = (page, extra = {}) => workspace({ pagination: { mode: 'offset', page, pageSize: 1, total: 2, onPageChange() {} }, ...extra });
   const { host, rerender, unmount } = mount(paged(1));
-  const range = host.querySelector('.uix-data-workspace__range');
-  assert.equal(range.getAttribute('role'), 'status');
-  assert.equal(range.getAttribute('aria-live'), 'polite');
-  assert.equal(range.getAttribute('aria-atomic'), 'true');
-  assert.equal(range.textContent, '1–2 of 2');
+  const live = () => host.querySelector('[data-uix-range]');
+  const region = live();
+  assert.equal(region.getAttribute('role'), 'status');
+  assert.equal(region.getAttribute('aria-live'), 'polite');
+  assert.equal(region.getAttribute('aria-atomic'), 'true');
+  assert.ok(region.classList.contains('uix-visually-hidden'));
+  assert.equal(region.textContent, '', 'not on mount');
+  const visible = host.querySelector('.uix-data-workspace__range');
+  assert.equal(visible.textContent, '1–2 of 2');
+  assert.equal(visible.getAttribute('role'), null, 'the visible range is plain text');
+  // a server-paged table: the next page shows its loading state, the footer goes, the region stays
+  rerender(paged(2, { status: 'loading' }));
+  assert.equal(host.querySelector('.uix-data-workspace__footer'), null);
+  assert.equal(live(), region, 'the same region through loading');
+  assert.equal(region.textContent, '', 'nothing said while the page loads');
   rerender(paged(2));
-  assert.equal(host.querySelector('.uix-data-workspace__range'), range, 'the same region stays, so the change is announced');
+  assert.equal(live(), region);
+  assert.equal(region.textContent, '2–2 of 2', 'the new range, once the page is on screen');
+  // a polled total changes the visible text, not the announcement
+  rerender(workspace({ pagination: { mode: 'offset', page: 2, pageSize: 1, total: 3, onPageChange() {} } }));
+  assert.equal(host.querySelector('.uix-data-workspace__range').textContent, '2–3 of 3');
+  assert.equal(region.textContent, '2–2 of 2');
+  // refreshing (keepPreviousData): it waits for the new rows
+  rerender(workspace({ pagination: { mode: 'offset', page: 3, pageSize: 1, total: 3, onPageChange() {} }, refreshing: true }));
+  assert.equal(region.textContent, '2–2 of 2');
+  rerender(workspace({ pagination: { mode: 'offset', page: 3, pageSize: 1, total: 3, onPageChange() {} } }));
+  assert.equal(region.textContent, '3–3 of 3');
   unmount();
+  // standalone Pagination: the cursor summary is live, unless something around it announces
   const cursor = renderToStaticMarkup(h(ui.Pagination, { mode: 'cursor', summary: '21–40', hasNext: true }));
-  assert.match(cursor, /<span class="uix-pagination__summary" role="status" aria-live="polite" aria-atomic="true">21–40<\/span>/);
+  assert.match(cursor, /<span class="uix-pagination__summary" role="status" aria-live="polite" aria-atomic="true" data-uix-range="">21–40<\/span>/);
+  assert.match(renderToStaticMarkup(h(ui.Pagination, { mode: 'cursor', summary: '21–40', announceSummary: false })), /<span class="uix-pagination__summary">21–40<\/span>/);
+});
+
+test('the pager range, cursor mode: Next is announced once the summary changes, and the footer pager is not a second region', () => {
+  const paged = (summary, extra = {}) => workspace({ pagination: { mode: 'cursor', hasPrevious: true, hasNext: true, onPrevious() {}, onNext() {}, summary }, ...extra });
+  const { host, rerender, unmount } = mount(paged('1–2'));
+  assert.equal(host.querySelectorAll('[role="status"][data-uix-range]').length, 1);
+  assert.equal(host.querySelector('.uix-pagination__summary').getAttribute('role'), null);
+  const next = [...host.querySelectorAll('.uix-pagination button')].at(-1);
+  act(() => next.click());
+  rerender(paged('1–2'));
+  assert.equal(host.querySelector('[data-uix-range]').textContent, '', 'the old summary is not said');
+  rerender(paged('3–4'));
+  assert.equal(host.querySelector('[data-uix-range]').textContent, '3–4');
+  unmount();
+});
+
+test('a maximized workspace still makes a body-level subtree with a pager in it inert', () => {
+  const outside = document.createElement('div');
+  outside.innerHTML = '<nav class="uix-pagination"><span class="uix-pagination__summary" role="status" aria-live="polite" data-uix-range="">1–2</span></nav>';
+  const toaster = document.createElement('div');
+  toaster.innerHTML = '<div role="status" aria-live="polite">Saved</div>';
+  document.body.append(outside, toaster);
+  const max = mount(workspace({ maximized: true, onMaximizedChange() {} }));
+  assert.equal(outside.hasAttribute('inert'), true, 'the pager\'s range does not keep its subtree live');
+  assert.equal(toaster.hasAttribute('inert'), false, 'a real live region still does');
+  max.unmount();
+  outside.remove();
+  toaster.remove();
 });

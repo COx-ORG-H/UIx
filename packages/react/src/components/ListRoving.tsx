@@ -9,9 +9,16 @@ import type { RovingStop } from '../roving.js';
 /**
  * `List` with `roving`: the items of the list are one tab stop. ArrowUp and ArrowDown move
  * between them, Home and End go to the first and last, Enter and Space activate the focused
- * item (its `onClick`). A control inside an item keeps its own tab stop and its own keys.
+ * item (its `onClick`); Enter on a linked item follows its row link, which is no tab stop of its
+ * own. A control inside an item keeps its own tab stop and its own keys.
  * Internal: rendered by `List`, which stays a server component without it.
  */
+/** A linked ListItem's own row link (not one of a list nested inside it). */
+const rowLink = (item: HTMLElement) => {
+  const link = item.querySelector<HTMLElement>('.uix-list__link');
+  return link && link.closest('.uix-list__item') === item ? link : null;
+};
+
 export function RovingList({ children, className, onKeyDown, onFocus, ...props }: HTMLAttributes<HTMLDivElement>) {
   const ref = useRef<HTMLDivElement>(null);
   // The item that holds the tab stop, and its place, so the stop survives when that item is removed.
@@ -20,7 +27,12 @@ export function RovingList({ children, className, onKeyDown, onFocus, ...props }
   const items = () => Array.from(ref.current?.querySelectorAll<HTMLElement>('.uix-list__item') ?? []).filter((element) => element.closest('.uix-list') === ref.current);
   const sync = (next?: HTMLElement) => {
     const all = items();
-    for (const element of all) if (!element.hasAttribute('role')) element.setAttribute('role', 'listitem');
+    for (const element of all) {
+      if (!element.hasAttribute('role')) element.setAttribute('role', 'listitem');
+      // a linked row's link (ListItem href): the row is the stop, Enter follows the link
+      const link = rowLink(element);
+      if (link && link.getAttribute('tabindex') !== '-1') link.setAttribute('tabindex', '-1');
+    }
     stop.current = syncRovingStop(all, stop.current, next);
   };
   // After every render: items may have come or gone, and exactly one of them is the tab stop.
@@ -49,7 +61,9 @@ export function RovingList({ children, className, onKeyDown, onFocus, ...props }
       next.focus();
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      all[index]!.click();
+      // Enter on a linked row follows its link (as Enter on the link would); Space activates the row
+      const link = event.key === 'Enter' ? rowLink(all[index]!) : null;
+      (link ?? all[index]!).click();
     }
   };
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {

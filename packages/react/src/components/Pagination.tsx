@@ -65,6 +65,11 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
   nextHref?: string;
   /** Cursor mode: text between the controls, e.g. "21–40". A polite live region: a change is announced. */
   summary?: ReactNode;
+  /**
+   * Whether `summary` is a live region (TENSOR HAR-5577). Default `true`. `false` when something
+   * around the pager announces the range itself (DataWorkspace does).
+   */
+  announceSummary?: boolean;
   labels?: Partial<PaginationLabels>;
 }
 
@@ -81,7 +86,7 @@ interface Control {
 
 export function Pagination({
   mode = 'offset', page = 1, pageCount = 1, onChange, hrefFor, renderLink,
-  hasPrevious = false, hasNext = false, onFirst, onPrevious, onNext, firstHref, previousHref, nextHref, summary,
+  hasPrevious = false, hasNext = false, onFirst, onPrevious, onNext, firstHref, previousHref, nextHref, summary, announceSummary = true,
   labels: labelOverrides, className, ...props
 }: PaginationProps) {
   const labels = { ...DEFAULT_PAGINATION_LABELS, ...labelOverrides };
@@ -111,7 +116,9 @@ export function Pagination({
         {(onFirst || firstHref != null) && render({ key: 'first', content: <ChevronsLeftIcon />, label: labels.first, disabled: !hasPrevious || (linked && !firstHref), isLink: linked, href: firstHref, onClick: onFirst })}
         {render({ key: 'prev', content: <ChevronLeftIcon />, label: labels.previous, disabled: !hasPrevious || (linked && !previousHref), isLink: linked, href: previousHref, onClick: onPrevious })}
         {/* polite (TENSOR HAR-5577): the range changes without focus moving, so it is announced */}
-        {summary != null && <span className="uix-pagination__summary" role="status" aria-live="polite" aria-atomic="true">{summary}</span>}
+        {summary != null && (announceSummary
+          ? <span className="uix-pagination__summary" role="status" aria-live="polite" aria-atomic="true" data-uix-range="">{summary}</span>
+          : <span className="uix-pagination__summary">{summary}</span>)}
         {render({ key: 'next', content: <ChevronRightIcon />, label: labels.next, disabled: !hasNext || (linked && !nextHref), isLink: linked, href: nextHref, onClick: onNext })}
       </>
     );

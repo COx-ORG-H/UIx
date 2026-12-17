@@ -16,10 +16,12 @@
     font-size: var(--uix-text-meta); font-weight: 500; line-height: var(--uix-leading-meta);
   }
   .uix-chart-card__action { flex: none; font-size: var(--uix-text-meta); }
-  /* ChartCard title (TENSOR HAR-5577): a report panel's heading. The look is .uix-card__title's (the
-     element carries that class); this only resets the heading's margin. A titled card takes the
-     card header's inset, so its title starts where a Card's title starts beside it. */
-  .uix-chart-card__title { margin: 0; min-width: 0; }
+  /* ChartCard title (TENSOR HAR-5577): a report panel's heading. The look is a default Card title's
+     (the element carries .uix-card__title: size, weight); a Card title is a <div>, so this takes back
+     what the heading element adds (base.css: the heading family, its tight tracking, its line
+     height) and the margin. A titled card takes the card header's inset, so its title starts where a
+     Card's title starts beside it. */
+  .uix-chart-card__title { margin: 0; min-width: 0; font-family: inherit; letter-spacing: inherit; line-height: inherit; color: inherit; }
   .uix-chart-card--titled { padding: var(--uix-space-5) var(--uix-space-6); gap: var(--uix-space-3); }
   .uix-chart-card--titled > .uix-chart-card__question { margin: calc(-1 * var(--uix-space-2)) 0 0; }
   .uix-chart-card__answer {

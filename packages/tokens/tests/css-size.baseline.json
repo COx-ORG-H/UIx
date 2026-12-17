@@ -87,9 +87,9 @@
       "brotli": 915
     },
     "styles/components/card.css": {
-      "raw": 11146,
-      "gzip": 2996,
-      "brotli": 2575
+      "raw": 10372,
+      "gzip": 2788,
+      "brotli": 2397
     },
     "styles/components/change-highlight.css": {
       "raw": 5469,
@@ -97,9 +97,9 @@
       "brotli": 1338
     },
     "styles/components/chart-card.css": {
-      "raw": 9025,
-      "gzip": 2552,
-      "brotli": 2161
+      "raw": 9263,
+      "gzip": 2638,
+      "brotli": 2230
     },
     "styles/components/chart.css": {
       "raw": 6062,
@@ -177,9 +177,9 @@
       "brotli": 1195
     },
     "styles/components/description-list.css": {
-      "raw": 3241,
-      "gzip": 1421,
-      "brotli": 1191
+      "raw": 3677,
+      "gzip": 1585,
+      "brotli": 1337
     },
     "styles/components/detail-layout.css": {
       "raw": 2349,
@@ -307,9 +307,9 @@
       "brotli": 487
     },
     "styles/components/list.css": {
-      "raw": 2794,
-      "gzip": 1013,
-      "brotli": 819
+      "raw": 3213,
+      "gzip": 1191,
+      "brotli": 958
     },
     "styles/components/match-review.css": {
       "raw": 6038,
@@ -532,9 +532,9 @@
       "brotli": 1804
     },
     "styles/components/table.css": {
-      "raw": 35704,
-      "gzip": 8909,
-      "brotli": 7720
+      "raw": 41079,
+      "gzip": 9674,
+      "brotli": 8370
     },
     "styles/components/tabs.css": {
       "raw": 7115,

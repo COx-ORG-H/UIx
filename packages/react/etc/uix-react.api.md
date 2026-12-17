@@ -6258,6 +6258,7 @@ export interface PaginationLabels {
 
 // @public (undocumented)
 export interface PaginationProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+    announceSummary?: boolean;
     // (undocumented)
     firstHref?: string;
     hasNext?: boolean;

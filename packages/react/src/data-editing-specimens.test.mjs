@@ -51,7 +51,7 @@ test('every state named in a caption is on the page', () => {
   assert.match(dataWs, /data-data-workspace-example[\s\S]*<section class="uix-data-workspace" aria-label="Incidents">/);
   assert.match(dataWs, /class="uix-bulkbar"[\s\S]*1 selected/);
   assert.equal((dataWs.match(/class="uix-id-cell__btn"/g) ?? []).length, 3);
-  assert.match(dataWs, /<span class="uix-data-workspace__range" role="status" aria-live="polite" aria-atomic="true">1–3 of 3<\/span>/);
+  assert.match(dataWs, /<span class="uix-data-workspace__range">1–3 of 3<\/span>/);
   assert.match(dataWs, />Save changes</);
   // data workspace 2.50 (HAR-2622..2626): two sort badges, the id as the record's link, beforeBody,
   // three groups (one collapsed) with counts and the copies' sum, a tri-state group box, the empty action

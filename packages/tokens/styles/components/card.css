@@ -75,16 +75,6 @@
   .uix-card__body > .uix-collapsible--compact:last-child[open] > .uix-collapsible__body { padding-block-end: 0; }
 }
 
-/* The content inset a section publishes for a flush table (TENSOR HAR-5577, table.css): the body's
-   own padding, so the table runs to the section's edges and its text sits on the content edge.
-   A compact section draws no frame and has no inline padding: it passes on its card's inset and
-   never bleeds up or down. */
-@layer uix.components {
-  .uix-card__body { --uix-flush-inline: var(--uix-space-6); --uix-flush-start: var(--uix-space-6); --uix-flush-end: var(--uix-space-6); }
-  .uix-collapsible__body { --uix-flush-inline: var(--uix-space-5); --uix-flush-start: var(--uix-space-4); --uix-flush-end: var(--uix-space-5); }
-  .uix-collapsible--compact > .uix-collapsible__body { --uix-flush-inline: inherit; --uix-flush-start: initial; --uix-flush-end: initial; }
-}
-
 /* Inset (HAR-1818): a bordered, sunken well inside a card body for a preview or a specimen (a
    rendered header, an image crop, a code sample). Not a nested card: no shadow, no card padding,
    no card semantics. The consumer lays out what is inside. */

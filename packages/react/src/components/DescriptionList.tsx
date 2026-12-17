@@ -64,14 +64,15 @@ export interface DescriptionListProps extends HTMLAttributes<HTMLDListElement> {
    * share their rows and line up row by row, instead of two lists that drift apart. The items flow
    * row by row: the first pair on the left, the second on the right, then the next row (also the
    * reading order). Below 40rem of the list's own width it is one column again, below 22rem the
-   * pairs stack. A `termWidth` is capped at a quarter of the list. Default `1`.
+   * pairs stack. A `termWidth` is capped at a quarter of the list (half of it below 40rem, as in one
+   * column). Default `1`.
    */
   columns?: 1 | 2;
 }
 
 export function DescriptionList({ items, children, className, termWidth, columns = 1, style, ...props }: DescriptionListProps) {
   const sized = termWidth
-    ? ({ ...style, '--uix-dl-terms': `min(${termWidth}, ${columns === 2 ? 25 : 50}%)` } as CSSProperties)
+    ? ({ ...style, '--uix-dl-terms': `min(${termWidth}, ${columns === 2 ? 'var(--uix-dl-term-cap, 25%)' : '50%'})` } as CSSProperties)
     : style;
   return (
     <dl className={cx('uix-dl', columns === 2 && 'uix-dl--cols-2', className)} style={sized} {...props}>

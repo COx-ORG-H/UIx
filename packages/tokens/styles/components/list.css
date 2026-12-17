@@ -15,9 +15,11 @@
 }
 
 /* A linked row, its chevron and a fixed trailing-action slot (ListItem href / chevron / action,
-   TENSOR HAR-5577). The title is the anchor and its ::after covers the row (ContentListItem's way),
-   so the action is a control of its own above it. The right edge is always action slot, then
-   chevron: rows with and without an action line up because the slot has a fixed width. */
+   TENSOR HAR-5577). The title is the anchor and its ::after covers the row (ContentListItem's way).
+   Everything else in the row (leading, meta, trail, action, children) lies above that cover and
+   lets a click through to it, except its own controls, which stay usable. The right edge is always
+   action slot, then chevron: rows with and without an action line up because the slot has a fixed
+   width. */
 @layer uix.components {
   .uix-list__item--link { position: relative; }
   .uix-list__link::after { content: ""; position: absolute; inset: 0; }
@@ -27,7 +29,9 @@
   .uix-list__action, .uix-list__chevron { margin-inline-start: auto; flex: none; }
   :is(.uix-list__trail, .uix-list__action) ~ :is(.uix-list__action, .uix-list__chevron) { margin-inline-start: 0; }
   .uix-list__action { position: relative; z-index: var(--uix-z-raised); display: flex; justify-content: flex-end; align-items: center; gap: var(--uix-space-2); min-inline-size: var(--uix-list-action-w, 6rem); }
-  .uix-list__item--link > .uix-list__trail { position: relative; z-index: var(--uix-z-raised); }
+  .uix-list__item--link > :not(:has(> .uix-list__title), .uix-list__chevron),
+  .uix-list__item--link .uix-list__meta { position: relative; z-index: var(--uix-z-raised); pointer-events: none; }
+  .uix-list__item--link :is(a[href], button, input, select, textarea, summary, label, [tabindex]:not([tabindex="-1"]), [role="button"], [role="link"]):not(.uix-list__link) { pointer-events: auto; }
   .uix-list__chevron { display: inline-flex; color: var(--uix-text-muted); }
   .uix-list__chevron svg { width: var(--uix-icon-sm); height: var(--uix-icon-sm); }
   .uix-list__chevron:dir(rtl) svg { transform: scaleX(-1); }

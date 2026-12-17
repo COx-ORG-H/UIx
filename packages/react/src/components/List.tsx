@@ -14,7 +14,8 @@ export interface ListProps extends HTMLAttributes<HTMLDivElement> {
   actionWidth?: string;
   /**
    * Makes the list one tab stop: ArrowUp and ArrowDown move between its `ListItem`s, Home and
-   * End go to the first and last, Enter and Space activate the focused item (its `onClick`).
+   * End go to the first and last, Enter and Space activate the focused item (its `onClick`; Enter
+   * on a linked `ListItem` follows its link, which is then not a tab stop of its own).
    * Focus stays on the same item across re-renders with the same keys. A roving list is a
    * client component; without `roving` the list stays server-renderable.
    */
@@ -42,14 +43,16 @@ export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
   /**
    * Makes the row one link (TENSOR HAR-5577), as `ContentListItem` does: the title renders as the
    * anchor, its hit area covers the row, and the focus ring draws around the row. Pass a
-   * plain-text `title` with it, not a link of your own. An `action` stays its own control.
+   * plain-text `title` with it, not a link of your own (without a `title` there is no link). The
+   * controls in `leading`, `meta`, `trail` and `action` stay their own; the rest of the row opens
+   * the link. In a `List roving` the row is the tab stop: Enter follows its link.
    */
   href?: string;
   /** Renders the row's link with your router, as on `ButtonLink`. Default: `<a>`. */
   renderLink?: UixRenderLink;
   /**
-   * A trailing chevron that says the row opens something. Default: on for a row with `href`, off
-   * otherwise; `false` hides it, `true` shows it on a row whose own click opens a page.
+   * A trailing chevron that says the row opens something. Default: on for a row with `href` and
+   * `title` (a linked row), off otherwise; `false` hides it, `true` shows it on a row whose own click opens a page.
    */
   chevron?: boolean;
   /**
@@ -64,7 +67,8 @@ export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
 
 /** A single `.uix-list__item`. Provide `title`/`meta`, or arbitrary `children`. */
 export function ListItem({ title, meta, trail, leading, href, renderLink, chevron, action, children, className, ...props }: ListItemProps) {
-  const linked = href !== undefined;
+  // the title is the link: without one, nothing renders the anchor, so the row is not linked
+  const linked = href !== undefined && title != null;
   const hasTitleBlock = title != null || meta != null;
   const showChevron = chevron ?? linked;
   return (
