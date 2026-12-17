@@ -87,9 +87,9 @@
       "brotli": 915
     },
     "styles/components/card.css": {
-      "raw": 10372,
-      "gzip": 2788,
-      "brotli": 2397
+      "raw": 11428,
+      "gzip": 3080,
+      "brotli": 2646
     },
     "styles/components/change-highlight.css": {
       "raw": 5469,
@@ -307,9 +307,9 @@
       "brotli": 487
     },
     "styles/components/list.css": {
-      "raw": 3213,
-      "gzip": 1191,
-      "brotli": 958
+      "raw": 3744,
+      "gzip": 1373,
+      "brotli": 1117
     },
     "styles/components/match-review.css": {
       "raw": 6038,
@@ -532,9 +532,9 @@
       "brotli": 1804
     },
     "styles/components/table.css": {
-      "raw": 41079,
-      "gzip": 9674,
-      "brotli": 8370
+      "raw": 41827,
+      "gzip": 9941,
+      "brotli": 8609
     },
     "styles/components/tabs.css": {
       "raw": 7115,

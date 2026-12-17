@@ -44,8 +44,8 @@ export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'tit
    * Makes the row one link (TENSOR HAR-5577), as `ContentListItem` does: the title renders as the
    * anchor, its hit area covers the row, and the focus ring draws around the row. Pass a
    * plain-text `title` with it, not a link of your own (without a `title` there is no link). The
-   * controls in `leading`, `meta`, `trail` and `action` stay their own; the rest of the row opens
-   * the link. In a `List roving` the row is the tab stop: Enter follows its link.
+   * controls in `leading`, `meta` and `action`, anything there with a hover of its own (a `title`,
+   * a `Tooltip`), and the whole `trail` stay their own; the rest of the row opens the link. In a `List roving` the row is the tab stop: Enter follows its link.
    */
   href?: string;
   /** Renders the row's link with your router, as on `ButtonLink`. Default: `<a>`. */

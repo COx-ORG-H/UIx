@@ -73,7 +73,9 @@ A `ListItem` with `href` (and `renderLink`) is the same for the compact list (HA
 row's link, a chevron closes the row (`chevron={false}` drops it), and `action` puts a control in a
 trailing slot of a fixed minimum width (`List actionWidth`, default 6rem) that sits above the row link.
 Pass `action={null}` on a row without one, so its slot stays and the buttons and chevrons line up. Controls in
-`leading`, `meta` and `trail` stay usable above the row link; the rest of the row opens it. Without a `title`
+`leading` and `meta`, and anything there with a hover of its own (a `title` attribute, a `Tooltip`, a
+`[data-uix-tip]`), stay usable above the row link, and so does the whole `trail` (its hover, as before); a click
+on plain text elsewhere in the row opens it. Without a `title`
 there is no anchor, so `href` alone makes no link and no chevron. In a `List roving` the row is the one tab
 stop (its link gets `tabindex="-1"`) and Enter follows the link.
 
@@ -129,8 +131,15 @@ compact section on its own, a table behind a wrapper (a well, a grid cell, a pro
 holding a card-layout table (`.uix-table--cards`) keep their frame. The inset (`--uix-flush-inline / -start
 / -end`) is set on the section's direct content from that section's own padding and never inherited from a
 section further up, so a table in a well or a grid cell inside a card cannot overflow it or run over its
-neighbour. `TableWrap flush` / `DataWorkspace flush` drops the frame anywhere; it runs to the edges only where
-a section hands it an inset. A maximized workspace never flushes. With a selection column the checkbox column
+neighbour. `TableWrap flush` / `DataWorkspace flush` (explicit) drops the frame anywhere and runs to the edges
+of the nearest `Card` body or framed `CollapsibleSection` body even behind product wrappers (a `<div>` around
+the workspace, as TENSOR's DataTable has): those bodies publish their real inline padding in
+`--uix-flush-host-inline`, which only a well (`.uix-inset`) and a table's cells reset; with no section around
+it, it only drops the frame. Use it for a table that is the section's content, not for one of two tables in a
+grid cell. **Section padding is a knob, never `padding`:** a product that pads card bodies differently (16 px
+on a phone) sets `--uix-card-body-padding-inline` (and `--uix-card-body-padding-block`) on the body or an
+ancestor; a framed section has `--uix-collapsible-body-padding-inline`. The flush table reads the same value,
+so it still meets the edges; overriding `padding` itself leaves the table 8 px off on each side. A maximized workspace never flushes. With a selection column the checkbox column
 grows by what its start padding grows (`--uix-selcol-w`), so the id column frozen after it never overlaps it.
 
 **Sort arrows (HAR-5577).** On a pointer device (`(hover: hover) and (pointer: fine)`) a sortable header that

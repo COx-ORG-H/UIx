@@ -325,3 +325,62 @@ test('a linked list row: a button in leading and a link in meta stay usable; the
   expect(await page.locator('#rk-fixture .uix-list__meta').evaluate((el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); return document.elementFromPoint(r.left + 2, r.top + r.height / 2)?.closest('a')?.className; })).toBe('uix-list__link');
   expect(await hitAt('#rk-fixture .uix-list__action')).toBe('uix-list__link');
 });
+
+/* ── Explicit flush through a product wrapper (UIx #372 re-check, S-new): TENSOR's DataTable puts a
+   <div> between the section body and its DataWorkspace, so it can only use the explicit prop. ──── */
+const WS_FLUSH = `<section class="uix-data-workspace"><div class="uix-table-wrap uix-data-workspace__table uix-table-wrap--flush">${TABLE.replace('<div class="uix-table-wrap">', '').replace(/<\/div>$/, '')}</div></section>`;
+const framedSection = (inner) => `<details class="uix-collapsible" open><summary class="uix-collapsible__summary"><span class="uix-collapsible__title">Abschnitt</span></summary><div class="uix-collapsible__body">${inner}</div></details>`;
+const textX = (page, selector) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
+
+test('explicit flush behind a wrapper in a section: the table spans the section\'s inner edges, its first cell\'s text on the title', async ({ page }, testInfo) => {
+  await open(page, testInfo);
+  await fixture(page, framedSection(`<div class="product-wrapper">${WS_FLUSH}</div>`), 676);
+  const s = await rectOf(page, '#rk-fixture .uix-collapsible');
+  const w = await rectOf(page, '#rk-fixture .uix-table-wrap');
+  expect(await styleOf(page, '#rk-fixture .uix-table-wrap', ['borderTopWidth'])).toEqual({ borderTopWidth: '0px' });
+  expect(Math.abs(w.left - (s.left + 1)), `to the section border (${s.left} / ${w.left})`).toBeLessThanOrEqual(1);
+  expect(Math.abs(w.right - (s.right - 1)), `(${s.right} / ${w.right})`).toBeLessThanOrEqual(1);
+  const title = await rectOf(page, '#rk-fixture .uix-collapsible__title');
+  expect(Math.abs((await textX(page, '#rk-fixture thead th')) - title.left), 'the first header\'s text on the title').toBeLessThanOrEqual(1);
+  expect(Math.abs((await textX(page, '#rk-fixture tbody td')) - title.left), 'the first cell\'s text on the title').toBeLessThanOrEqual(1);
+  // the same behind a wrapper in a Card body: the card's inset
+  await fixture(page, card(`<div>${WS_FLUSH}</div>`), 676);
+  const c = await rectOf(page, '#rk-fixture .uix-card');
+  const cw = await rectOf(page, '#rk-fixture .uix-table-wrap');
+  expect(Math.abs(cw.left - (c.left + 1))).toBeLessThanOrEqual(1);
+  expect(Math.abs(cw.right - (c.right - 1))).toBeLessThanOrEqual(1);
+  // automatic stays direct-child only: the same wrapper without the prop keeps the frame
+  await fixture(page, framedSection(`<div>${TABLE}</div>`), 676);
+  expect(await styleOf(page, '#rk-fixture .uix-table-wrap', ['borderTopWidth', 'marginLeft'])).toEqual({ borderTopWidth: '1px', marginLeft: '0px' });
+  // and a well between the card and the table hands it no inset: it stays inside the well
+  await fixture(page, card(`<div class="uix-inset">${WS_FLUSH}</div>`), 676);
+  const inset = await rectOf(page, '#rk-fixture .uix-inset');
+  const iw = await rectOf(page, '#rk-fixture .uix-table-wrap');
+  expect(iw.left).toBeGreaterThanOrEqual(inset.left + 1);
+  expect(iw.right).toBeLessThanOrEqual(inset.right - 1);
+});
+
+test('a product that pads card bodies 16 px (a phone rule) through the knob: automatic and explicit flush still reach the card edges', async ({ page }, testInfo) => {
+  await open(page, testInfo);
+  const phoneCard = (inner) => `<div class="uix-card" style="--uix-card-body-padding-inline:16px"><div class="uix-card__body">${inner}</div></div>`;
+  for (const [name, markup] of [['automatic', phoneCard(TABLE)], ['explicit behind a wrapper', phoneCard(`<div>${WS_FLUSH}</div>`)]]) {
+    await fixture(page, markup, 390);
+    const c = await rectOf(page, '#rk-fixture .uix-card');
+    const body = await page.locator('#rk-fixture .uix-card__body').evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
+    const w = await rectOf(page, '#rk-fixture .uix-table-wrap');
+    expect(await styleOf(page, '#rk-fixture .uix-card__body', ['paddingLeft'])).toEqual({ paddingLeft: '16px' });
+    expect(Math.abs(w.left - (c.left + 1)), `${name}: no overflow, to the card border (${c.left} / ${w.left})`).toBeLessThanOrEqual(1);
+    expect(Math.abs(w.right - (c.right - 1)), `${name}: (${c.right} / ${w.right})`).toBeLessThanOrEqual(1);
+    expect(Math.abs((await textX(page, '#rk-fixture tbody td')) - body), `${name}: the first cell's text on the body's content edge`).toBeLessThanOrEqual(1);
+  }
+});
+
+test('a linked list row: the trail and anything with a title keep their hover; plain meta text still opens the row', async ({ page }, testInfo) => {
+  await open(page, testInfo);
+  await fixture(page, '<div class="uix-list"><div class="uix-list__item uix-list__item--link"><span id="rk-lead" title="Favorit">★</span><div style="min-width:0"><div class="uix-list__title"><a href="#row" class="uix-list__link">Änderungen nach Produkt</a></div><div class="uix-list__meta">Monatlich, <span id="rk-tip" title="14.12.2026, 09:40">vor 2 Tagen</span></div></div><div class="uix-list__trail"><span id="rk-trail">Aktiv</span></div><span class="uix-list__chevron" aria-hidden="true">›</span></div></div>', 640);
+  const hitId = (selector) => page.locator(selector).evaluate((el) => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit?.id || hit?.closest('a')?.className; });
+  expect(await hitId('#rk-trail'), 'the trail is hoverable').toBe('rk-trail');
+  expect(await hitId('#rk-lead'), 'a titled element in leading').toBe('rk-lead');
+  expect(await hitId('#rk-tip'), 'a titled element in meta').toBe('rk-tip');
+  expect(await page.locator('#rk-fixture .uix-list__meta').evaluate((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.left + 2, r.top + r.height / 2)?.closest('a')?.className; })).toBe('uix-list__link');
+});

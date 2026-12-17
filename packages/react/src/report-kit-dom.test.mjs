@@ -98,7 +98,7 @@ test('DataWorkspace flush reaches its wrap; a maximized workspace never flushes'
   max.unmount();
 });
 
-test('flush CSS: automatic only where the container draws the frame; the inset is the direct container\'s own, never inherited', () => {
+test('flush CSS: automatic only where the container draws the frame, on its direct content; explicit flush reads the nearest section\'s published inset', () => {
   const flushRule = TABLE_CSS.slice(TABLE_CSS.indexOf('/* ── flush table'));
   assert.ok(flushRule.length > 0, 'the flush block is in table.css');
   const HOSTS = ':is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body)';
@@ -108,24 +108,29 @@ test('flush CSS: automatic only where the container draws the frame; the inset i
     `${HOSTS} > .uix-data-workspace:not(.uix-data-workspace--maximized) > .uix-table-wrap`,
   ]) assert.ok(flushRule.includes(selector), selector);
   // a wrap holding a card-layout table never flushes, whoever renders it
-  assert.match(flushRule, /:not\(\.uix-table-wrap--framed, \.uix-data-workspace__table--cards, :has\(> \.uix-table--cards\)\) \{\s*border: 0; border-radius: 0; background: transparent;\s*margin-inline: calc\(-1 \* var\(--uix-flush-inline\)\);\s*--uix-table-edge: var\(--uix-flush-inline, var\(--uix-space-4\)\);/);
+  assert.match(flushRule, /:not\(\.uix-table-wrap--framed, \.uix-data-workspace__table--cards, :has\(> \.uix-table--cards\)\) \{\s*border: 0; border-radius: 0; background: transparent;\s*margin-inline: calc\(-1 \* var\(--uix-flush-inline, var\(--uix-flush-host-inline\)\)\);\s*--uix-table-edge: var\(--uix-flush-inline, var\(--uix-flush-host-inline, var\(--uix-space-4\)\)\);/);
   assert.doesNotMatch(flushRule, /0px|calc\(var\(--uix-radius/, 'no raw fallback, no hand-computed corner');
   assert.match(flushRule, /> tr > :first-child \{ padding-inline-start: var\(--uix-table-edge\); \}/);
   assert.match(flushRule, /> tr > :last-child \{ padding-inline-end: var\(--uix-table-edge\); \}/);
-  // the inset is set on the section's direct content from its own padding, never inherited
+  // the automatic inset is set on the section's direct content, never inherited
   assert.doesNotMatch(flushRule, /--uix-flush-[a-z]+: inherit/);
-  assert.doesNotMatch(CARD_CSS, /--uix-flush-/, 'the sections no longer publish an inset their descendants inherit');
+  assert.doesNotMatch(CARD_CSS, /--uix-flush-(inline|start|end)\b/, 'the sections never publish the automatic inset');
+  // the sections publish their real inline padding under another name, from the knob their padding uses
+  assert.ok(CARD_CSS.includes('padding: var(--uix-card-body-padding-block, var(--uix-space-6)) var(--uix-card-body-padding-inline, var(--uix-space-6));\n    --uix-flush-host-inline: var(--uix-card-body-padding-inline, var(--uix-space-6));'));
+  assert.ok(CARD_CSS.includes('padding-inline: var(--uix-collapsible-body-padding-inline, var(--uix-space-5));\n    --uix-flush-host-inline: var(--uix-collapsible-body-padding-inline, var(--uix-space-5));'));
+  // a well and a table's cells pass no section inset on
+  assert.ok(CARD_CSS.includes('.uix-inset { --uix-flush-host-inline: initial; }'));
+  assert.ok(flushRule.includes('.uix-table { --uix-flush-host-inline: initial; }'));
   assert.ok(flushRule.includes(':where(.uix-data-workspace, :not(.uix-data-workspace) > .uix-table-wrap) { --uix-flush-inline: initial; --uix-flush-start: initial; --uix-flush-end: initial; }'));
-  assert.ok(flushRule.includes('.uix-card__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-6); --uix-flush-start: var(--uix-space-6); --uix-flush-end: var(--uix-space-6); }'));
-  assert.ok(flushRule.includes('.uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-5); --uix-flush-start: var(--uix-space-4); --uix-flush-end: var(--uix-space-5); }'));
-  assert.ok(flushRule.includes('.uix-card__body > .uix-collapsible--compact > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-6); }'));
+  assert.ok(flushRule.includes('.uix-card__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-flush-host-inline); --uix-flush-start: var(--uix-card-body-padding-block, var(--uix-space-6)); --uix-flush-end: var(--uix-card-body-padding-block, var(--uix-space-6)); }'));
+  assert.ok(flushRule.includes('.uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-flush-host-inline); --uix-flush-start: var(--uix-space-4); --uix-flush-end: var(--uix-space-5); }'));
+  assert.ok(flushRule.includes(':is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-flush-host-inline); }'));
   // the selection column grows with its start padding, and the frozen id column sticks after it
   assert.match(flushRule, /\{ --uix-selcol-w: calc\(44px - var\(--uix-space-3\) \+ var\(--uix-table-edge\)\); --uix-selcell-start: var\(--uix-table-edge\); \}/);
   assert.match(css('data-workspace.css'), /inline-size: calc\(var\(--uix-selcol-w\) - var\(--uix-selcell-start, var\(--uix-space-3\)\)\)/);
   // the default wrap keeps its frame
   assert.match(TABLE_CSS, /\.uix-table-wrap \{ position: relative; overflow: auto; border: 1px solid var\(--uix-border\); border-radius: var\(--uix-radius-lg\); background: var\(--uix-surface\); \}/);
-  // and the insets are the bodies' own padding
-  assert.match(CARD_CSS, /\.uix-card__body \{ padding: var\(--uix-space-6\); \}/);
+  // and the insets are the bodies' own padding (the knobs default to the old values; asserted above)
   assert.match(CARD_CSS, /\.uix-collapsible__body \{ padding: 0 var\(--uix-space-5\) var\(--uix-space-5\); \}/);
   assert.match(CARD_CSS, /\.uix-collapsible:not\(\.uix-collapsible--compact\) > \.uix-collapsible__body \{ padding-top: var\(--uix-space-4\); \}/);
 });
@@ -357,7 +362,9 @@ test('ListItem: href without a title is no link (no link class, no chevron); con
   assert.match(renderToStaticMarkup(h(ui.ListItem, { href: '/b/1', meta: 'x', chevron: true })), /uix-list__chevron/, 'asked for, it is drawn');
   // everything but the title block lies above the row link; it lets clicks through except to controls
   assert.ok(LIST_CSS.includes('.uix-list__item--link > :not(:has(> .uix-list__title), .uix-list__chevron),\n  .uix-list__item--link .uix-list__meta { position: relative; z-index: var(--uix-z-raised); pointer-events: none; }'));
-  assert.match(LIST_CSS, /\.uix-list__item--link :is\(a\[href\], button, input, select, textarea, summary, label, \[tabindex\]:not\(\[tabindex="-1"\]\), \[role="button"\], \[role="link"\]\):not\(\.uix-list__link\) \{ pointer-events: auto; \}/);
+  assert.match(LIST_CSS, /\.uix-list__item--link :is\(a\[href\], button, input, select, textarea, summary, label, \[tabindex\]:not\(\[tabindex="-1"\]\), \[role="button"\], \[role="link"\], \[title\], \[data-uix-tip\], \.uix-tooltip\):not\(\.uix-list__link\) \{ pointer-events: auto; \}/);
+  // the trail keeps its hover as a whole, as before HAR-5577
+  assert.ok(LIST_CSS.includes('.uix-list__item--link > .uix-list__trail { pointer-events: auto; }'));
 });
 
 test('List roving with linked rows: the row is the one stop, Enter follows its link, Space keeps the row\'s click', () => {

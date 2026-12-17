@@ -347,7 +347,11 @@
    The inset (--uix-flush-inline / -start / -end) is set on the direct content of a section from
    that section's own padding, never inherited from a section further up: a table in a well or a
    grid cell inside a card does not take the card's inset (it would overflow the well or run over
-   the next grid cell). With no inset, a margin that reads one is invalid at computed-value time and
+   the next grid cell). Explicit `flush` is the exception: a product wrapper (TENSOR's DataTable puts
+   a <div> between the section body and its workspace) must not cost the alignment, so the explicit
+   wrap also reads --uix-flush-host-inline, which a Card body and a framed section's body publish
+   from their own padding knobs (card.css) and which nothing between resets but a well (.uix-inset)
+   and a table's cells. With no inset, a margin that reads one is invalid at computed-value time and
    stays 0, and the edge cells keep their own padding: the table stays where it is. The rounded
    corners are the container's radius as is: the wrap sits 1px (the container's border) inside
    it, and a curve of the same radius there stays inside the container's inner curve (by about
@@ -355,11 +359,14 @@
 @layer uix.components {
   /* no inset by default; a DataWorkspace's own wrap takes its workspace's */
   :where(.uix-data-workspace, :not(.uix-data-workspace) > .uix-table-wrap) { --uix-flush-inline: initial; --uix-flush-start: initial; --uix-flush-end: initial; }
-  .uix-card__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-6); --uix-flush-start: var(--uix-space-6); --uix-flush-end: var(--uix-space-6); }
-  .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-5); --uix-flush-start: var(--uix-space-4); --uix-flush-end: var(--uix-space-5); }
+  /* a table's cells hand no section inset to a table nested in them */
+  .uix-table { --uix-flush-host-inline: initial; }
+  /* the inline inset is the section's real padding, which the section publishes (card.css); the
+     frame rule below falls back to that published inset only for explicit `flush` behind a wrapper */
+  .uix-card__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-flush-host-inline); --uix-flush-start: var(--uix-card-body-padding-block, var(--uix-space-6)); --uix-flush-end: var(--uix-card-body-padding-block, var(--uix-space-6)); }
+  .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-flush-host-inline); --uix-flush-start: var(--uix-space-4); --uix-flush-end: var(--uix-space-5); }
   /* a compact section has no inline padding: its container's inline inset, and no bleed up or down */
-  .uix-card__body > .uix-collapsible--compact > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-6); }
-  .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body > .uix-collapsible--compact > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-space-5); }
+  :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body > :is(.uix-table-wrap, .uix-data-workspace) { --uix-flush-inline: var(--uix-flush-host-inline); }
 
   :is(
     .uix-table-wrap--flush,
@@ -367,8 +374,8 @@
     :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body, :is(.uix-card__body, .uix-collapsible:not(.uix-collapsible--compact) > .uix-collapsible__body) > .uix-collapsible--compact > .uix-collapsible__body) > .uix-data-workspace:not(.uix-data-workspace--maximized) > .uix-table-wrap
   ):not(.uix-table-wrap--framed, .uix-data-workspace__table--cards, :has(> .uix-table--cards)) {
     border: 0; border-radius: 0; background: transparent;
-    margin-inline: calc(-1 * var(--uix-flush-inline));
-    --uix-table-edge: var(--uix-flush-inline, var(--uix-space-4));
+    margin-inline: calc(-1 * var(--uix-flush-inline, var(--uix-flush-host-inline)));
+    --uix-table-edge: var(--uix-flush-inline, var(--uix-flush-host-inline, var(--uix-space-4)));
   }
   /* The edge cells' text sits on the section's content edge (the row tint still runs edge to edge).
      A selection column grows by what its start padding grows (44 px with 12 px of it), and says so

@@ -17,7 +17,8 @@
 /* A linked row, its chevron and a fixed trailing-action slot (ListItem href / chevron / action,
    TENSOR HAR-5577). The title is the anchor and its ::after covers the row (ContentListItem's way).
    Everything else in the row (leading, meta, trail, action, children) lies above that cover and
-   lets a click through to it, except its own controls, which stay usable. The right edge is always
+   lets a click through to it, except its own controls and anything with a hover of its own (a
+   `title`, a tooltip), which stay usable; the trail keeps its pointer as a whole. The right edge is always
    action slot, then chevron: rows with and without an action line up because the slot has a fixed
    width. */
 @layer uix.components {
@@ -31,7 +32,12 @@
   .uix-list__action { position: relative; z-index: var(--uix-z-raised); display: flex; justify-content: flex-end; align-items: center; gap: var(--uix-space-2); min-inline-size: var(--uix-list-action-w, 6rem); }
   .uix-list__item--link > :not(:has(> .uix-list__title), .uix-list__chevron),
   .uix-list__item--link .uix-list__meta { position: relative; z-index: var(--uix-z-raised); pointer-events: none; }
-  .uix-list__item--link :is(a[href], button, input, select, textarea, summary, label, [tabindex]:not([tabindex="-1"]), [role="button"], [role="link"]):not(.uix-list__link) { pointer-events: auto; }
+  /* the trail keeps its hover (as before HAR-5577): a status with a tooltip, a count; a click on it
+     does not open the row */
+  .uix-list__item--link > .uix-list__trail { pointer-events: auto; }
+  /* controls, and anything that explains itself on hover (a `title`, a Tooltip, a [data-uix-tip]),
+     keep their pointer; a click on plain text in leading or meta still opens the row */
+  .uix-list__item--link :is(a[href], button, input, select, textarea, summary, label, [tabindex]:not([tabindex="-1"]), [role="button"], [role="link"], [title], [data-uix-tip], .uix-tooltip):not(.uix-list__link) { pointer-events: auto; }
   .uix-list__chevron { display: inline-flex; color: var(--uix-text-muted); }
   .uix-list__chevron svg { width: var(--uix-icon-sm); height: var(--uix-icon-sm); }
   .uix-list__chevron:dir(rtl) svg { transform: scaleX(-1); }
