@@ -31,9 +31,10 @@
   .uix-data-workspace__footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uix-space-2) var(--uix-space-4); color: var(--uix-text-muted); font-size: var(--uix-text-meta); }
   .uix-data-workspace__range { font-variant-numeric: tabular-nums; }
   .uix-data-workspace__size { display: inline-flex; align-items: center; gap: var(--uix-space-2); white-space: nowrap; }
-  /* maximized: the workspace takes the full viewport; Escape or the exit bar restores it */
+  /* maximized: the workspace takes the full viewport (from an app rail's edge with the inset, HAR-5508); Escape or the exit bar restores it */
   .uix-data-workspace--maximized {
-    position: fixed; inset: 0; z-index: var(--uix-z-overlay); align-content: start; overflow: auto;
+    position: fixed; inset: 0; inset-inline-start: var(--uix-data-workspace-maximized-inset-inline-start, 0);
+    z-index: var(--uix-z-overlay); align-content: start; overflow: auto;
     max-width: none; box-sizing: border-box;
     padding: var(--uix-space-4) var(--uix-space-5); background: var(--uix-bg-app);
     /* it scrolls under the fixed layers like the page does (WCAG 2.2 SC 2.4.11, base.css) */

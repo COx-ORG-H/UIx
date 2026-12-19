@@ -20,6 +20,12 @@
     main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--uix-space-6); max-width: 80rem; margin: 0 auto; }
     section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--uix-space-3); }
     h1, h2 { overflow-wrap: anywhere; }
+    /* ?rail (HAR-5508): a 56 px app rail that stays beside a maximized workspace */
+    .harness--rail { --uix-data-workspace-maximized-inset-inline-start: 56px; }
+    .harness--rail body { padding-inline-start: calc(56px + var(--uix-space-4)); }
+    .harness-rail { position: fixed; inset-block: 0; inset-inline-start: 0; inline-size: 56px; display: grid; align-content: start; justify-items: center; gap: var(--uix-space-2); padding-block: var(--uix-space-3); box-sizing: border-box; background: var(--uix-surface); border-inline-end: 1px solid var(--uix-border); }
+    .harness-rail__item { inline-size: 40px; block-size: 40px; border: 0; border-radius: var(--uix-radius-sm); background: transparent; color: var(--uix-text); font: inherit; }
+    .harness-rail__item:focus-visible { outline: 2px solid var(--uix-ring); outline-offset: 1px; }
   </style>
 </head>
 <body>

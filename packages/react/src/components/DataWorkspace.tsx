@@ -576,6 +576,9 @@ export interface DataWorkspaceProps<T, S extends DataWorkspaceSortState = DataWo
    * Toolbar: a maximize toggle; Escape restores, unless an open popover or menu takes it first.
    * Picked with the pointer, the workspace grows into the window and shrinks back to its place
    * (a view transition, `useViewTransition`); from the keyboard and under reduced motion it jumps.
+   * While maximized, the rest of the page is inert. To keep an app's collapsed sidebar rail beside
+   * it and usable (HAR-5508), set `--uix-data-workspace-maximized-inset-inline-start` to the rail's
+   * width and mark the rail `data-uix-maximize-keep-live`.
    */
   maximized?: boolean;
   onMaximizedChange?: (maximized: boolean) => void;
@@ -734,9 +737,15 @@ const ladderAttrs = <T,>(on: boolean, column: DataWorkspaceColumn<T>, body: bool
 /** What a maximized workspace leaves alone when it makes the page under it inert (HAR-4943). */
 // A pager's range region ([data-uix-range], HAR-5577) is not one: a subtree with a pager in it goes inert as before.
 const LIVE_SELECTOR = 'dialog, [popover], [aria-live]:not([data-uix-range]), [role="alert"], [role="status"]:not([data-uix-range]), [role="log"]';
+/**
+ * The product's opt-out (HAR-5508): an element with `data-uix-maximize-keep-live` (an app's
+ * collapsed sidebar rail) and its subtree stay usable while a workspace is maximized. Nested in a
+ * sibling that would go inert, only its own branch is spared; the rest of that sibling goes inert.
+ */
+const KEEP_LIVE_SELECTOR = '[data-uix-maximize-keep-live]';
 const staysLive = (el: Element, atBody: boolean): boolean => {
   if (/^(SCRIPT|STYLE|TEMPLATE|LINK|META)$/.test(el.tagName)) return true;
-  if (el.matches(LIVE_SELECTOR)) return true;
+  if (el.matches(LIVE_SELECTOR) || el.matches(KEEP_LIVE_SELECTOR)) return true;
   // a portal at the body (a toaster, an open drawer) keeps working above the workspace
   return atBody && el.querySelector(LIVE_SELECTOR) != null;
 };
@@ -841,18 +850,27 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
   // A maximized workspace covers the page, so what it covers leaves the tab order and the
   // accessibility tree, as behind a modal (HAR-4943): the siblings of the workspace and of each of
   // its ancestors go inert. Live regions, dialogs and popovers stay as they are, and so does a
-  // body-level portal holding one (a toaster), so announcements still reach the person. Only what
-  // this effect made inert is released.
+  // body-level portal holding one (a toaster), so announcements still reach the person. A branch the
+  // product marks `data-uix-maximize-keep-live` (its sidebar rail, HAR-5508) stays live too. Only
+  // what this effect made inert is released.
   useEffect(() => {
     const root = rootRef.current;
     if (!maximized || !root || typeof document === 'undefined') return;
     const made: Element[] = [];
+    const makeInert = (el: Element, atBody: boolean) => {
+      if (el.hasAttribute('inert') || staysLive(el, atBody)) return;
+      // a kept-live branch further down: spare it, and make the rest of this element inert
+      if (el.querySelector(KEEP_LIVE_SELECTOR)) {
+        for (const child of Array.from(el.children)) makeInert(child, false);
+        return;
+      }
+      el.setAttribute('inert', '');
+      made.push(el);
+    };
     for (let node: Element = root; node.parentElement && node !== document.body; node = node.parentElement) {
       const parent = node.parentElement;
       for (const sibling of Array.from(parent.children)) {
-        if (sibling === node || sibling.hasAttribute('inert') || staysLive(sibling, parent === document.body)) continue;
-        sibling.setAttribute('inert', '');
-        made.push(sibling);
+        if (sibling !== node) makeInert(sibling, parent === document.body);
       }
     }
     return () => { for (const el of made) el.removeAttribute('inert'); };
@@ -875,8 +893,11 @@ export function DataWorkspace<T, S extends DataWorkspaceSortState = DataWorkspac
       const root = rootRef.current;
       const target = event.target as Element | null;
       const owner = target?.closest?.('[popover], [role="dialog"], [role="menu"], [role="listbox"], [aria-expanded="true"]');
-      if (owner && root?.contains(owner) && (owner.getAttribute('aria-expanded') !== 'true' || stillExpanded(owner))) return;
+      // the same holds for a kept-live region's own popovers and menus (a rail flyout, HAR-5508)
+      const keptLive = target?.closest?.(KEEP_LIVE_SELECTOR) as HTMLElement | null | undefined;
+      if (owner && (root?.contains(owner) || keptLive?.contains(owner)) && (owner.getAttribute('aria-expanded') !== 'true' || stillExpanded(owner))) return;
       if (root && openInside(root)) return;
+      if (keptLive && openInside(keptLive)) return;
       onMaximizedChange(false);
     };
     window.addEventListener('keydown', onKey);
