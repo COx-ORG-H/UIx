@@ -8,12 +8,12 @@ import AxeBuilder from './axe.mjs';
 const HARNESS = '/tests/data-workspace/harness.html';
 const GATED = new Set(['serious', 'critical']);
 
-const open = async (page, testInfo, viewport) => {
+const open = async (page, testInfo, viewport, url = HARNESS) => {
   if (viewport) await page.setViewportSize(viewport);
   await page.addInitScript((t) => {
     try { localStorage.setItem('uix-theme', t); } catch { /* private mode */ }
   }, testInfo.project.name);
-  await page.goto(HARNESS, { waitUntil: 'networkidle' });
+  await page.goto(url, { waitUntil: 'networkidle' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', testInfo.project.name);
   await expect(page.locator('#incidents tbody tr')).toHaveCount(10);
 };
@@ -94,6 +94,50 @@ test('maximize takes the window; Escape restores it', async ({ page }, testInfo)
   expect(Math.round(box.width)).toBe(vp.width);
   await page.keyboard.press('Escape');
   await expect(ws(page)).not.toHaveClass(/uix-data-workspace--maximized/);
+});
+
+test('HAR-5508: with a keep-live rail the maximized workspace starts at the rail; Tab reaches the rail and comes back', async ({ page }, testInfo) => {
+  await open(page, testInfo, undefined, `${HARNESS}?rail`);
+  const rail = page.getByRole('navigation', { name: 'Anwendung' });
+  await ws(page).getByRole('button', { name: 'Mehr' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Maximieren' }).click();
+  await expect(ws(page)).toHaveClass(/uix-data-workspace--maximized/);
+  await expect(page.locator('[data-uix-view-transition]')).toHaveCount(0);
+  // the overlay starts at the rail's edge (the inset token is 56px) and runs to the window's end
+  const box = await ws(page).boundingBox();
+  const vp = page.viewportSize();
+  expect(Math.round(box.x)).toBe(56);
+  expect(Math.round(box.x + box.width)).toBe(vp.width);
+  // the rail is visible, on top at its own place, and not inert; the page under the workspace is
+  const live = await page.evaluate(() => {
+    const home = document.querySelector('.harness-rail__item');
+    const r = home.getBoundingClientRect();
+    return {
+      railInert: home.closest('[inert]') != null,
+      hit: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === home,
+      headingInert: document.querySelector('#root > h1').closest('[inert]') != null,
+    };
+  });
+  expect(live).toEqual({ railInert: false, hit: true, headingInert: true });
+
+  // Shift+Tab out of the workspace's first stop lands in the rail, not on the inert page
+  const insideWs = () => page.evaluate(() => document.querySelector('#incidents').contains(document.activeElement));
+  await ws(page).getByRole('button', { name: 'Verkleinern' }).focus();
+  for (let i = 0; i < 10 && await insideWs(); i++) await page.keyboard.press('Shift+Tab');
+  await expect(rail.getByRole('button', { name: 'Benachrichtigungen' })).toBeFocused();
+  await expect(ws(page)).toHaveClass(/uix-data-workspace--maximized/);
+  // and Tab comes back into the workspace
+  await page.keyboard.press('Tab');
+  expect(await insideWs()).toBe(true);
+  // the rail works by pointer too, and using it leaves the workspace maximized
+  await rail.getByRole('button', { name: 'Startseite' }).click();
+  expect(await page.evaluate(() => window.__ws.bulk)).toEqual(['rail:home']);
+  await expect(ws(page)).toHaveClass(/uix-data-workspace--maximized/);
+  // Escape from the rail restores as before; focus stays on the rail control
+  await page.keyboard.press('Escape');
+  await expect(ws(page)).not.toHaveClass(/uix-data-workspace--maximized/);
+  await expect(rail.getByRole('button', { name: 'Startseite' })).toBeFocused();
+  expect(await page.evaluate(() => document.querySelector('[inert]'))).toBeNull();
 });
 
 test('Escape in the View popover closes it, not the maximized workspace (PR #168 review)', async ({ page }, testInfo) => {

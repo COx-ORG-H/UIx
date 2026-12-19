@@ -291,3 +291,84 @@ test('HAR-4943: a maximized workspace makes the page under it inert and drops th
   t.unmount();
   header.remove(); toaster.remove(); already.remove();
 });
+
+/** A page with an app rail marked keep-live beside the workspace, for HAR-5508. */
+function KeptLivePage({ log }) {
+  const [maximized, setMaximized] = useState(false);
+  return h('div', { className: 'shell' },
+    h('aside', { className: 'rail', 'data-uix-maximize-keep-live': '' },
+      h('button', { type: 'button', className: 'rail-home' }, 'Home'),
+      h('div', { className: 'rail-flyout' }, h('button', { type: 'button', className: 'rail-more' }, 'More'), h('div', { role: 'menu' }, h('button', { type: 'button', role: 'menuitem', className: 'rail-item' }, 'Settings')))),
+    h('header', { className: 'top' },
+      h('span', { className: 'brand' }, h('a', { href: '#' }, 'Brand')),
+      h('nav', { className: 'nested', 'data-uix-maximize-keep-live': '' }, h('button', { type: 'button' }, 'Alerts'))),
+    h('main', null,
+      h('h1', null, 'Books'),
+      h(ui.DataWorkspace, base({ maximized, onMaximizedChange: (m) => { log.push(m); setMaximized(m); } }))));
+}
+const maximizeFromMore = (t) => {
+  click(t.host.querySelector('.uix-toolbar__more'));
+  click([...t.host.querySelectorAll('[role="menuitemcheckbox"]')].find((el) => el.textContent.trim() === 'Maximize'));
+  assert.ok(t.host.querySelector('.uix-data-workspace--maximized'));
+};
+
+test('HAR-5508: a keep-live branch and its subtree stay live while maximized; every other sibling goes inert and is released on exit', () => {
+  const header = document.createElement('header');
+  header.innerHTML = '<button type="button">New</button>';
+  const bodyRail = document.createElement('nav');
+  bodyRail.setAttribute('data-uix-maximize-keep-live', '');
+  bodyRail.innerHTML = '<a href="#">Rail</a>';
+  document.body.prepend(header, bodyRail);
+  const log = [];
+  const t = mount(h(KeptLivePage, { log }));
+  const q = (sel) => t.host.querySelector(sel);
+  maximizeFromMore(t);
+
+  assert.equal(q('.rail').closest('[inert]'), null, 'the marked rail is not inert');
+  assert.equal(q('.rail-home').closest('[inert]'), null, 'nor anything inside it');
+  assert.equal(q('.rail-item').closest('[inert]'), null);
+  assert.equal(bodyRail.hasAttribute('inert'), false, 'a marked branch at the body stays live too');
+  assert.equal(header.hasAttribute('inert'), true, 'an unmarked sibling at the body goes inert');
+  assert.equal(q('h1').hasAttribute('inert'), true, 'a sibling inside the page goes inert');
+  // a marked branch nested in a sibling: only its own branch is spared
+  assert.equal(q('.top').hasAttribute('inert'), false, 'the sibling holding a marked branch is not made inert whole');
+  assert.equal(q('.brand').hasAttribute('inert'), true, 'the rest of that sibling is');
+  assert.equal(q('.nested').closest('[inert]'), null, 'the nested marked branch stays live');
+  assert.equal(q('.uix-data-workspace').closest('[inert]'), null, 'the workspace itself stays live');
+
+  click(q('.uix-data-workspace__maximized-actions button'));
+  assert.deepEqual(log, [true, false]);
+  assert.equal(t.host.querySelector('[inert]'), null, 'everything this made inert is released');
+  assert.equal(header.hasAttribute('inert'), false);
+  t.unmount();
+  header.remove(); bodyRail.remove();
+});
+
+test('HAR-5508: focus moves from the workspace into a kept-live rail and back; Escape there restores without taking focus; a rail menu keeps its Escape', () => {
+  const log = [];
+  const t = mount(h(KeptLivePage, { log }));
+  const q = (sel) => t.host.querySelector(sel);
+  maximizeFromMore(t);
+  const exit = q('.uix-data-workspace__maximized-actions button');
+
+  act(() => exit.focus());
+  act(() => q('.rail-home').focus());
+  assert.equal(document.activeElement, q('.rail-home'), 'focus reaches the rail');
+  assert.ok(q('.uix-data-workspace--maximized'), 'leaving the workspace for the rail does not restore it');
+  act(() => exit.focus());
+  assert.equal(document.activeElement, exit, 'and comes back');
+
+  // Escape in the rail's open menu is the menu's, not the workspace's
+  act(() => q('.rail-item').focus());
+  keydown(q('.rail-item'), 'Escape');
+  assert.deepEqual(log, [true], 'the rail menu takes the Escape');
+  assert.ok(q('.uix-data-workspace--maximized'));
+
+  // with focus on a plain rail control, Escape restores as before; focus stays where the person is
+  act(() => q('.rail-home').focus());
+  keydown(q('.rail-home'), 'Escape');
+  assert.deepEqual(log, [true, false]);
+  assert.equal(q('.uix-data-workspace--maximized'), null);
+  assert.equal(document.activeElement, q('.rail-home'), 'restoring does not pull focus out of the rail');
+  t.unmount();
+});

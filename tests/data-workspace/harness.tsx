@@ -5,7 +5,9 @@
  *   - #incidents: 47 incidents, 10 per page; search, filters (Status, Priorität, Erstellt), saved
  *     views, View menu (columns, density), selection with Shift ranges, a bulk bar, row actions,
  *     the id cell (peek and ↗), maximize;
- *   - #first-load and #error: the states. */
+ *   - #first-load and #error: the states.
+ *   - ?rail: an app rail marked data-uix-maximize-keep-live beside the page, with the maximized
+ *     workspace starting at its edge (--uix-data-workspace-maximized-inset-inline-start, HAR-5508). */
 import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Button, DataWorkspace, Menu, MenuGroup, MenuItem, MenuItemRadio, MenuRadioGroup, MenuSeparator, StatusPill, UixLabelsProvider } from '../../packages/react/src/index.js';
@@ -156,5 +158,24 @@ function Harness() {
   );
 }
 
+/** ?rail: a collapsed app rail that stays live and visible while the list is maximized (HAR-5508). */
+function Rail() {
+  return (
+    <>
+      <button type="button" className="harness-rail__item" aria-label="Startseite" onClick={() => window.__ws.bulk.push('rail:home')}>⌂</button>
+      <button type="button" className="harness-rail__item" aria-label="Benachrichtigungen" onClick={() => window.__ws.bulk.push('rail:alerts')}>!</button>
+    </>
+  );
+}
+
 window.__ws = { requests: [], peeks: [], bulk: [] };
+if (new URLSearchParams(location.search).has('rail')) {
+  const rail = document.createElement('nav');
+  rail.className = 'harness-rail';
+  rail.setAttribute('aria-label', 'Anwendung');
+  rail.setAttribute('data-uix-maximize-keep-live', '');
+  document.body.prepend(rail);
+  document.documentElement.classList.add('harness--rail');
+  createRoot(rail).render(<Rail />);
+}
 createRoot(document.getElementById('root')!).render(<StrictMode><Harness /></StrictMode>);
