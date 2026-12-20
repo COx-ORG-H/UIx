@@ -326,3 +326,55 @@ test('system follows prefers-reduced-transparency before the first paint and liv
   await page.reload({ waitUntil: 'networkidle' });
   expect(await page.evaluate(() => window.__firstPaintTransparency), 'standard is kept across a reload').toBe(null);
 });
+
+// HAR-5619 — <html data-focus-ring="always"> shows the kit's 2 px --uix-ring outline after a
+// pointer click too, in both themes, while leaving programmatic tabindex="-1" targets quiet.
+for (const theme of ['light', 'dark']) {
+  test(`data-focus-ring="always" (${theme}): shows 2 px --uix-ring outline after click and skips tabindex="-1"`, async ({ page }) => {
+    await open(page, { theme });
+    const ringColor = await page.evaluate(() => {
+      const d = document.createElement('div');
+      d.style.outlineColor = 'var(--uix-ring)';
+      document.body.append(d);
+      const c = getComputedStyle(d).outlineColor;
+      d.remove();
+      return c;
+    });
+
+    // Insert a test button and a programmatic tabindex="-1" target.
+    await page.evaluate(() => {
+      const btn = document.createElement('button');
+      btn.id = 'focus-ring-probe-btn';
+      btn.className = 'uix-btn uix-btn--secondary';
+      btn.type = 'button';
+      btn.textContent = 'Focus ring probe';
+      const target = document.createElement('div');
+      target.id = 'focus-ring-probe-target';
+      target.tabIndex = -1;
+      target.textContent = 'Programmatic target';
+      document.querySelector('main')?.append(btn, target);
+    });
+
+    const btn = page.locator('#focus-ring-probe-btn');
+    await btn.click();
+    const defaultStyle = await btn.evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(defaultStyle).toBe('none');
+
+    await page.evaluate(() => document.documentElement.setAttribute('data-focus-ring', 'always'));
+    await btn.click();
+    const alwaysStyle = await btn.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { style: s.outlineStyle, width: s.outlineWidth, color: s.outlineColor, offset: s.outlineOffset };
+    });
+    expect(alwaysStyle).toEqual({ style: 'solid', width: '2px', color: ringColor, offset: '2px' });
+
+    // Programmatic focus target (tabindex="-1") stays quiet.
+    const targetStyle = await page.evaluate(() => {
+      const el = document.getElementById('focus-ring-probe-target');
+      el.focus();
+      return getComputedStyle(el).outlineStyle;
+    });
+    expect(targetStyle).toBe('none');
+    expect(await axe(page)).toEqual([]);
+  });
+}
