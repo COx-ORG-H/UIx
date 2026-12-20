@@ -192,9 +192,9 @@
       "brotli": 710
     },
     "styles/components/display-preferences.css": {
-      "raw": 4463,
-      "gzip": 1402,
-      "brotli": 1157
+      "raw": 4971,
+      "gzip": 1615,
+      "brotli": 1333
     },
     "styles/components/drag.css": {
       "raw": 3481,
