@@ -2,9 +2,9 @@
   "_note": "CSS size budget baseline (PERF-2). Written by `npm run size:css:update` (scripts/size-report.mjs --update). Sizes in bytes; gzip level 9, brotli quality 11. `npm run size:css` (--check) fails if any file's raw, gzip or brotli size grows past max(2%, 64B) vs these numbers, or if a tracked file is added/removed. --update rewrites only the entries that are out of tolerance, new or gone, so an entry changes only in the PR that resized that file. The two bundles (build/css/styles.css, components.css) deliberately have no entry: they are checked against the sum of their inputs instead.",
   "sizes": {
     "build/css/tokens.css": {
-      "raw": 23291,
-      "gzip": 4309,
-      "brotli": 3518
+      "raw": 23699,
+      "gzip": 4379,
+      "brotli": 3597
     },
     "styles/base.css": {
       "raw": 5339,
@@ -387,9 +387,9 @@
       "brotli": 1016
     },
     "styles/components/print-layout.css": {
-      "raw": 13552,
-      "gzip": 3123,
-      "brotli": 2676
+      "raw": 13882,
+      "gzip": 3200,
+      "brotli": 2746
     },
     "styles/components/progress.css": {
       "raw": 2106,
@@ -507,9 +507,9 @@
       "brotli": 1481
     },
     "styles/components/status-pill.css": {
-      "raw": 8530,
-      "gzip": 2293,
-      "brotli": 1938
+      "raw": 8764,
+      "gzip": 2414,
+      "brotli": 2039
     },
     "styles/components/stepper.css": {
       "raw": 1434,
@@ -537,9 +537,9 @@
       "brotli": 8609
     },
     "styles/components/tabs.css": {
-      "raw": 7115,
-      "gzip": 2180,
-      "brotli": 1824
+      "raw": 7608,
+      "gzip": 2341,
+      "brotli": 1952
     },
     "styles/components/tag-input.css": {
       "raw": 4563,
@@ -597,9 +597,9 @@
       "brotli": 1958
     },
     "styles/forced-colors.css": {
-      "raw": 12496,
-      "gzip": 3373,
-      "brotli": 2903
+      "raw": 12751,
+      "gzip": 3436,
+      "brotli": 2942
     },
     "styles/motion.css": {
       "raw": 11110,

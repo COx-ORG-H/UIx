@@ -54,8 +54,8 @@
   :root[data-text-scale="lg"] { font-size: 112.5%; }
   :root[data-text-scale="xl"] { font-size: 125%; }
 
-  :root[data-density="compact"] { --uix-row-h: var(--uix-row-h-compact); --uix-control-h: var(--uix-space-7); }
-  :root[data-density="comfortable"] { --uix-row-h: var(--uix-row-h-comfortable); --uix-control-h: var(--uix-space-8); }
+  :root[data-density="compact"] { --uix-row-h: var(--uix-row-h-compact); --uix-row-pad: var(--uix-row-pad-compact); --uix-control-h: var(--uix-space-7); }
+  :root[data-density="comfortable"] { --uix-row-h: var(--uix-row-h-comfortable); --uix-row-pad: var(--uix-row-pad-comfortable); --uix-control-h: var(--uix-space-8); }
 }
 
 @layer uix.components {
