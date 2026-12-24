@@ -11,7 +11,11 @@
     transition: color var(--uix-dur-fast) var(--uix-ease-out), background-color var(--uix-dur-fast) var(--uix-ease-out);
   }
   @media (hover: hover) { .uix-tab:hover { color: var(--uix-text); } }
-  .uix-tab[aria-selected="true"] { color: var(--uix-text); }
+  /* a tab is chosen as role="tab" (aria-selected) or, when each view is its own page, as a link in a
+     <nav> (aria-current="page"): both look the same */
+  a.uix-tab { text-decoration: none; }
+  .uix-tab:is([aria-selected="true"], [aria-current="page"]) { color: var(--uix-text); }
+  .uix-tab:disabled { opacity: .5; cursor: not-allowed; }
   .uix-tab:focus-visible { outline: 2px solid var(--uix-ring); outline-offset: -2px; border-radius: var(--uix-radius-sm); }
 
   /* line */
@@ -21,7 +25,7 @@
     background: var(--uix-accent); border-radius: var(--uix-radius-pill);
     transform: scaleX(0); transition: transform var(--uix-dur) var(--uix-ease-out);
   }
-  .uix-tabs--line .uix-tab[aria-selected="true"]::after { transform: scaleX(1); }
+  .uix-tabs--line .uix-tab:is([aria-selected="true"], [aria-current="page"])::after { transform: scaleX(1); }
   /* arrow keys switch tabs many times a minute: the underline moves at once (no slide) while the
      keyboard is in the row; a pointer choice keeps the short slide */
   .uix-tabs--line:has(.uix-tab:focus-visible) .uix-tab::after { transition: none; }
@@ -29,14 +33,14 @@
   /* enclosed */
   .uix-tabs--enclosed { gap: 0; border-bottom: 1px solid var(--uix-border); }
   .uix-tabs--enclosed .uix-tab { border: 1px solid transparent; border-top-left-radius: var(--uix-radius-md); border-top-right-radius: var(--uix-radius-md); margin-bottom: -1px; }
-  .uix-tabs--enclosed .uix-tab[aria-selected="true"] { border-color: var(--uix-border); border-bottom-color: var(--uix-bg-app); background: var(--uix-bg-app); }
+  .uix-tabs--enclosed .uix-tab:is([aria-selected="true"], [aria-current="page"]) { border-color: var(--uix-border); border-bottom-color: var(--uix-bg-app); background: var(--uix-bg-app); }
 
   /* pill */
   .uix-tabs--pill { display: inline-flex; background: var(--uix-bg-subtle); padding: var(--uix-space-1); border-radius: var(--uix-radius-outer);
     /* concentric corners: a tab sits the space-1 padding inside the track (no border) */
     --uix-radius-outer: var(--uix-radius-md); --uix-radius-inset: var(--uix-space-1); }
   .uix-tabs--pill .uix-tab { padding: var(--uix-space-2) var(--uix-space-4); border-radius: var(--uix-radius-inner); }
-  .uix-tabs--pill .uix-tab[aria-selected="true"] { background: var(--uix-surface); box-shadow: var(--uix-shadow-sm); }
+  .uix-tabs--pill .uix-tab:is([aria-selected="true"], [aria-current="page"]) { background: var(--uix-surface); box-shadow: var(--uix-shadow-sm); }
 
   /* overflow="scroll" — one scrolling row inside .uix-tabs-scroller; edge buttons appear only
      on the side that has hidden tabs. Keyboard users move with Arrow/Home/End, so the buttons
