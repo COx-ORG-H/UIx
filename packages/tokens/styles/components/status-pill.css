@@ -1,7 +1,9 @@
 /* uix status pill — tone API (status / priority / SLA). Depends only on --uix-* tokens. */
 @layer uix.components {
+  /* the corner is half a one-line pill's height (1.4 lines of text and its padding): one line is a
+     full pill, and a long label that wraps stays a rounded box instead of becoming a circle */
   .uix-pill {
-    display: inline-flex; align-items: center; gap: var(--uix-space-2); padding: var(--uix-space-1) var(--uix-space-3); border-radius: var(--uix-radius-pill);
+    display: inline-flex; align-items: center; gap: var(--uix-space-2); padding: var(--uix-space-1) var(--uix-space-3); border-radius: min(var(--uix-radius-pill), calc(.7em + var(--uix-space-1)));
     font-size: var(--uix-text-meta); font-weight: 500; line-height: 1.4;
     background: var(--tone-bg, var(--uix-bg-active)); color: var(--tone-fg, var(--uix-text-hushed));
   }

@@ -278,6 +278,10 @@
     --uix-row-h-compact: 44px;
     --uix-row-h-standard: 56px;
     --uix-row-h-comfortable: 68px;
+    --uix-row-pad: 8px;
+    --uix-row-pad-compact: 4px;
+    --uix-row-pad-standard: 8px;
+    --uix-row-pad-comfortable: 12px;
     --uix-control-h: 36px;
     --uix-sidebar-w: 248px;
     --uix-sidebar-w-rail: 56px;

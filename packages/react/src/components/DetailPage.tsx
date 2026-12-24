@@ -79,7 +79,7 @@ export function DetailPage({
         </dl>
       )}
       {tabs && tabs.length > 0 && (
-        <nav className="uix-tabs" aria-label={tabsLabel}>
+        <nav className="uix-tabs uix-tabs--line" aria-label={tabsLabel}>
           {tabs.map((tab) => (
             <Fragment key={tab.id}>
               {renderLink({

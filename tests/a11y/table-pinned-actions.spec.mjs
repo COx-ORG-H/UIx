@@ -29,6 +29,8 @@ const wrapOf = (page, id) => page.locator(`#${id} .uix-table-wrap`);
 
 /** Scrolls the wrap, then reports where each row's Peek button is and what is under its centre. */
 function peekGeometry(wrap, { left, top = 0 }) {
+  // elementFromPoint answers null for a point outside the viewport: keep the whole table on screen
+  wrap.scrollIntoView({ block: 'center' });
   wrap.scrollLeft = left === 'max' ? wrap.scrollWidth : left;
   wrap.scrollTop = top;
   const w = wrap.getBoundingClientRect();
