@@ -150,10 +150,21 @@ const finite = (v: number | null | undefined): v is number => typeof v === 'numb
 
 const sameX = (a: ChartX, b: ChartX) => String(a) === String(b);
 
-/** Build the panels' option, height, legend and tables from typed data. */
-export function chartPanelsModel(spec: ChartPanelsSpec, tokens: UixChartTokens, labelOverrides?: Partial<ChartPanelsLabels>): ChartPanelsModel {
+/** Build the panels' option, height, legend and tables from typed data.
+ *  Pass `containerWidth` (px) when the chart mounts in a narrow box (< 328 px) so panel titles
+ *  truncate with an ellipsis inside the SVG instead of clipping mid-glyph at the edge. */
+export function chartPanelsModel(
+  spec: ChartPanelsSpec,
+  tokens: UixChartTokens,
+  labelOverrides?: Partial<ChartPanelsLabels>,
+  containerWidth?: number,
+): ChartPanelsModel {
   const labels: ChartPanelsLabels = { ...DEFAULT_CHART_PANELS_LABELS, ...labelOverrides };
   const L = CHART_PANELS_LAYOUT;
+  const titleWidth =
+    containerWidth != null && Number.isFinite(containerWidth) && containerWidth > 0
+      ? Math.max(80, Math.min(320, Math.floor(containerWidth - 8)))
+      : 320;
   const events = spec.events ?? [];
   const hasLane = events.length > 0;
   const hasGutter = spec.panels.some((panel) => panel.thresholds?.length);
@@ -244,7 +255,7 @@ export function chartPanelsModel(spec: ChartPanelsSpec, tokens: UixChartTokens, 
       name: panel.unit ? `${panel.title} (${panel.unit})` : panel.title,
       nameLocation: 'end',
       nameGap: 14,
-      nameTextStyle: { align: 'left', padding: [0, 0, 0, -L.left + 4], color: tokens.text, fontFamily: tokens.fontSans, fontSize: 12, fontWeight: 600, width: 320, overflow: 'truncate' },
+      nameTextStyle: { align: 'left', padding: [0, 0, 0, -L.left + 4], color: tokens.text, fontFamily: tokens.fontSans, fontSize: 12, fontWeight: 600, width: titleWidth, overflow: 'truncate' },
       axisLabel: { formatter: (value: number) => labels.formatValue(value, panel.unit === '%' ? '%' : undefined) },
     } as YAXisComponentOption);
 

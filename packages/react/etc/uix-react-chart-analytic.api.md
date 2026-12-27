@@ -237,7 +237,7 @@ export interface ChartPanelsModel {
 }
 
 // @public
-export function chartPanelsModel(spec: ChartPanelsSpec, tokens: UixChartTokens, labelOverrides?: Partial<ChartPanelsLabels>): ChartPanelsModel;
+export function chartPanelsModel(spec: ChartPanelsSpec, tokens: UixChartTokens, labelOverrides?: Partial<ChartPanelsLabels>, containerWidth?: number): ChartPanelsModel;
 
 // Warning: (ae-forgotten-export) The symbol "ChartFrameProps" needs to be exported by the entry point chart-analytic.d.ts
 //

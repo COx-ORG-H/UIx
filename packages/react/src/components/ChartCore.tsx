@@ -111,6 +111,8 @@ export interface ChartProps {
 interface ChartCoreProps extends ChartProps {
   engine: ChartEngine;
   renderer?: 'svg' | 'canvas';
+  /** Internal: reports the plot container's measured inline width on mount and resize. */
+  onWidthChange?: (width: number) => void;
 }
 
 /** Shared chart lifecycle. Runtime adapters only choose the ECharts build. */
@@ -137,6 +139,7 @@ export function ChartCore({
   group,
   onEvents,
   tables,
+  onWidthChange,
 }: ChartCoreProps) {
   const labels: ChartLabels = { ...DEFAULT_CHART_LABELS, ...labelOverrides };
   const containerRef = useRef<HTMLDivElement>(null);
@@ -145,6 +148,8 @@ export function ChartCore({
   const appliedThemeRef = useRef<'uix' | 'none' | null>(null);
   const onEventsRef = useRef(onEvents);
   onEventsRef.current = onEvents;
+  const onWidthChangeRef = useRef(onWidthChange);
+  onWidthChangeRef.current = onWidthChange;
   const latestOptionRef = useRef(option);
   const onReadyRef = useRef(onReady);
   const tableId = useId();
@@ -187,12 +192,15 @@ export function ChartCore({
     let frame = 0;
     let width = element.clientWidth;
     let height = element.clientHeight;
+    if (width > 0) onWidthChangeRef.current?.(width);
     const observer = new ResizeObserver(() => {
       const nextWidth = element.clientWidth;
       const nextHeight = element.clientHeight;
       if (nextWidth === width && nextHeight === height) return;
+      const widthChanged = nextWidth !== width;
       width = nextWidth;
       height = nextHeight;
+      if (widthChanged && nextWidth > 0) onWidthChangeRef.current?.(nextWidth);
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;

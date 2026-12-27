@@ -344,9 +344,10 @@ function niceCeil(value) {
 var escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 var finite = (v) => typeof v === "number" && Number.isFinite(v);
 var sameX = (a, b) => String(a) === String(b);
-function chartPanelsModel(spec, tokens, labelOverrides) {
+function chartPanelsModel(spec, tokens, labelOverrides, containerWidth) {
   const labels = { ...DEFAULT_CHART_PANELS_LABELS, ...labelOverrides };
   const L = CHART_PANELS_LAYOUT;
+  const titleWidth = containerWidth != null && Number.isFinite(containerWidth) && containerWidth > 0 ? Math.max(80, Math.min(320, Math.floor(containerWidth - 8))) : 320;
   const events = spec.events ?? [];
   const hasLane = events.length > 0;
   const hasGutter = spec.panels.some((panel) => panel.thresholds?.length);
@@ -425,7 +426,7 @@ function chartPanelsModel(spec, tokens, labelOverrides) {
       name: panel.unit ? `${panel.title} (${panel.unit})` : panel.title,
       nameLocation: "end",
       nameGap: 14,
-      nameTextStyle: { align: "left", padding: [0, 0, 0, -L.left + 4], color: tokens.text, fontFamily: tokens.fontSans, fontSize: 12, fontWeight: 600, width: 320, overflow: "truncate" },
+      nameTextStyle: { align: "left", padding: [0, 0, 0, -L.left + 4], color: tokens.text, fontFamily: tokens.fontSans, fontSize: 12, fontWeight: 600, width: titleWidth, overflow: "truncate" },
       axisLabel: { formatter: (value) => labels.formatValue(value, panel.unit === "%" ? "%" : void 0) }
     });
     const axes = { xAxisIndex: gridIndex, yAxisIndex: gridIndex };
