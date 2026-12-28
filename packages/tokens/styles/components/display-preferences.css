@@ -5,6 +5,7 @@
      data-density="compact|comfortable"  table rows and controls
      data-motion="reduce"          the reduced-motion policy (motion.css), without the OS setting
      data-transparency="reduce"    no blur, firmer scrims (data-contrast="more" implies it)
+     data-focus-ring="always"      visible focus ring on every focused control, after a click too
    data-theme="light|dark" is the kit's existing theme switch. Depends only on --uix-* tokens. */
 @layer uix.tokens {
   /* mixes of the theme's own text and surface, so one rule serves light and dark */
@@ -62,6 +63,14 @@
   /* a switch of theme, contrast, size or density changes tokens under every element: no transition
      runs for that frame, so nothing fades between themes (the hook sets this for two frames) */
   :root[data-uix-switching] *, :root[data-uix-switching] *::before, :root[data-uix-switching] *::after { transition: none !important; }
+
+  /* HAR-5619 — always show focus on every focused control, after a click too, in both themes.
+     Lives in uix.components with !important so layered resets (:focus:not(:focus-visible),
+     utility outline-none) never hide it; programmatic focus targets (tabindex="-1") stay quiet. */
+  :root[data-focus-ring="always"] :is(:focus-visible, :focus:not([tabindex="-1"])) {
+    outline: 2px solid var(--uix-ring) !important;
+    outline-offset: 2px !important;
+  }
 
   .uix-display-prefs { display: grid; gap: var(--uix-space-4); min-width: 0; }
   .uix-display-prefs__row { display: grid; gap: var(--uix-space-2); min-width: 0; }

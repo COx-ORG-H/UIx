@@ -2169,9 +2169,11 @@ const [nav, setNav] = useState<ShellNav>('full');
 const { preferences, setPreference, resolvedTheme } = useDisplayPreferences({ storageKey: 'staff-display' });
 ```
 
-The tokens read six attributes on `<html>`: `data-theme` (light / dark), `data-contrast="more"`,
-`data-text-scale="sm|lg|xl"`, `data-motion="reduce"`, `data-transparency="reduce"` and
-`data-density="compact|comfortable"`. A choice applies at once (transitions are suspended for that frame), is
+The tokens read seven attributes on `<html>`: `data-theme` (light / dark), `data-contrast="more"`,
+`data-text-scale="sm|lg|xl"`, `data-motion="reduce"`, `data-transparency="reduce"`,
+`data-density="compact|comfortable"` and `data-focus-ring="always"` (keeps the 2 px `--uix-ring` focus
+outline visible on every focused control after a pointer click as well as keyboard navigation, while
+leaving programmatic `tabindex="-1"` targets alone). A choice applies at once (transitions are suspended for that frame), is
 stored, and `system` follows the OS. The head script and the hook read the same key and the same defaults; pass
 both the same. `useReducedMotion` honours `data-motion`.
 
