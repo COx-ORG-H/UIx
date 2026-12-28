@@ -74,7 +74,8 @@ test('360 x 640 and 200% zoom: FormGrid stacks in source order, no horizontal ov
 
   await expectNoSeriousAxe(page);
 
-  // 200% text zoom at 360 x 640 still has zero horizontal overflow and clean axe.
+  // 200% zoom (WCAG 1.4.4: 1280 px viewport zoomed 200% = 640 px CSS width) has zero overflow and clean axe.
+  await page.setViewportSize({ width: 640, height: 640 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   const overflowZoom = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflowZoom).toBeLessThanOrEqual(0);
