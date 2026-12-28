@@ -1,0 +1,18 @@
+/* uix as-of — "data as of a date" freshness line with relative age and attention stale pill (HAR-3718).
+ * Depends only on --uix-* tokens. */
+@layer uix.components {
+  .uix-as-of {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--uix-space-2);
+    max-inline-size: 100%;
+    font-size: var(--uix-text-meta);
+    line-height: var(--uix-leading-meta);
+    color: var(--uix-text-hushed);
+  }
+  .uix-as-of--none { color: var(--uix-text-muted); }
+  .uix-as-of--stale { color: var(--uix-text); }
+  .uix-as-of__text { font-variant-numeric: tabular-nums; overflow-wrap: break-word; min-inline-size: 0; }
+  .uix-as-of__pill { flex-shrink: 0; }
+}

@@ -410,6 +410,20 @@ ADDITIONAL_EXAMPLES.push({
 
 forms.html = forms.html.replace('id="rs-type" popover class="uix-cmdk"', 'id="rs-type" popover class="uix-popover uix-cmdk"');
 
+ADDITIONAL_EXAMPLES.push({
+  module: "as-of",
+  route: "examples-data-display",
+  title: "As of",
+  html: '<div class="uix-stack"><span class="uix-as-of"><span class="uix-as-of__text">Data as of 13.03.2027., <time class="uix-time" datetime="2027-03-13T00:00:00.000Z">4 days ago</time></span></span><span class="uix-as-of uix-as-of--stale" data-stale=""><span class="uix-as-of__text">Data as of 01.03.2027., <time class="uix-time" datetime="2027-03-01T00:00:00.000Z">Mar 1, 2027</time></span><span class="uix-pill uix-pill--attention uix-pill--sm uix-as-of__pill">Out of date</span></span><span class="uix-as-of uix-as-of--none">No data yet</span></div>',
+});
+
+ADDITIONAL_EXAMPLES.push({
+  module: "task-checklist",
+  route: "examples-crm-itsm",
+  title: "Task checklist",
+  html: '<div class="uix-task-checklist"><p class="uix-task-checklist__progress" role="status" aria-live="polite">2 of 3 complete, 1 overdue</p><ol class="uix-task-checklist__list"><li class="uix-task-checklist__row"><div class="uix-task-checklist__main"><div class="uix-task-checklist__head"><span class="uix-task-checklist__title">Verify tax registration</span><div class="uix-task-checklist__badges"><span class="uix-pill uix-pill--success uix-pill--sm">Done</span></div></div><div class="uix-task-checklist__meta"><span class="uix-task-checklist__assignee">Amra Hodžić</span><span class="uix-task-checklist__evidence"><span class="uix-task-checklist__evidence-label">Evidence: </span>PDF signed</span></div></div><div class="uix-task-checklist__trail"><span class="uix-task-checklist__readonly">Updated by the system</span></div></li><li class="uix-task-checklist__row" data-overdue=""><div class="uix-task-checklist__main"><div class="uix-task-checklist__head"><span class="uix-task-checklist__title">Collect signed contract</span><div class="uix-task-checklist__badges"><span class="uix-pill uix-pill--info uix-pill--sm">In progress</span><span class="uix-pill uix-pill--warning uix-pill--sm uix-task-checklist__overdue">Overdue</span></div></div><div class="uix-task-checklist__meta"><span class="uix-task-checklist__assignee">Haris K.</span><span class="uix-task-checklist__due">Due 12.11.2026</span></div></div><div class="uix-task-checklist__trail"><div class="uix-task-checklist__actions"><button type="button" class="uix-btn uix-btn--primary uix-btn--sm uix-task-checklist__action">Complete</button></div></div></li></ol></div>',
+});
+
 const colorPicker = SHOWCASE_PAGES.find((page) => page.slug === "examples-color-picker");
 colorPicker.html = colorPicker.html.replace(' aria-modal="true"', "").replace("normalized hex input, palettes, focus restoration", "normalized hex input, focus restoration");
 

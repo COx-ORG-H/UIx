@@ -7,6 +7,7 @@
 // in run.mjs instead of a typed import (keeps the smoke lean).
 import { ErrorSummaryForm } from './error-summary-form.js';
 import {
+  AsOf,
   BrandProfiles,
   Avatar,
   PresenceDot,
@@ -18,17 +19,22 @@ import {
   ColorPicker,
   DateRangePicker,
   DiffViewer,
+  Fieldset,
   Flow,
+  FormGrid,
   LicensePositionBar,
   MatchReview,
   MetricInput,
   Modal,
+  NotificationCenter,
   Pipeline,
   PipelineStage,
   RelationshipGraph,
   RuleBuilder,
+  SaveStatus,
   SchedulingCalendar,
   StatusPill,
+  TaskChecklist,
   buildThreeWayDiff,
   DEFAULT_RELATIONSHIP_GRAPH_LABELS,
   layeredNeighbor,
@@ -88,12 +94,19 @@ const sortOne = DataWorkspace<Book>({ label: 'Books', rows: [], getRowId: (r) =>
 const sortNone = DataWorkspace({ label: 'Books', rows: [] as Book[], getRowId: (r) => r.id, columns: [], sort: null, onSortChange: (s) => { void s?.direction; } });
 const sortMany = DataWorkspace({ label: 'Books', rows: [] as Book[], getRowId: (r) => r.id, columns: [], sort: several, onSortChange: (s) => { several = s; void s.length; } });
 const bodyMetric = <ChartMetric value={0} label="Vorgänge" delta="−12 %" deltaTone="positive" align="start" />;
+const crossPortfolioWave = [
+  <AsOf key="asof" date="2027-03-13" now={new Date('2027-03-17T12:00:00Z')} />,
+  <SaveStatus key="queued" state="queued" queuedCount={2} />,
+  <Fieldset key="fs" legend="Contract"><FormGrid columns={2}><FormGrid.Item span="full">Body</FormGrid.Item></FormGrid></Fieldset>,
+  <TaskChecklist key="tc" progress="1 of 2 done" tasks={[{ id: '1', title: 'Check', stateLabel: 'Open', tone: 'info' }]} />,
+  <NotificationCenter key="nc" count={3} items={[]} status="idle" />,
+];
 
 export default {
   ErrorSummaryForm,
-  BrandProfiles, BuilderCanvas, Button, Card, ColorPicker, DateRangePicker,
-  DiffViewer, Flow, LicensePositionBar, MatchReview, MetricInput, Modal, Pipeline, PipelineStage,
-  RelationshipGraph, RuleBuilder, SchedulingCalendar, StatusPill, Chart,
+  AsOf, BrandProfiles, BuilderCanvas, Button, Card, ColorPicker, DateRangePicker,
+  DiffViewer, Fieldset, Flow, FormGrid, LicensePositionBar, MatchReview, MetricInput, Modal, NotificationCenter, Pipeline, PipelineStage,
+  RelationshipGraph, RuleBuilder, SaveStatus, SchedulingCalendar, StatusPill, TaskChecklist, Chart,
   PresetChart, ChartMetric, ChartLegend, buildThreeWayDiff, layoutRelationshipGraph, normalizeHex,
-  stepMetricValue, layered, nextId, graphLabels, accent, body, space4, darkBg, renderButton, rule, optionalRule, brand, iconElements, sortOne, sortNone, sortMany, bodyMetric, sizedPeople,
+  stepMetricValue, layered, nextId, graphLabels, accent, body, space4, darkBg, renderButton, rule, optionalRule, brand, iconElements, sortOne, sortNone, sortMany, bodyMetric, sizedPeople, crossPortfolioWave,
 };

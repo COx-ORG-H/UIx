@@ -1207,4 +1207,23 @@ export const bs: UixLabelPack = {
     labelled: '{label}: {text}',
     states: { 'on-track': 'u roku', notice: 'uskoro ističe', warning: 'upozorenje', urgent: 'hitno', breached: 'prekoračeno', paused: 'pauzirano', met: 'ispunjeno' },
   },
+  asOf: {
+    prefix: 'Podaci zaključno sa',
+    none: 'Još nema podataka',
+    stale: 'Podaci su stari',
+  },
+  taskChecklist: {
+    overdue: 'kasni',
+    readOnly: 'ažurira sistem',
+    evidence: 'dokaz',
+  },
+  notificationCenter: {
+    bell: 'Obavijesti',
+    title: 'Obavijesti',
+    empty: 'Nema obavijesti',
+    error: 'Obavijesti se ne mogu učitati.',
+    retry: 'Pokušaj ponovo',
+    markAllRead: 'Označi sve kao pročitano',
+    unread: 'nepročitano',
+  },
 };

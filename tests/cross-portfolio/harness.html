@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cross-portfolio 2.85.0 wave harness — UIx v2</title>
+  <!-- Test harness for tests/a11y/cross-portfolio-wave.spec.mjs and qr-code-print.spec.mjs. -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('uix-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../../packages/tokens/build/css/styles.css">
+  <style>
+    body { padding: var(--uix-space-4); background: var(--uix-bg-app); color: var(--uix-text); margin: 0; }
+    main { display: grid; gap: var(--uix-space-6); max-width: 60rem; margin: 0 auto; }
+    section { display: grid; gap: var(--uix-space-3); min-width: 0; }
+  </style>
+</head>
+<body>
+  <main id="root"><p>Loading the harness…</p></main>
+  <script type="module" src="dist/harness.js"></script>
+</body>
+</html>

@@ -205,6 +205,7 @@ const PACK_DEFAULTS = {
   pagination: 'DEFAULT_PAGINATION_LABELS', table: 'DEFAULT_USE_TABLE_LABELS', shortcuts: 'DEFAULT_SHORTCUT_LABELS',
   kanban: 'DEFAULT_KANBAN_LABELS', dashboardCanvas: 'DEFAULT_DASHBOARD_CANVAS_LABELS', ai: 'DEFAULT_AI_LABELS', slaTimer: 'DEFAULT_SLA_TIMER_LABELS',
   sessionTimeout: 'DEFAULT_SESSION_TIMEOUT_LABELS', comments: 'DEFAULT_COMMENT_LABELS', expandableText: 'DEFAULT_EXPANDABLE_TEXT_LABELS',
+  asOf: 'DEFAULT_AS_OF_LABELS', taskChecklist: 'DEFAULT_TASK_CHECKLIST_LABELS', notificationCenter: 'DEFAULT_NOTIFICATION_CENTER_LABELS',
 };
 
 test('the en pack is the kit\'s English: equal to every exported default it covers', () => {

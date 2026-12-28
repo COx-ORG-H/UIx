@@ -1,8 +1,24 @@
 /* uix form layout — depends only on --uix-* tokens. */
 @layer uix.components {
   .uix-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--uix-space-5); }
-  .uix-fieldset { border: 1px solid var(--uix-border); border-radius: var(--uix-radius-lg); padding: var(--uix-space-6); }
-  .uix-fieldset > legend { padding: 0 var(--uix-space-2); font-size: var(--uix-text-meta); font-weight: 600; color: var(--uix-text); }
+  /* Responsive multi-column form layout (HAR-4236): 2 or 3 columns above 640 px, single column below. */
+  .uix-form-grid--cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .uix-form-grid--cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .uix-form-grid__item { min-inline-size: 0; }
+  .uix-form-grid__item--span-2 { grid-column: span 2; }
+  .uix-form-grid__item--span-3 { grid-column: span 3; }
+  .uix-form-grid__item--span-full { grid-column: 1 / -1; }
+  @media (max-width: 639px) {
+    .uix-form-grid--cols-2,
+    .uix-form-grid--cols-3 { grid-template-columns: minmax(0, 1fr); }
+    .uix-form-grid__item--span-2,
+    .uix-form-grid__item--span-3,
+    .uix-form-grid__item--span-full { grid-column: auto; }
+  }
+  .uix-fieldset { border: 1px solid var(--uix-border); border-radius: var(--uix-radius-lg); padding: var(--uix-space-6); min-inline-size: 0; }
+  .uix-fieldset > legend,
+  .uix-fieldset__legend { padding: 0 var(--uix-space-2); font-size: var(--uix-text-meta); font-weight: 600; color: var(--uix-text); }
+  .uix-fieldset__description { margin: 0 0 var(--uix-space-4); font-size: var(--uix-text-meta); line-height: var(--uix-leading-meta); color: var(--uix-text-muted); }
   /* Labeled RadioGroup renders as a fieldset (UIX-A11Y-3): strip the UA chrome so it
      looks identical to the plain-div group; the legend spaces itself (fieldset gap
      doesn't reach a legend). */

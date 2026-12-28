@@ -10,6 +10,7 @@ import { ButtonHTMLAttributes } from 'react';
 import { CSSProperties } from 'react';
 import { DetailedReactHTMLElement } from 'react';
 import { DetailsHTMLAttributes } from 'react';
+import { FieldsetHTMLAttributes } from 'react';
 import { FocusEvent as FocusEvent_2 } from 'react';
 import { FormEvent } from 'react';
 import { FormHTMLAttributes } from 'react';
@@ -509,6 +510,26 @@ export interface ArriveProps extends HTMLAttributes<HTMLDivElement> {
 // @public (undocumented)
 export interface ArriveState {
     playing: boolean;
+}
+
+// @public
+export function AsOf(input: AsOfProps): react.JSX.Element;
+
+// @public (undocumented)
+export interface AsOfLabels {
+    none: string;
+    prefix: string;
+    stale: string;
+}
+
+// @public (undocumented)
+export interface AsOfProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
+    date: string | null;
+    formatDate?: (isoDate: string) => string;
+    // (undocumented)
+    labels?: Partial<AsOfLabels>;
+    now?: Date;
+    staleAfterDays?: number;
 }
 
 // @public (undocumented)
@@ -1299,6 +1320,46 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
     // (undocumented)
     label?: ReactNode;
 }
+
+// @public (undocumented)
+export interface ChecklistTask {
+    // (undocumented)
+    actions?: readonly ChecklistTaskAction[];
+    // (undocumented)
+    assignee?: string;
+    // (undocumented)
+    detail?: string;
+    // (undocumented)
+    dueLabel?: string;
+    // (undocumented)
+    evidenceLabel?: string;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    overdue?: boolean;
+    // (undocumented)
+    readOnly?: boolean;
+    // (undocumented)
+    stateLabel: string;
+    // (undocumented)
+    title: string;
+    // (undocumented)
+    tone: ChecklistTaskTone;
+}
+
+// @public (undocumented)
+export interface ChecklistTaskAction {
+    // (undocumented)
+    id: ChecklistTaskActionId;
+    // (undocumented)
+    label: string;
+}
+
+// @public (undocumented)
+export type ChecklistTaskActionId = 'start' | 'complete' | 'skip' | 'block' | 'unblock';
+
+// @public (undocumented)
+export type ChecklistTaskTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 // @public
 export const Chip: react.ForwardRefExoticComponent<ChipProps & react.RefAttributes<HTMLElement>>;
@@ -2867,6 +2928,9 @@ export const DEFAULT_ACTION_PANEL_LABELS: ActionPanelLabels;
 export const DEFAULT_AI_LABELS: AiLabels;
 
 // @public (undocumented)
+export const DEFAULT_AS_OF_LABELS: AsOfLabels;
+
+// @public (undocumented)
 export const DEFAULT_ATTACHMENT_LABELS: AttachmentLabels;
 
 // @public (undocumented)
@@ -2969,6 +3033,9 @@ export const DEFAULT_LIGHTBOX_LABELS: LightboxLabels;
 export const DEFAULT_MATCH_REVIEW_LABELS: MatchReviewLabels;
 
 // @public (undocumented)
+export const DEFAULT_NOTIFICATION_CENTER_LABELS: NotificationCenterLabels;
+
+// @public (undocumented)
 export const DEFAULT_ORG_CHART_LABELS: OrgChartLabels;
 
 // @public (undocumented)
@@ -3039,6 +3106,9 @@ export const DEFAULT_STEP_STATE_LABELS: StepStateLabels;
 
 // @public (undocumented)
 export const DEFAULT_TAG_INPUT_LABELS: TagInputLabels;
+
+// @public (undocumented)
+export const DEFAULT_TASK_CHECKLIST_LABELS: TaskChecklistLabels;
 
 // @public (undocumented)
 export const DEFAULT_TEXT_DIFF_LABELS: TextDiffLabels;
@@ -3799,6 +3869,17 @@ export interface FieldProps {
 }
 
 // @public
+export function Fieldset(input: FieldsetProps): react.JSX.Element;
+
+// @public (undocumented)
+export interface FieldsetProps extends FieldsetHTMLAttributes<HTMLFieldSetElement> {
+    // (undocumented)
+    children?: ReactNode;
+    description?: string;
+    legend: string;
+}
+
+// @public
 export const FILE_DROP_LABELS_EN: FileDropLabels;
 
 // @public
@@ -4406,6 +4487,34 @@ export interface FormErrorsFieldProps {
 export type FormFieldErrors<V> = {
     [K in Extract<keyof V, string>]?: ReactNode;
 };
+
+// @public
+export const FormGrid: FormGridComponent;
+
+// @public (undocumented)
+export interface FormGridComponent {
+    // (undocumented)
+    (props: FormGridProps): ReactElement;
+    // (undocumented)
+    Item: typeof FormGridItem;
+}
+
+// @public
+export function FormGridItem(input: FormGridItemProps): react.JSX.Element;
+
+// @public (undocumented)
+export interface FormGridItemProps extends HTMLAttributes<HTMLDivElement> {
+    // (undocumented)
+    children?: ReactNode;
+    span?: 1 | 2 | 3 | 'full';
+}
+
+// @public (undocumented)
+export interface FormGridProps extends HTMLAttributes<HTMLDivElement> {
+    // (undocumented)
+    children?: ReactNode;
+    columns?: 2 | 3;
+}
 
 // @public
 export const FRECENCY_WEIGHT = 0.5;
@@ -6065,6 +6174,59 @@ export interface NoticeQueueProps extends Omit<HTMLAttributes<HTMLElement>, 'tit
     position?: ReactNode;
     summary?: ReactNode;
     title?: ReactNode;
+}
+
+// @public
+export function NotificationCenter(input: NotificationCenterProps): react.JSX.Element;
+
+// @public (undocumented)
+export interface NotificationCenterItem {
+    // (undocumented)
+    href?: string;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    time: string;
+    // (undocumented)
+    title: string;
+    // (undocumented)
+    unread: boolean;
+}
+
+// @public (undocumented)
+export interface NotificationCenterLabels {
+    // (undocumented)
+    bell: string;
+    // (undocumented)
+    empty: string;
+    // (undocumented)
+    error: string;
+    // (undocumented)
+    markAllRead: string;
+    // (undocumented)
+    retry: string;
+    // (undocumented)
+    title: string;
+    // (undocumented)
+    unread: string;
+}
+
+// @public (undocumented)
+export interface NotificationCenterProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    count: number;
+    footer?: ReactNode;
+    items: readonly NotificationCenterItem[];
+    // (undocumented)
+    labels?: Partial<NotificationCenterLabels>;
+    // (undocumented)
+    onItemSelect?: (item: NotificationCenterItem) => void;
+    onMarkAllRead?: () => void;
+    // (undocumented)
+    onOpenChange?: (open: boolean) => void;
+    onRetry?: () => void;
+    renderLink?: UixRenderLink;
+    // (undocumented)
+    status: 'idle' | 'loading' | 'error';
 }
 
 // @public (undocumented)
@@ -7790,6 +7952,7 @@ export function SaveStatus(input: SaveStatusProps): react.JSX.Element;
 export interface SaveStatusLabels {
     // (undocumented)
     failed: string;
+    queued: string;
     // (undocumented)
     retry: string;
     // (undocumented)
@@ -7804,11 +7967,12 @@ export interface SaveStatusProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
     // (undocumented)
     labels?: Partial<SaveStatusLabels>;
     onRetry?: () => void;
+    queuedCount?: number;
     state: SaveStatusState;
 }
 
 // @public (undocumented)
-export type SaveStatusState = 'idle' | 'saving' | 'saved' | 'failed';
+export type SaveStatusState = 'idle' | 'saving' | 'saved' | 'failed' | 'queued';
 
 // @public
 export interface SchedulingAgendaGroup {
@@ -9665,6 +9829,30 @@ export interface TaskApi {
 }
 
 // @public
+export function TaskChecklist(input: TaskChecklistProps): react.JSX.Element;
+
+// @public (undocumented)
+export interface TaskChecklistLabels {
+    // (undocumented)
+    evidence: string;
+    // (undocumented)
+    overdue: string;
+    // (undocumented)
+    readOnly: string;
+}
+
+// @public (undocumented)
+export interface TaskChecklistProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    // (undocumented)
+    labels?: Partial<TaskChecklistLabels>;
+    // (undocumented)
+    onAction?: (taskId: string, action: string) => void;
+    progress: string;
+    // (undocumented)
+    tasks: readonly ChecklistTask[];
+}
+
+// @public
 export interface TaskHandle {
     cancel: () => void;
     complete: (result?: TaskResult) => void;
@@ -10590,6 +10778,7 @@ export interface UixLabels {
         openNav?: string;
         navigation?: string;
     };
+    asOf?: Partial<AsOfLabels>;
     // (undocumented)
     attachment?: Partial<AttachmentLabels>;
     auditLog?: Partial<AuditLogLabels>;
@@ -10664,6 +10853,7 @@ export interface UixLabels {
     modal?: {
         close?: string;
     };
+    notificationCenter?: Partial<NotificationCenterLabels>;
     orgChart?: Partial<OrgChartLabels>;
     pagination?: Partial<PaginationLabels>;
     passwordInput?: Partial<PasswordInputLabels>;
@@ -10700,6 +10890,7 @@ export interface UixLabels {
     sortableList?: Partial<SortableListLabels>;
     table?: Partial<UseTableLabels>;
     tagInput?: Partial<TagInputLabels>;
+    taskChecklist?: Partial<TaskChecklistLabels>;
     taskTray?: Partial<TaskTrayLabels>;
     // (undocumented)
     textDiff?: Partial<TextDiffLabels>;
