@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ChartCore, ChartLegend, ChartLegendItem } from './ChartCore.js';
 import type { ChartEngine, ChartLabels } from './ChartCore.js';
@@ -94,9 +94,16 @@ export function ChartPanelsCore({
   onEventClick,
   legend,
 }: ChartPanelsProps & { engine: ChartEngine }) {
+  const [narrowWidth, setNarrowWidth] = useState<number | undefined>(undefined);
+  const handleWidthChange = useCallback((width: number) => {
+    setNarrowWidth((prev) => {
+      const next = width > 0 && width < 328 ? Math.floor(width) : undefined;
+      return prev === next ? prev : next;
+    });
+  }, []);
   const spec = useMemo<ChartPanelsSpec>(() => ({ x, panels, events, partialLast, zoom }), [x, panels, events, partialLast, zoom]);
-  const layout = useMemo(() => chartPanelsModel(spec, CSS_VAR_TOKENS, labels), [spec, labels]);
-  const option = useMemo(() => (tokens: UixChartTokens) => chartPanelsModel(spec, tokens, labels).option, [spec, labels]);
+  const layout = useMemo(() => chartPanelsModel(spec, CSS_VAR_TOKENS, labels, narrowWidth), [spec, labels, narrowWidth]);
+  const option = useMemo(() => (tokens: UixChartTokens) => chartPanelsModel(spec, tokens, labels, narrowWidth).option, [spec, labels, narrowWidth]);
   const onEvents = useMemo(() => ({
     click: (raw: unknown) => {
       const params = raw as ClickParams;
@@ -140,6 +147,7 @@ export function ChartPanelsCore({
       labels={labels}
       onEvents={onEvents}
       tables={layout.tables}
+      onWidthChange={handleWidthChange}
     />
   );
 }

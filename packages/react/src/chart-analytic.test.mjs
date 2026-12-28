@@ -222,6 +222,18 @@ test('panels: the tooltip lists every panel at one x and escapes text', () => {
   assert.ok(future.includes('Projection (linear)') && future.includes('80% range'));
 });
 
+test('panels: title width bounds to narrow containers so SVG never clips mid-glyph', () => {
+  const wide = panels.chartPanelsModel(spec, tokens, undefined, 800);
+  const narrow = panels.chartPanelsModel(spec, tokens, undefined, 240);
+  const tiny = panels.chartPanelsModel(spec, tokens, undefined, 60);
+  const defaultM = panels.chartPanelsModel(spec, tokens);
+  // index 0 is the hidden event lane; panel y-axes start at index 1
+  assert.equal(defaultM.option.yAxis[1].nameTextStyle.width, 320);
+  assert.equal(wide.option.yAxis[1].nameTextStyle.width, 320);
+  assert.equal(narrow.option.yAxis[1].nameTextStyle.width, 232);
+  assert.equal(tiny.option.yAxis[1].nameTextStyle.width, 80);
+});
+
 test('niceCeil rounds up to a readable bound', () => {
   assert.deepEqual([0.7, 9.2, 15, 23.1, 130].map(panels.niceCeil), [0.8, 10, 15, 25, 150]);
 });
