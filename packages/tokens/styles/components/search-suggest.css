@@ -66,6 +66,12 @@
     padding: var(--uix-space-2) var(--uix-space-3); border-radius: var(--uix-radius-sm); cursor: pointer; color: var(--uix-text);
   }
   .uix-search-suggest__option[data-active] { background: var(--uix-bg-hover); }
+  .uix-search-suggest__list [aria-disabled="true"] { cursor: wait; color: var(--uix-text-muted); }
+  @media (hover: hover) {
+    .uix-search-suggest--free-text .uix-search-suggest__list:not([aria-busy], :has([data-active])) > [role="option"]:hover {
+      background: var(--uix-bg-hover);
+    }
+  }
   .uix-search-suggest__icon { display: inline-flex; flex: none; margin-top: 2px; color: var(--uix-text-muted); }
   .uix-search-suggest__icon svg { width: var(--uix-icon-md); height: var(--uix-icon-md); }
   .uix-search-suggest__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }

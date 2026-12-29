@@ -583,6 +583,23 @@ test.describe('TagInput (HAR-1377)', () => {
 });
 
 test.describe('SearchSuggest freeText (HAR-2465)', () => {
+  test('hover leaves Enter with the typed text and a click still chooses the row', async ({ page }, testInfo) => {
+    await open(page, testInfo, 'free-text');
+    const field = page.locator('#maker');
+    const option = page.getByRole('option', { name: 'Dell Technologies' });
+    await field.fill('Del');
+    await option.hover();
+    await expect(option).toHaveAttribute('aria-selected', 'false');
+    await field.press('Enter');
+    await expect(field).toHaveValue('Del');
+    await expect(field).toBeFocused();
+    await field.click();
+    await option.click();
+    await expect(field).toHaveValue('Dell Technologies');
+    await expect(field).toBeFocused();
+    expect(await page.evaluate(() => window.__submits)).toBe(0);
+  });
+
   test('Enter keeps the typed text and never submits; ArrowDown + Enter takes a suggestion without submitting; the button still submits', async ({ page }, testInfo) => {
     await open(page, testInfo, 'free-text');
     const field = page.locator('#maker');
@@ -625,6 +642,29 @@ test.describe('EntityPicker and SearchSuggest gaps (HAR-1834)', () => {
     await expect(popup).toContainText('You need identity:user:read to search people.');
     await expect(popup.getByRole('option')).toHaveCount(0);
     await axe(page, '#pickers');
+  });
+
+  test('a retained result cannot be clicked or chosen by Enter during a replacement search', async ({ page }, testInfo) => {
+    await open(page, testInfo, 'pickers');
+    const owner = page.locator('#owner');
+    await owner.fill('a');
+    const old = page.getByRole('option', { name: /Ben Ali/ });
+    await expect(old).toBeVisible();
+    await page.evaluate(() => { window.__search.delay = 60_000; });
+    await owner.fill('ad');
+    await expect(owner).toHaveAttribute('aria-busy', 'true');
+    await expect(old).toHaveAttribute('aria-disabled', 'true');
+    // Send the real pointer click even though Playwright respects aria-disabled.
+    await old.click({ force: true });
+    await page.keyboard.press('Enter');
+    await expect(owner).toBeFocused();
+    await expect(owner).toHaveValue('ad');
+    await expect(owner).toHaveAttribute('aria-expanded', 'true');
+    await page.evaluate(() => { window.__search.delay = 0; });
+    await owner.fill('ada');
+    await expect(old).toHaveCount(0);
+    await page.getByRole('option', { name: /Ada Yonath/ }).click();
+    await expect(page.getByRole('button', { name: 'Clear Ada Yonath' })).toBeVisible();
   });
 
   test('a slow search keeps the last rows and shows the spinner only after 300 ms; clear starts over with focus', async ({ page }, testInfo) => {

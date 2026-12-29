@@ -217,7 +217,7 @@ export function SearchSuggest({
   const [focused, setFocused] = useState(false);
   const [activeState, setActive] = useState(-1);
   // The spinner (and the list's loading row) wait 300 ms and then stay 500 ms (the kit's delayed
-  // pending); aria-busy and the Enter guard follow `loading` at once.
+  // pending); aria-busy and selection guards follow `loading` at once.
   const showSpinner = useDelayedPending(loading) && !disabled;
   // A <label for> names the input: then no aria-label overrides it (HAR-1834).
   const [labelled, setLabelled] = useState(false);
@@ -226,9 +226,9 @@ export function SearchSuggest({
   const itemCount = options.length + (footer ? 1 : 0);
   // Clamp during render: when options shrink without a keystroke (a fetch resolving), the stale
   // index must never name a row that is gone, not even for the frame before the reset effect runs.
-  const active = activeState < itemCount ? activeState : -1;
+  const active = !loading && activeState < itemCount ? activeState : -1;
   const optionKey = options.map((option) => option.id).join('|');
-  useEffect(() => setActive(-1), [optionKey]);
+  useEffect(() => setActive(-1), [optionKey, loading]);
 
   const hasText = value.trim().length > 0;
   // The loading row shows only while a search runs AND the delayed spinner is up.
@@ -264,7 +264,13 @@ export function SearchSuggest({
     node?.scrollIntoView?.({ block: 'nearest' });
   }, [active, visible]);
 
+  // In free-text mode hover is visual only. Only keyboard navigation can arm Enter.
+  const hover = (index: number) => {
+    if (!freeText && !loading && index !== active) setActive(index);
+  };
+
   const choose = (index: number) => {
+    if (loading || !visible) return;
     const option = options[index];
     if (option) {
       // free text: the row's title becomes the value
@@ -288,7 +294,7 @@ export function SearchSuggest({
       case 'ArrowDown':
       case 'ArrowUp': {
         event.preventDefault();
-        if (!itemCount) { setOpen(true); return; }
+        if (loading || !itemCount) { setOpen(true); return; }
         const down = event.key === 'ArrowDown';
         if (!visible) {
           setOpen(true);
@@ -453,13 +459,14 @@ export function SearchSuggest({
                 key={option.id}
                 id={optionId(index)}
                 role="option"
+                aria-disabled={loading || undefined}
                 aria-selected={index === active}
                 aria-label={crumbs.length ? `${option.title}, ${crumbs.join(' › ')}` : option.title}
                 aria-describedby={descId}
                 className="uix-search-suggest__option"
                 data-active={index === active || undefined}
                 onMouseDown={keepFocus}
-                onMouseMove={() => { if (active !== index) setActive(index); }}
+                onMouseMove={() => hover(index)}
                 onClick={() => choose(index)}
               >
                 {option.icon != null && <span className="uix-search-suggest__icon" aria-hidden="true">{option.icon}</span>}
@@ -485,11 +492,12 @@ export function SearchSuggest({
             <li
               id={optionId(options.length)}
               role="option"
+              aria-disabled={loading || undefined}
               aria-selected={active === options.length}
               className="uix-search-suggest__footer"
               data-active={active === options.length || undefined}
               onMouseDown={keepFocus}
-              onMouseMove={() => { if (active !== options.length) setActive(options.length); }}
+              onMouseMove={() => hover(options.length)}
               onClick={() => choose(options.length)}
             >
               {footer.label}

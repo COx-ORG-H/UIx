@@ -452,9 +452,9 @@
       "brotli": 5739
     },
     "styles/components/search-suggest.css": {
-      "raw": 9590,
-      "gzip": 2407,
-      "brotli": 2025
+      "raw": 9889,
+      "gzip": 2494,
+      "brotli": 2096
     },
     "styles/components/segmented.css": {
       "raw": 4698,
