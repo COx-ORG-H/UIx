@@ -135,6 +135,46 @@ test('Enter opens the active row, or the first row when none is active', () => {
   second.unmount();
 });
 
+test('loading blocks old rows and the footer for clicks and Enter, even before the spinner', () => {
+  let actions = 0;
+  const { host, input, log, rerender, unmount } = mount({
+    initial: 'time', footer: { label: 'More', onSelect: () => { actions++; } },
+  });
+  focus(input);
+  key(input, 'ArrowDown');
+  assert.equal(activeRow(host, input), rows(host)[0]);
+  rerender({ loading: true });
+  key(input, 'Enter');
+  for (const row of rows(host)) {
+    act(() => row.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true })));
+    act(() => row.click());
+  }
+  assert.deepEqual(log.picks, [], 'clicks must obey the same loading guard as Enter');
+  assert.equal(actions, 0);
+  assert.equal(input.getAttribute('aria-busy'), 'true');
+  assert.equal(input.getAttribute('aria-expanded'), 'true');
+  key(input, 'ArrowUp');
+  assert.equal(activeRow(host, input), null);
+  for (const row of rows(host)) {
+    assert.equal(row.getAttribute('aria-disabled'), 'true');
+    assert.equal(row.getAttribute('aria-selected'), 'false');
+  }
+  key(input, 'Escape');
+  assert.equal(input.getAttribute('aria-expanded'), 'false');
+  const fresh = [{ id: 'fresh', title: 'New answer' }];
+  rerender({ loading: false, options: fresh });
+  key(input, 'ArrowDown');
+  assert.equal(activeRow(host, input), rows(host)[0]);
+  assert.equal(rows(host)[0].hasAttribute('aria-disabled'), false);
+  key(input, 'Enter');
+  assert.deepEqual(log.picks, ['fresh']);
+  key(input, 'ArrowDown');
+  act(() => rows(host)[0].click());
+  assert.deepEqual(log.picks, ['fresh', 'fresh']);
+  assert.equal(document.activeElement, input);
+  unmount();
+});
+
 test('Enter on the footer runs its action', () => {
   let shown = 0;
   const { input, log, unmount } = mount({ initial: 'ti', footer: { label: 'Show all', onSelect: () => { shown += 1; } } });

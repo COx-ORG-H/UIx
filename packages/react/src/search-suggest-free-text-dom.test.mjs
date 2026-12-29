@@ -70,6 +70,29 @@ test('1. no-match Enter: "Dell EMC" typed, "Dell" suggested — the value stays 
   v.unmount();
 });
 
+test('free text survives hover and Enter, and the pointer cannot redirect an arrow choice', () => {
+  const v = mount({ options: [{ id: 'ber', title: 'Berlin' }, { id: 'vie', title: 'Vienna' }] });
+  const rows = v.host.querySelectorAll('[role="option"]');
+  const hover = (i) => act(() => rows[i].dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true })));
+  v.type('London');
+  hover(0);
+  assert.equal(v.key('Enter'), false);
+  assert.equal(v.input.value, 'London');
+  assert.deepEqual(v.log.picks, []);
+  assert.equal(v.input.getAttribute('aria-expanded'), 'false');
+  v.key('ArrowDown');
+  hover(1);
+  assert.equal(v.input.getAttribute('aria-activedescendant'), rows[0].id);
+  v.key('Enter');
+  assert.equal(v.input.value, 'Berlin');
+  v.key('ArrowDown');
+  act(() => rows[1].click());
+  assert.equal(v.input.value, 'Vienna');
+  assert.deepEqual(v.log.picks, ['ber', 'vie']);
+  assert.equal(v.log.submits, 0);
+  v.unmount();
+});
+
 test('2. no-options Enter: "Zyx", no suggestions — nothing submits', () => {
   const v = mount({ options: [] });
   v.type('Zyx');
