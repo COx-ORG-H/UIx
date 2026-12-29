@@ -10,6 +10,7 @@ import { fillLabel } from '../fill-label.js';
 import { CalendarIcon } from '../icons/components.js';
 import { useUixLabels } from '../labels-context.js';
 import type { Placement } from '../overlay-position.js';
+import { usePickerProblem } from '../use-picker-problem.js';
 import { fullDateLabel, localDateKey, MonthCalendar, useFieldPopover } from './DateFieldParts.js';
 import { Popover } from './Popover.js';
 import { TimePicker } from './TimePicker.js';
@@ -135,13 +136,13 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
 
   const format = (date: string) => formatDate?.(date) ?? formatDateKey(date, locale);
   const [text, setText] = useState(() => (value ? format(value) : ''));
-  const [problem, setProblemState] = useState<DateInputProblem | null>(null);
-  // The ref is what was last reported, so the callback hears each change once.
-  const reported = useRef<DateInputProblem | null>(null);
-  const setProblem = (next: DateInputProblem | null) => {
-    if (next !== reported.current) { reported.current = next; onInputProblem?.(next); }
-    setProblemState(next);
-  };
+  const pattern = datePattern(locale);
+  // What the message can honestly ask for: the placeholder, or the locale's shape while the
+  // built-in reader is in use. A custom parser with no placeholder has no shape to name.
+  const expected = placeholder ?? (parseDate ? null : pattern);
+  const message = (problem: DateInputProblem) =>
+    problem !== 'format' ? labels.unavailable : expected ? fillLabel(labels.invalidDate, { pattern: expected }) : labels.notADate;
+  const { problem, setProblem, onInvalid } = usePickerProblem(inputRef, message, onInputProblem);
   // A new value (or locale) rewrites the field; a refused draft stays as typed until then.
   useEffect(() => {
     setText(value ? format(value) : '');
@@ -152,23 +153,22 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
   const { open, show, hide, onFieldKeyDown, triggerProps } = useFieldPopover(popoverId, () => inputRef.current?.focus({ preventScroll: true }), onOpenChange);
   const locked = !!disabled || !!readOnly;
 
-  /** Read the typed text. Returns whether the field is now in a good state. */
-  const commit = (): boolean => {
-    const typed = text.trim();
-    if (!typed) {
-      setProblem(null);
-      if (text) setText('');
-      if (value !== null) onValueChange(null);
-      return true;
-    }
-    if (value && typed === format(value)) { setProblem(null); return true; }
+  const read = (draft: string): { value: string | null; problem: DateInputProblem | null } => {
+    const typed = draft.trim();
+    if (!typed) return { value: null, problem: null };
+    if (value && typed === format(value)) return { value, problem: null };
     const parsed = parseDate ? parseDate(typed) : parseDateInput(typed, locale);
-    if (!parsed || !isValidDateKey(parsed)) { setProblem('format'); return false; }
-    if (isDateUnavailable(parsed, { min, max, isDisabled: isUnavailable })) { setProblem('unavailable'); return false; }
-    setProblem(null);
-    setText(format(parsed));
-    if (parsed !== value) onValueChange(parsed);
-    return true;
+    if (!parsed || !isValidDateKey(parsed)) return { value: null, problem: 'format' };
+    if (isDateUnavailable(parsed, { min, max, isDisabled: isUnavailable })) return { value: null, problem: 'unavailable' };
+    return { value: parsed, problem: null };
+  };
+
+  const commit = () => {
+    const next = read(text);
+    setProblem(next.problem);
+    if (next.problem) return;
+    setText(next.value ? format(next.value) : '');
+    if (next.value !== value) onValueChange(next.value);
   };
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -192,10 +192,6 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
   };
 
   const todayDate = today === undefined ? localDateKey() : today;
-  const pattern = datePattern(locale);
-  // What the message can honestly ask for: the placeholder, or the locale's shape while the
-  // built-in reader is in use. A custom parser with no placeholder has no shape to name.
-  const expected = placeholder ?? (parseDate ? null : pattern);
   const describedBy = [ariaDescribedBy, problem ? errorId : undefined].filter(Boolean).join(' ') || undefined;
   const isInvalid = !!invalid || !!problem || ariaInvalid === true || ariaInvalid === 'true';
 
@@ -212,7 +208,11 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
         disabled={disabled} readOnly={readOnly} required={required}
         aria-label={ariaLabel} aria-labelledby={ariaLabelledBy} aria-describedby={describedBy}
         aria-invalid={isInvalid || undefined} aria-required={ariaRequired}
-        onChange={(event) => { setText(event.target.value); if (problem) setProblem(null); }}
+        onChange={(event) => {
+          setText(event.target.value);
+          setProblem(read(event.target.value).problem, false);
+        }}
+        onInvalid={onInvalid}
         onBlur={() => { if (!locked) commit(); }}
         onKeyDown={onInputKeyDown}
       />
@@ -224,7 +224,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     </div>
     {name && <input type="hidden" name={name} value={value ?? ''} disabled={disabled} />}
     {problem && <span id={errorId} className="uix-field__error uix-date-picker__error" role="alert">
-      {problem !== 'format' ? labels.unavailable : expected ? fillLabel(labels.invalidDate, { pattern: expected }) : labels.notADate}
+      {message(problem)}
     </span>}
     <Popover
       id={popoverId} anchor={anchorRef} placement={placement} className="uix-date-picker__popover"
@@ -311,7 +311,7 @@ export interface DateTimePickerProps extends Omit<DatePickerProps, 'value' | 'on
  * Clearing the date clears the value; a time alone is not a value.
  */
 export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(function DateTimePicker({
-  value, onValueChange, timeZone, timeZoneLabel, minuteStep = 15, timeLabels, hour12, defaultTime = '00:00', min, max, name, id: idProp,
+  value, onValueChange, timeZone, timeZoneLabel, minuteStep = 15, timeLabels, hour12, defaultTime = '00:00', min, max, name, onInputProblem, id: idProp,
   'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy,
   labels: labelOverrides, locale: localeProp, size = 'md', disabled, readOnly, required, className, style, ...dateProps
 }, forwardedRef) {
@@ -328,6 +328,17 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
   // A time typed before any date waits here; it joins the date once one is chosen.
   const [pendingTime, setPendingTime] = useState('');
   const shownTime = date ? time : pendingTime;
+
+  // The composite constrains days only, so a rejected time is a format error.
+  // A correction in one input must leave the other input's refusal in force.
+  const problems = useRef<Record<'date' | 'time', DateInputProblem | null>>({ date: null, time: null });
+  const report = (part: 'date' | 'time', problem: DateInputProblem | null) => {
+    const both = problems.current;
+    const previous = both.date ?? both.time;
+    both[part] = problem;
+    const next = both.date ?? both.time;
+    if (next !== previous) onInputProblem?.(next);
+  };
 
   // Inside a labelled field the label names the date input; the time input borrows its text: the
   // label's accessible text, so an aria-hidden required "*" is left out (HAR-2432), read again on
@@ -366,7 +377,7 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
     role="group" aria-label={ariaLabel} aria-labelledby={ariaLabelledBy}
   >
     <DatePicker
-      {...dateProps} ref={dateRef} id={id} value={date} locale={locale} size={size}
+      {...dateProps} onInputProblem={(problem) => report('date', problem)} ref={dateRef} id={id} value={date} locale={locale} size={size}
       min={min?.slice(0, 10)} max={max?.slice(0, 10)} disabled={disabled} readOnly={readOnly} required={required}
       aria-label={grouped ? labels.date : undefined} aria-describedby={ariaDescribedBy} labels={labels}
       onValueChange={(next) => {
@@ -379,6 +390,7 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
       disabled={disabled} readOnly={readOnly} required={required && !!date}
       invalid={!!dateProps.invalid || dateProps['aria-invalid'] === true || dateProps['aria-invalid'] === 'true'}
       aria-label={timeName} labels={timeLabels}
+      onInputProblem={(problem) => report('time', problem ? 'format' : null)}
       // the field's hint and error describe the time too, then the zone
       aria-describedby={[ariaDescribedBy, zoneText ? zoneId : undefined].filter(Boolean).join(' ') || undefined}
       onValueChange={(next) => {
