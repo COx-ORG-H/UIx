@@ -1,5 +1,13 @@
 # @tensor_1/tokens
 
+## 2.84.1
+
+### Patch Changes
+
+- 703983a: DatePicker and TimePicker block native form submission while a draft is invalid. DateTimePicker reports problems from both fields and clears the error once both recover.
+- f4d3349: DateTimePicker and timeZoneName use the chosen local time for daylight-saving labels. Skipped and repeated times and date-only values on transition days show the zone identifier without changing the value.
+- 5ffb0a0: SearchSuggest blocks clicks and keyboard selection of stale rows while loading. In free-text mode, hovering a suggestion leaves Enter with the typed text or the row chosen using the keyboard.
+
 ## 2.84.0
 
 ### Minor Changes
