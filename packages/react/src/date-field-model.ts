@@ -95,15 +95,3 @@ export function joinDateTime(date: string | null, time: string, fallbackTime = '
   if (!date) return null;
   return `${date}T${/^\d{2}:\d{2}/.test(time) ? time.slice(0, 5) : fallbackTime}`;
 }
-
-/** The short name of `timeZone` on that day ("CEST", "GMT+2"), for the label beside a time. */
-export function timeZoneName(timeZone: string, date: string | null, locale?: string | readonly string[]): string {
-  try {
-    const at = date && isValidDateKey(date) ? new Date(`${date}T12:00:00Z`) : new Date();
-    const part = new Intl.DateTimeFormat(locale as string | string[] | undefined, { timeZone, timeZoneName: 'short' })
-      .formatToParts(at).find((p) => p.type === 'timeZoneName');
-    return part?.value ?? timeZone;
-  } catch {
-    return timeZone;
-  }
-}

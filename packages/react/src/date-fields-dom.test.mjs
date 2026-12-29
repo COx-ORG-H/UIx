@@ -485,6 +485,29 @@ test('DateTimePicker: a time typed first waits for its date; a date alone gets d
   morning.unmount();
 });
 
+for (const [day, early, late] of [['2026-03-29', 'MEZ', 'MESZ'], ['2026-10-25', 'MESZ', 'MEZ']]) {
+  test(`DateTimePicker names the selected Berlin time on ${day} without resolving a gap or fold`, () => {
+    const v = mountDateTime({ value: day + 'T00:30', locale: 'de-DE', timeZone: 'Europe/Berlin', name: 'starts' });
+    const check = (time, zone) => {
+      assert.equal(v.zone().querySelector('[aria-hidden="true"]').textContent, zone);
+      assert.equal(document.getElementById(v.time().getAttribute('aria-describedby')).textContent, 'Time zone: ' + zone);
+      assert.equal(v.time().value, time);
+      assert.equal(v.host.querySelector('[name="starts"]').value, day + 'T' + time);
+    };
+    check('00:30', early);
+    act(() => v.time().focus());
+    type(v.time(), '02:30');
+    key(v.time(), 'Enter');
+    check('02:30', 'Europe/Berlin');
+    type(v.time(), '14:00');
+    key(v.time(), 'Enter');
+    check('14:00', late);
+    assert.equal(focused(), v.time());
+    assert.deepEqual(v.changes, [day + 'T02:30', day + 'T14:00']);
+    v.unmount();
+  });
+}
+
 test('DateTimePicker: the zone text can be replaced or left out, and min / max take a date-time', () => {
   const named = mountDateTime({ value: '2026-11-22T14:30', 'aria-label': 'Starts', timeZoneLabel: 'Vienna time' });
   assert.equal(named.zone().querySelector('[aria-hidden="true"]').textContent, 'Vienna time');

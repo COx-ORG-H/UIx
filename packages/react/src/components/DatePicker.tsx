@@ -2,10 +2,10 @@
 
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import type { AriaAttributes, CSSProperties, KeyboardEvent } from 'react';
-import { isDateUnavailable } from '../calendar-model.js';
+import { isDateUnavailable, timeZoneName } from '../calendar-model.js';
 import type { CalendarWeekday } from '../calendar-model.js';
 import { cx } from '../cx.js';
-import { datePattern, formatDateKey, isValidDateKey, joinDateTime, parseDateInput, splitDateTime, timeZoneName } from '../date-field-model.js';
+import { datePattern, formatDateKey, isValidDateKey, joinDateTime, parseDateInput, splitDateTime } from '../date-field-model.js';
 import { fillLabel } from '../fill-label.js';
 import { CalendarIcon } from '../icons/components.js';
 import { useUixLabels } from '../labels-context.js';
@@ -286,8 +286,9 @@ export interface DateTimePickerProps extends Omit<DatePickerProps, 'value' | 'on
   min?: string;
   max?: string;
   /**
-   * The IANA zone the wall clock is in (`Europe/Vienna`). Its short name on the chosen day is
-   * shown beside the time. Without it the viewer's own zone is shown. The value itself carries
+   * The IANA zone the wall clock is in (`Europe/Vienna`). Its short name at the selected time is
+   * shown beside the time. Skipped or repeated times show the zone identifier instead.
+   * Without this prop the viewer's own zone is shown. The value itself carries
    * no zone: turning it into an instant is the product's job.
    */
   timeZone?: string;
@@ -357,7 +358,7 @@ export const DateTimePicker = forwardRef<HTMLInputElement, DateTimePickerProps>(
   }, [timeZone]);
 
   const zone = timeZone ?? viewerZone;
-  const zoneText = timeZoneLabel === null ? null : timeZoneLabel ?? (zone ? timeZoneName(zone, date, locale) : null);
+  const zoneText = timeZoneLabel === null ? null : timeZoneLabel ?? (zone ? timeZoneName(zone, value, locale) : null);
   const timeName = grouped ? labels.time : fieldLabel ? fillLabel(labels.timeOf, { label: fieldLabel }) : labels.time;
   const step = Math.max(1, Math.round(minuteStep));
 

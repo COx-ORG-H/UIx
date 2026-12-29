@@ -119,6 +119,46 @@ function offsetAt(ms: number, timeZone: string): number {
   return wallAsUtc(wallClock(ms, timeZone)) - wholeSecond(ms);
 }
 
+/** Offsets that map a local clock reading back to itself. A gap has none, a fold has two. */
+function wallOffsets(targetWall: number, timeZone: string, sourceOffset?: number) {
+  const before = offsetAt(targetWall - 86_400_000, timeZone);
+  const after = offsetAt(targetWall + 86_400_000, timeZone);
+  const offsets = new Set([before, after]);
+  if (sourceOffset !== undefined) offsets.add(sourceOffset);
+  const valid = [...offsets].filter((offset) => offsetAt(targetWall - offset, timeZone) === offset);
+  return { before, valid };
+}
+
+/**
+ * The short zone name at a local YYYY-MM-DDTHH:mm. Show the zone itself when
+ * the clock reading is skipped or repeated, or a date spans an offset change.
+ */
+export function timeZoneName(timeZone: string, date: string | null, locale?: string | readonly string[]): string {
+  try {
+    let at = Date.now();
+    if (date) {
+      const day = checkedDateKey(date.slice(0, 10));
+      if (date === day) {
+        const { start, end } = zonedDayBounds(day, timeZone);
+        at = start.getTime();
+        if (at === end.getTime() || offsetAt(at, timeZone) !== offsetAt(end.getTime() - 1000, timeZone)) return timeZone;
+      } else {
+        // Treat the wall parts as UTC only to compute candidate instants. Never
+        // use the host time zone or normalize a missing time to the next hour.
+        if (!/^T(?:[01]\d|2[0-3]):[0-5]\d/.test(date.slice(10))) return timeZone;
+        const wall = Date.parse(date.slice(0, 16) + ':00Z');
+        const { valid } = wallOffsets(wall, timeZone);
+        if (valid.length !== 1) return timeZone;
+        at = wall - valid[0]!;
+      }
+    }
+    return cachedDateTimeFormat(locale, { timeZone, timeZoneName: 'short' })
+      .formatToParts(at).find((part) => part.type === 'timeZoneName')?.value ?? timeZone;
+  } catch {
+    return timeZone;
+  }
+}
+
 function formatOffset(offset: number): string {
   const sign = offset < 0 ? '-' : '+';
   const minutes = Math.round(Math.abs(offset) / 60_000);
@@ -249,12 +289,8 @@ export function addZonedDays(instant: string | Date, days: number, timeZone: str
   const sourceOffset = wallAsUtc(wall) - wholeSecond(ms);
   const target = fromDateKey(addCalendarDays(wallKey(wall), days));
   const targetWall = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate(), wall.hour, wall.minute, wall.second);
-  // Offsets in force a day either side of the target bracket any transition near it.
-  const before = offsetAt(targetWall - 86_400_000, timeZone);
-  const after = offsetAt(targetWall + 86_400_000, timeZone);
-  const valid = [...new Set([sourceOffset, before, after])]
-    .filter((offset) => offsetAt(targetWall - offset, timeZone) === offset)
-    .sort((a, b) => b - a);
+  const { before, valid } = wallOffsets(targetWall, timeZone, sourceOffset);
+  valid.sort((a, b) => b - a);
   if (valid.length) {
     const offset = valid.includes(sourceOffset) ? sourceOffset : valid[0]!;
     return { instant: new Date(targetWall - offset + fraction), adjusted: null };

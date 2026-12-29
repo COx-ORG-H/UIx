@@ -372,6 +372,22 @@ test.describe('TimePicker (HAR-1835)', () => {
     await expect(page.getByLabel('Closes at')).toBeFocused();
   });
 
+  test('DateTimePicker updates the visible and spoken Vienna zone at the selected minute', async ({ page }, testInfo) => {
+    await open(page, testInfo, 'times');
+    const date = page.locator('#due');
+    const time = page.getByRole('textbox', { name: 'Geplanter Start, time' });
+    await date.fill('29.03.2026');
+    await date.press('Enter');
+    for (const [value, zone] of [['00:30', 'MEZ'], ['02:30', 'Europe/Vienna'], ['14:00', 'MESZ']]) {
+      await time.fill(value);
+      await time.press('Enter');
+      await expect(time).toBeFocused();
+      await expect(time).toHaveValue(value);
+      await expect(time).toHaveAccessibleDescription('Time zone: ' + zone);
+      await expect(page.locator('.uix-date-time-picker__zone [aria-hidden]')).toHaveText(zone);
+    }
+  });
+
   test('a DateTimePicker in a Field: the time is named "<label>, time", without an aria-hidden "*", and follows the label (HAR-2432)', async ({ page }, testInfo) => {
     await open(page, testInfo, 'times');
     // the harness's Field draws its "*" with CSS; an aria-hidden marker inside the label must not count either

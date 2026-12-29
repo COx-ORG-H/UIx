@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  dateOrder, datePattern, formatDateKey, isValidDateKey, joinDateTime, parseDateInput, splitDateTime, timeZoneName,
+  dateOrder, datePattern, formatDateKey, isValidDateKey, joinDateTime, parseDateInput, splitDateTime,
 } from './date-field-model.ts';
 
 test('isValidDateKey accepts only real calendar days', () => {
@@ -81,15 +81,4 @@ test('splitDateTime and joinDateTime keep the datetime-local shape', () => {
   assert.equal(joinDateTime('2026-11-22', ''), '2026-11-22T00:00');
   assert.equal(joinDateTime('2026-11-22', '', '09:00'), '2026-11-22T09:00');
   assert.equal(joinDateTime(null, '14:30'), null);
-});
-
-test('timeZoneName names the zone on that day, and survives an unknown zone', () => {
-  assert.equal(timeZoneName('UTC', '2026-11-22', 'en-US'), 'UTC');
-  // Vienna is on summer time in July and winter time in November.
-  const summer = timeZoneName('Europe/Vienna', '2026-07-01', 'en-GB');
-  const winter = timeZoneName('Europe/Vienna', '2026-11-22', 'en-GB');
-  assert.notEqual(summer, winter);
-  assert.match(summer, /CEST|GMT\+2/);
-  assert.match(winter, /CET|GMT\+1/);
-  assert.equal(timeZoneName('Not/AZone', '2026-11-22', 'en'), 'Not/AZone');
 });

@@ -642,7 +642,7 @@ export type {
   DateInputProblem, DatePickerLabels, DatePickerProps, DateTimePickerLabels, DateTimePickerProps,
 } from './components/DatePicker.js';
 export {
-  dateOrder, datePattern, formatDateKey, isValidDateKey, joinDateTime, parseDateInput, splitDateTime, timeZoneName,
+  dateOrder, datePattern, formatDateKey, isValidDateKey, joinDateTime, parseDateInput, splitDateTime,
 } from './date-field-model.js';
 export type { DatePart } from './date-field-model.js';
 export { TimePicker, DEFAULT_TIME_PICKER_LABELS } from './components/TimePicker.js';
@@ -653,7 +653,7 @@ export {
 export {
   addCalendarDays, addCalendarMonths, addZonedDays, buildMonthGrid, cachedDateTimeFormat, enumerateDateKeys, enumerateDateSpan,
   isDateInRange, isDateUnavailable, packLanes, rankOverflow, selectRangeDate, startOfMonth,
-  toDateKey, zonedDateKey, zonedDateSpan, zonedDayBounds, zonedDaySpan, zonedHourSlots, zonedTimeOfDay,
+  timeZoneName, toDateKey, zonedDateKey, zonedDateSpan, zonedDayBounds, zonedDaySpan, zonedHourSlots, zonedTimeOfDay,
 } from './calendar-model.js';
 export type {
   CalendarDay, CalendarWeekday, DateRangeValue, LaneCluster, LaneInterval, LanePlacement, PackedLanes, PackLanesOptions,
