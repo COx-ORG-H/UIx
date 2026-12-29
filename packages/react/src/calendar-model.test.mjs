@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   addCalendarMonths, addZonedDays, buildMonthGrid, cachedDateTimeFormat, enumerateDateKeys, enumerateDateSpan,
   isDateInRange, packLanes, rankOverflow, selectRangeDate, zonedDateKey, zonedDateSpan, zonedDayBounds, zonedDaySpan,
-  zonedHourSlots,
+  timeZoneName, zonedHourSlots,
 } from './calendar-model.ts';
 
 const HOUR = 3_600_000;
@@ -311,4 +311,30 @@ test('rankOverflow: stable sort with the comparator, first n visible, hidden cou
   assert.deepEqual(rankOverflow(items, () => 0, 10), { visible: items, hidden: 0 });
   assert.deepEqual(rankOverflow(items, () => 0, 0), { visible: [], hidden: 5 });
   assert.throws(() => rankOverflow(items, () => 0, -1), RangeError);
+});
+
+test('timeZoneName names the zone on that day, and survives an unknown zone', () => {
+  assert.equal(timeZoneName('UTC', '2026-11-22', 'en-US'), 'UTC');
+  // Vienna is on summer time in July and winter time in November.
+  const summer = timeZoneName('Europe/Vienna', '2026-07-01', 'en-GB');
+  const winter = timeZoneName('Europe/Vienna', '2026-11-22', 'en-GB');
+  assert.notEqual(summer, winter);
+  assert.match(summer, /CEST|GMT\+2/);
+  assert.match(winter, /CET|GMT\+1/);
+  assert.equal(timeZoneName('Not/AZone', '2026-11-22', 'en'), 'Not/AZone');
+});
+
+test('zone labels use the exact wall minute and never choose a side of a gap or fold', () => {
+  const berlin = (value) => timeZoneName('Europe/Berlin', value, 'de-DE');
+  assert.equal(berlin('2026-03-29T01:59'), 'MEZ');
+  assert.equal(berlin('2026-03-29T02:00'), 'Europe/Berlin');
+  assert.equal(berlin('2026-03-29T03:00'), 'MESZ');
+  assert.equal(berlin('2026-10-25T01:59'), 'MESZ');
+  assert.equal(berlin('2026-10-25T02:59'), 'Europe/Berlin');
+  assert.equal(berlin('2026-10-25T03:00'), 'MEZ');
+  assert.equal(berlin('2026-03-29'), 'Europe/Berlin', 'a date alone has two possible offsets');
+  assert.equal(timeZoneName('Etc/GMT-3', '2026-03-29T00:30', 'en-GB'), 'GMT+3');
+  assert.equal(timeZoneName('Australia/Lord_Howe', '2026-10-04T02:15', 'en-GB'), 'Australia/Lord_Howe');
+  assert.match(timeZoneName('Australia/Lord_Howe', '2026-10-04T02:30', 'en-GB'), /GMT\+11|LHDT/);
+  assert.equal(timeZoneName('Not/AZone', '2026-10-25T14:00', 'en'), 'Not/AZone');
 });
