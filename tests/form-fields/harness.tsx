@@ -138,9 +138,14 @@ function Times() {
       <Field label="Quiet hours start (en-US)">
         <TimePicker id="quiet" value={quiet} onValueChange={setQuiet} locale="en-US" />
       </Field>
-      <Field label="Geplanter Start">
-        <DateTimePicker id="due" value={due} onValueChange={setDue} locale="de" timeZone="Europe/Vienna" today="2026-11-10" />
-      </Field>
+      <form id="due-form" onSubmit={(event) => {
+        event.preventDefault();
+        window.__posted.due = new FormData(event.currentTarget).getAll('due').map(String);
+      }}>
+        <Field label="Geplanter Start">
+          <DateTimePicker id="due" name="due" value={due} onValueChange={setDue} locale="de" timeZone="Europe/Vienna" today="2026-11-10" />
+        </Field>
+      </form>
       <Field label="Disabled"><TimePicker id="time-off" value="12:00" onValueChange={() => {}} disabled /></Field>
       <div><Button id="open-time-drawer" onClick={() => setDrawer(true)}>Edit calendar</Button></div>
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="Business calendar">

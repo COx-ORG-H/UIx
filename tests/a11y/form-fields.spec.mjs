@@ -351,6 +351,27 @@ test.describe('TimePicker (HAR-1835)', () => {
     await expect(time).toHaveValue('14:15');
   });
 
+  test('native submission focuses the refused part and posts only a corrected timestamp', async ({ page }, testInfo) => {
+    await open(page, testInfo, 'times');
+    const form = page.locator('#due-form');
+    const time = form.getByRole('textbox', { name: 'Geplanter Start, time' });
+    const date = form.locator('#due');
+    for (const [input, draft, correction] of [[time, '99:99', '15:30'], [date, '31.02.2026', '26.10.2026']]) {
+      await input.fill(draft);
+      await input.press('Tab');
+      await form.evaluate((el) => el.requestSubmit());
+      await expect(input).toBeFocused();
+      await expect(input).toHaveAttribute('aria-invalid', 'true');
+      await expect(form.getByRole('alert')).toHaveText(await input.evaluate((el) => el.validationMessage));
+      expect(await page.evaluate(() => window.__posted.due)).toBeUndefined();
+      await input.fill(correction);
+      await input.press('Enter');
+      await expect(form.getByRole('alert')).toHaveCount(0);
+    }
+    await form.evaluate((el) => el.requestSubmit());
+    expect(await page.evaluate(() => window.__posted.due)).toEqual(['2026-10-26T15:30']);
+  });
+
   test('inside a modal Drawer the list is in the top layer, not clipped; Escape closes only the list', async ({ page }, testInfo) => {
     await open(page, testInfo, 'times');
     await page.locator('#open-time-drawer').click();

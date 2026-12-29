@@ -25,7 +25,7 @@ let dom;
 let createRoot;
 let ui;
 const OPEN = 'data-test-popover-open';
-const EXPOSED = ['window', 'document', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'IntersectionObserver', 'HTMLInputElement', 'IS_REACT_ACT_ENVIRONMENT'];
+const EXPOSED = ['window', 'document', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'IntersectionObserver', 'HTMLInputElement', 'Element', 'IS_REACT_ACT_ENVIRONMENT'];
 const expose = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 
 before(async () => {
@@ -39,6 +39,7 @@ before(async () => {
   expose('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   expose('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
   expose('HTMLInputElement', window.HTMLInputElement);
+  expose('Element', window.Element);
   expose('IS_REACT_ACT_ENVIRONMENT', true);
   // Native Popover API (not in jsdom), with the `toggle` event the fields listen to.
   const el = window.HTMLElement.prototype;
@@ -169,6 +170,7 @@ test('DatePicker refuses text that is not a date, or a date that cannot be chose
   assert.equal(v.input().getAttribute('aria-invalid'), 'true');
   assert.equal(v.error().getAttribute('role'), 'alert');
   assert.equal(v.error().textContent.trim(), 'Enter a date as DD.MM.YYYY.');
+  assert.equal(v.input().validationMessage, v.error().textContent);
   assert.ok(v.input().getAttribute('aria-describedby').split(' ').includes(v.error().id));
   assert.equal(v.input().value, '31.02.2026', 'the draft stays as typed');
   assert.deepEqual(v.problems, ['format']);
@@ -447,6 +449,70 @@ test('DateTimePicker splits one value into a date, a time and the zone they are 
   const summer = mountDateTime({ value: '2026-07-01T09:00', 'aria-label': 'Starts' });
   assert.match(summer.zone().querySelector('[aria-hidden="true"]').textContent, /^(CEST|GMT\+2)$/, 'the zone name follows the chosen day');
   summer.unmount();
+});
+
+test('DateTimePicker blocks stale native submissions until both drafts recover', () => {
+  const problems = [];
+  const submits = [];
+  const v = mountDateTime({
+    name: 'starts', value: '2026-10-26T14:00', min: '2026-10-01', 'aria-label': 'Starts',
+    onInputProblem: (problem) => problems.push(problem),
+    timeLabels: { invalidTime: 'Use {example}.' },
+  }, (child) => h('form', { onSubmit(event) {
+    event.preventDefault();
+    submits.push(new window.FormData(event.currentTarget).get('starts'));
+  } }, child));
+  const form = v.date().form;
+  const submit = () => act(() => form.requestSubmit());
+  const checkError = (input, message) => {
+    assert.equal(input.getAttribute('aria-invalid'), 'true');
+    assert.equal(input.validationMessage, message);
+    const ids = input.getAttribute('aria-describedby').split(' ');
+    const alert = ids.map((id) => document.getElementById(id)).find((el) => el.role === 'alert');
+    assert.equal(alert?.textContent, message);
+    submit();
+    assert.equal(form.checkValidity(), false);
+    assert.deepEqual(submits, [], 'never submit the previous timestamp');
+  };
+  act(() => v.time().focus());
+  type(v.time(), '99:99');
+  assert.equal(key(v.time(), 'Enter'), false);
+  assert.equal(focused(), v.time());
+  checkError(v.time(), 'Use 14:30.');
+  assert.deepEqual(problems, ['format']);
+  blur(v.date());
+  type(v.date(), '30/09/2026');
+  blur(v.date());
+  checkError(v.date(), 'That date is not available.');
+  type(v.date(), '27/10/2026');
+  blur(v.date());
+  assert.deepEqual(problems, ['format', 'unavailable', 'format']);
+  checkError(v.time(), 'Use 14:30.');
+  type(v.time(), '15:30');
+  key(v.time(), 'Enter');
+  assert.equal(problems.at(-1), null);
+  assert.equal(form.checkValidity(), true);
+  type(v.date(), '31/02/2026');
+  submit(); // programmatic submission can precede blur
+  checkError(v.date(), 'Enter a date as DD/MM/YYYY.');
+  type(v.time(), '99:99');
+  blur(v.time());
+  type(v.time(), '16:30');
+  blur(v.time());
+  assert.equal(problems.at(-1), 'format', 'fixing the time leaves the invalid date');
+  checkError(v.date(), 'Enter a date as DD/MM/YYYY.');
+  type(v.date(), '28/10/2026');
+  key(v.date(), 'Enter');
+  assert.equal(problems.at(-1), null);
+  assert.equal(v.host.querySelector('[role="alert"]'), null);
+  assert.equal(form.checkValidity(), true);
+  submit();
+  type(v.date(), '');
+  blur(v.date());
+  assert.equal(form.checkValidity(), true, 'the optional field can be empty');
+  submit();
+  assert.deepEqual(submits, ['2026-10-28T16:30', '']);
+  v.unmount();
 });
 
 test('DateTimePicker: changing either part reports the whole value', () => {

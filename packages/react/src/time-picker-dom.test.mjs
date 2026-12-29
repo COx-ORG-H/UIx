@@ -12,7 +12,7 @@ let dom;
 let createRoot;
 let ui;
 const OPEN = 'data-test-popover-open';
-const EXPOSED = ['window', 'document', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'IntersectionObserver', 'HTMLInputElement', 'IS_REACT_ACT_ENVIRONMENT'];
+const EXPOSED = ['window', 'document', 'navigator', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'IntersectionObserver', 'HTMLInputElement', 'Element', 'IS_REACT_ACT_ENVIRONMENT'];
 const expose = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 
 before(async () => {
@@ -26,6 +26,7 @@ before(async () => {
   expose('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   expose('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
   expose('HTMLInputElement', window.HTMLInputElement);
+  expose('Element', window.Element);
   expose('IS_REACT_ACT_ENVIRONMENT', true);
   const el = window.HTMLElement.prototype;
   const toggle = (target, newState) => { const event = new window.Event('toggle'); event.newState = newState; target.dispatchEvent(event); };
@@ -115,6 +116,7 @@ test('typed text is read on blur and on Enter; a bad one says why and keeps the 
   type(v.input(), '7.5');
   assert.equal(key(v.input(), 'Enter'), false, 'Enter on a changed draft is the field’s');
   assert.equal(v.error().textContent, 'Enter a time like 14:30.');
+  assert.equal(v.input().validationMessage, v.error().textContent);
   assert.equal(v.input().getAttribute('aria-invalid'), 'true');
   assert.ok(v.input().getAttribute('aria-describedby').includes(v.error().id));
   assert.deepEqual(v.problems, ['format']);
@@ -122,6 +124,7 @@ test('typed text is read on blur and on Enter; a bad one says why and keeps the 
   type(v.input(), '');
   blur(v.input());
   assert.equal(v.changes.at(-1), null, 'an emptied field clears the value');
+  assert.equal(v.input().checkValidity(), true);
   assert.equal(v.error(), null);
   assert.equal(key(v.input(), 'Enter'), true, 'an unchanged field leaves Enter to the form');
   v.unmount();

@@ -10,6 +10,7 @@ import type { Placement } from '../overlay-position.js';
 import {
   formatTimeKey, isOvernightRange, isTimeOutOfRange, isValidTimeKey, parseTimeInput, stepTime, timePartEnds, timeSlots, timeToMinutes,
 } from '../time-field-model.js';
+import { usePickerProblem } from '../use-picker-problem.js';
 import { useFieldPopover } from './DateFieldParts.js';
 import { Popover } from './Popover.js';
 
@@ -132,12 +133,13 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
   const shownHour12 = hour12 ?? (locale || mounted ? undefined : false);
   const format = (time: string) => formatTimeKey(time, shownLocale, shownHour12);
   const [text, setText] = useState(() => (current ? format(current) : ''));
-  const [problem, setProblemState] = useState<TimeInputProblem | null>(null);
-  const reported = useRef<TimeInputProblem | null>(null);
-  const setProblem = (next: TimeInputProblem | null) => {
-    if (next !== reported.current) { reported.current = next; onInputProblem?.(next); }
-    setProblemState(next);
-  };
+  const example = format(min && isValidTimeKey(min) && min > '14:30' ? min : '14:30');
+  const message = (problem: TimeInputProblem) =>
+    problem === 'format'
+      ? fillLabel(labels.invalidTime, { example })
+      : problem === 'outside' ? fillLabel(labels.outside, { min: format(min ?? ''), max: format(max ?? '') })
+        : problem === 'early' ? fillLabel(labels.tooEarly, { min: format(min ?? '') }) : fillLabel(labels.tooLate, { max: format(max ?? '') });
+  const { problem, setProblem, onInvalid } = usePickerProblem(inputRef, message, onInputProblem);
   // A new value (or locale) rewrites the field; a refused draft stays as typed until then.
   useEffect(() => {
     setText(current ? format(current) : '');
@@ -148,26 +150,25 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
   const { open, show, hide, triggerProps } = useFieldPopover(popoverId, () => inputRef.current?.focus({ preventScroll: true }), onOpenChange);
   const locked = !!disabled || !!readOnly;
 
-  /** Read the typed text. Returns whether the field is now in a good state. */
-  const commit = (): boolean => {
-    const typed = text.trim();
-    if (!typed) {
-      setProblem(null);
-      if (text) setText('');
-      if (value !== null) onValueChange(null);
-      return true;
-    }
-    if (current && typed === format(current)) { setProblem(null); return true; }
+  const read = (draft: string): { value: string | null; problem: TimeInputProblem | null } => {
+    const typed = draft.trim();
+    if (!typed) return { value: null, problem: null };
+    if (current && typed === format(current)) return { value: current, problem: null };
     const parsed = parseTimeInput(typed, locale);
-    if (!parsed) { setProblem('format'); return false; }
+    if (!parsed) return { value: null, problem: 'format' };
     if (isTimeOutOfRange(parsed, min, max)) {
-      setProblem(isOvernightRange(min, max) ? 'outside' : min && isValidTimeKey(min) && parsed < min ? 'early' : 'late');
-      return false;
+      const problem = isOvernightRange(min, max) ? 'outside' : min && isValidTimeKey(min) && parsed < min ? 'early' : 'late';
+      return { value: null, problem };
     }
-    setProblem(null);
-    setText(format(parsed));
-    if (parsed !== value) onValueChange(parsed);
-    return true;
+    return { value: parsed, problem: null };
+  };
+
+  const commit = () => {
+    const next = read(text);
+    setProblem(next.problem);
+    if (next.problem) return;
+    setText(next.value ? format(next.value) : '');
+    if (next.value !== value) onValueChange(next.value);
   };
 
   /** Set a time from a key or the list: the field shows it at once. */
@@ -234,7 +235,6 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
 
   const describedBy = [ariaDescribedBy, problem ? errorId : undefined].filter(Boolean).join(' ') || undefined;
   const isInvalid = !!invalid || !!problem || ariaInvalid === true || ariaInvalid === 'true';
-  const example = format(min && isValidTimeKey(min) && min > '14:30' ? min : '14:30');
 
   return <div
     ref={anchorRef} className={cx('uix-date-picker', 'uix-time-picker', size === 'sm' && 'uix-date-picker--sm', className)} style={style}
@@ -261,7 +261,11 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
         disabled={disabled} readOnly={readOnly} required={required}
         aria-label={ariaLabel} aria-labelledby={ariaLabelledBy} aria-describedby={describedBy}
         aria-invalid={isInvalid || undefined} aria-required={ariaRequired}
-        onChange={(event) => { setText(event.target.value); if (problem) setProblem(null); }}
+        onChange={(event) => {
+          setText(event.target.value);
+          setProblem(read(event.target.value).problem, false);
+        }}
+        onInvalid={onInvalid}
         onBlur={() => { if (!locked) commit(); }}
         onKeyDown={onInputKeyDown}
       />
@@ -273,10 +277,7 @@ export const TimePicker = forwardRef<HTMLInputElement, TimePickerProps>(function
     </div>
     {name && <input type="hidden" name={name} value={current ?? ''} disabled={disabled} />}
     {problem && <span id={errorId} className="uix-field__error uix-date-picker__error" role="alert">
-      {problem === 'format'
-        ? fillLabel(labels.invalidTime, { example })
-        : problem === 'outside' ? fillLabel(labels.outside, { min: format(min ?? ''), max: format(max ?? '') })
-          : problem === 'early' ? fillLabel(labels.tooEarly, { min: format(min ?? '') }) : fillLabel(labels.tooLate, { max: format(max ?? '') })}
+      {message(problem)}
     </span>}
     <Popover
       id={popoverId} anchor={anchorRef} placement={placement} className="uix-time-picker__popover"
