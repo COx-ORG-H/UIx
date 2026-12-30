@@ -41,6 +41,11 @@
       "gzip": 1375,
       "brotli": 1162
     },
+    "styles/components/as-of.css": {
+      "raw": 680,
+      "gzip": 374,
+      "brotli": 320
+    },
     "styles/components/attachment.css": {
       "raw": 2516,
       "gzip": 763,
@@ -227,9 +232,9 @@
       "brotli": 2874
     },
     "styles/components/form.css": {
-      "raw": 6075,
-      "gzip": 1746,
-      "brotli": 1440
+      "raw": 7215,
+      "gzip": 1990,
+      "brotli": 1651
     },
     "styles/components/heartbeat.css": {
       "raw": 1020,
@@ -347,9 +352,9 @@
       "brotli": 2328
     },
     "styles/components/notification-center.css": {
-      "raw": 1254,
-      "gzip": 490,
-      "brotli": 386
+      "raw": 4895,
+      "gzip": 1343,
+      "brotli": 1119
     },
     "styles/components/org-chart.css": {
       "raw": 13926,
@@ -437,9 +442,9 @@
       "brotli": 612
     },
     "styles/components/save-status.css": {
-      "raw": 2496,
-      "gzip": 963,
-      "brotli": 804
+      "raw": 2859,
+      "gzip": 1035,
+      "brotli": 858
     },
     "styles/components/scheduling-calendar.css": {
       "raw": 65501,
@@ -545,6 +550,11 @@
       "raw": 4563,
       "gzip": 1669,
       "brotli": 1406
+    },
+    "styles/components/task-checklist.css": {
+      "raw": 3538,
+      "gzip": 811,
+      "brotli": 663
     },
     "styles/components/task-tray.css": {
       "raw": 10192,

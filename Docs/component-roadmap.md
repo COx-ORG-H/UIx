@@ -1,7 +1,9 @@
 # UIx component roadmap — canonical coverage map
 
+Checked against packages/react/src/index.ts at 88eb5a0 on 2026-12-30.
+
 This is the **canonical** source of truth for UIx component coverage: one row per CSS component file
-in `packages/tokens/styles/components/*.css` (80 files at HEAD), mapped to its `@tensor_1/react`
+in `packages/tokens/styles/components/*.css` (119 files at HEAD), mapped to its `@tensor_1/react`
 export (if any), maturity, and a11y-review status. When you add or promote a component, update this
 table — do not re-maintain a parallel "backlog" list elsewhere.
 
@@ -30,7 +32,8 @@ table — do not re-maintain a parallel "backlog" list elsewhere.
 |---|---|---|---|---|---|
 | Alert | alert.css | ✓ `Alert` | Stable | no | Feedback banner; `AlertTone`. HAR-5577: `tone="attention"` (the attention orange, not the warning amber; a flag icon; only the icon carries the tone). |
 | AppShell | app-shell.css | ✓ `AppShell` | Stable | no | `nav` full/rail/hidden tiers, `focus` mode, `mainBleed`. HAR-1815: `layout="viewport"` (frameless, `100dvh`, no top-bar row, one column under 40rem). HAR-1371: `navHotkey`, `navTierStorageKey`, `defaultNav`/`onNavChange`, `phoneNav="drawer"`. |
-| Attachment | attachment.css | absent | Planned | no | Planned wrapper (presentational). |
+| AsOf | as-of.css | ✓ `AsOf` | Beta | no | HAUSx HAR-3718: "data as of a date" line composing `RelativeTime` and an attention-toned stale `StatusPill`; `UixLabelsProvider` `asOf`. |
+| Attachment | attachment.css | ✓ `Attachment` | Beta | no | Exported (checked at 01d93ae). Also `AttachmentList`. |
 | AuditLog | audit-log.css | ✓ `AuditLog` | Beta | no | HAR-987 (MEDx S50, POSx PRT-01): entries (actor, labelled action + target, relative + exact time, Details), period / person / action filters over `FilterEditor`, keyset "Show older entries", reload in a `BusyRegion`, first-load / empty / filtered-empty / error / forbidden states. |
 | Avatar | avatar.css | ✓ `Avatar` | Stable | no | Also `AvatarGroup`, `UserChip`. 2.36.0 (HAR-1374): `presence` (`online`, `busy`, `away`, `offline`: a shape and a colour, the state in text), `PresenceDot`; the dot is no longer clipped by the avatar. |
 | BrandProfiles | brand-profiles.css | ✓ `BrandProfiles` | Beta | no | Serializable brand editor; also `BrandProfileEditor`, apply/restore helpers. |
@@ -63,9 +66,9 @@ table — do not re-maintain a parallel "backlog" list elsewhere.
 | EditorialHome | editorial-home.css | ✓ `PageIntro` | Beta | no | Editorial-home kit (INTRA-04): family `SectionHead`, `NoticeQueue`, `FeaturedStage`, `FeaturedRundown(Item)`, `NewsLead`, `ContentList(Item)`, `ResourceGrid`, `StatLine`, `EventRow`, `StatusRow`. Ported from the approved TENSOR intranet prototype; landed 2.8.0. HAR-2030: `SearchBar` renders `.uix-searchbar` (label, icon, clear, Enter / Escape, `md` / `lg`, submit button). HAR-1370: `EventRow` `weekday`, `year`, `time` in the tile, `dateTime` (a `<time>`), `media` (a 4:3 thumbnail, under the text on a phone). |
 | DisplayPreferences | display-preferences.css | ✓ `DisplayPreferences` | Beta | no | HAR-1372: also `ThemeSwitcher`, `useDisplayPreferences`, `displayPreferencesScript`; the tokens read `data-contrast`, `data-text-scale`, `data-motion`, `data-transparency`, `data-density` on `<html>`. |
 | Drawer | drawer.css | ✓ `Drawer` | Stable | no | Overlay. HAR-2029: `dirty` asks "Discard changes?" (anchored, focus on Keep editing) on Escape, ×, backdrop and `DialogClose`; `pending` blocks them. |
-| FileUpload | file-upload.css | absent | Planned | no | Planned wrapper (interactive — needs real logic). |
+| FileUpload | file-upload.css | ✓ `FileUpload` | Beta | no | Exported (checked at 01d93ae). |
 | Flow | flow.css | ✓ `Flow` | Beta | no | Also `FlowNode`; presentational graph shell with explicit state text and consumer-owned geometry. |
-| Form | form.css | ✓ `Field` | Stable | no | Also `ToggleRow`; `FormGrid`/`Fieldset` still planned. Forms error recovery (UIx enterprise UX study, First five #2; spec `archive/UIx/Docs/specs/2026-11-20-form-errors.md`): `ErrorSummary` over `.uix-validation-summary`, `useFormErrors`, `useErrorTitle` / `errorTitle`, `Field` `errorAnnounce` / `errorPrefix`, `useLeaveGuard`, `ConflictNotice` + `mergeRecordConflict`. Follow-ups: SaveStatus dirty / offline states, a submit-error taxonomy, Alert side actions at 320 px. |
+| Form | form.css | ✓ `Field` | Stable | no | Also `ToggleRow`, `Fieldset` and `FormGrid` / `FormGrid.Item` (PERSOx HAR-4236). Forms error recovery (UIx enterprise UX study, First five #2; spec `archive/UIx/Docs/specs/2026-11-20-form-errors.md`): `ErrorSummary` over `.uix-validation-summary`, `useFormErrors`, `useErrorTitle` / `errorTitle`, `Field` `errorAnnounce` / `errorPrefix`, `useLeaveGuard`, `ConflictNotice` + `mergeRecordConflict`. Follow-ups: SaveStatus dirty state (`queued` landed in HAR-3761), a submit-error taxonomy, Alert side actions at 320 px. |
 | Heartbeat | heartbeat.css | ✓ `Heartbeat` | Beta | no | The pulsing status dot (`live`, `idle`, `warning`, `danger`), decorative unless labelled; also `LiveIndicator` (dot + state text). Landed 2.32.0 (HAR-1606). |
 | Inbox | inbox.css | ✓ `Inbox` | Beta | no | Also `InboxList`, `InboxItem`, `InboxDetail`. ITSM capability; recently landed. |
 | Icon | icon.css | ✓ `Icon` (`@tensor_1/react/icons`) | Beta | no | 237 Lucide glyphs (ISC) as tree-shakeable `<Name>Icon` components plus a name-based `Icon`; sized by `--uix-icon-*`, decorative unless labelled. Landed 2.29.0 (HAR-996). |
@@ -84,7 +87,7 @@ table — do not re-maintain a parallel "backlog" list elsewhere.
 | Meter | meter.css | ✓ `Meter` | Beta | no | `MeterTone`. Recently landed. |
 | MetricInput | metric-input.css | ✓ `MetricInput` | Beta | no | Formatted numeric input with unit and bounded step controls. |
 | Modal | modal.css | ✓ `Modal` | Stable | no | Overlay; `useDialog` hook; also generic `ConfirmDialog` and `PromptDialog`. HAR-2029: `dirty` / `pending` as on Drawer, and `DialogClose`. `closeButton={false}`. `SessionTimeout` + `useSessionTimeout` (UIx enterprise UX study #24; WCAG 2.2.1 / 2.2.6): warning with a countdown, Stay / Sign out, drafts kept at the end. Follow-up: sharing one session's clock across tabs. |
-| NotificationCenter | notification-center.css | absent | Planned | no | Planned wrapper (presentational). |
+| NotificationCenter | notification-center.css | ✓ `NotificationCenter` | Beta | no | PERSOx HAR-4196: bell trigger with host-owned unread count badge (`99+` cap), non-modal dialog panel, arrow-key navigation, Escape focus return, error/loading/empty states, full-width phone layout below 480 px; `UixLabelsProvider` `notificationCenter`. |
 | OrgChart | org-chart.css | ✓ `OrgChart` | Beta | no | Reporting lines as a top-down chart of person cards (photo or initials, name, title, team, location, direct-report count as the expand control); `loadChildren` on expand with loading and retry rows, `revealId` for search, leaf rows stacked, zoom / Fit / pan, an indented list below 48rem of its own width; WAI-ARIA tree keys that follow the picture. `OrgChartNode`, `OrgChartLabels`. Landed with HAR-1807. |
 | PageHeader | page-header.css | ✓ `PageHeader` | Stable | no | Layout header. HAR-1815: `size="display"`, the staff type preset. |
 | Pagination | pagination.css | ✓ `Pagination` | Stable | no | Data-display control. HAR-5577: the cursor `summary` is a polite live region (`announceSummary={false}` when something around it announces). |
@@ -118,6 +121,7 @@ table — do not re-maintain a parallel "backlog" list elsewhere.
 | DataWorkspace | data-workspace.css | ✓ `DataWorkspace` | Beta | no | HAR-1388, ADR-0005: the generic presentation half of the products' data tables over Table / TableWrap refreshing / SavedViewMenu / ViewMenu / Chip + FilterEditor / SearchBar / BulkBar / Menu / Pagination; the product keeps registry, URL state, fetching, PII. Action panel (2026-11-20, roadmap #10): `getRowActions` — Enter runs the row's primary action, Ctrl/⌘+K opens an `ActionPanel` anchored to the row (every action with its keys, searchable, destructive last and confirmed or undoable), a second press reaches the palette; row keys in the rows' scope; also `ActionPanelScope` for any item. HAR-5577: `flush`, column `size` (`'grow'` or `'fit'`) (fit measured in a fixed layout and re-measured on resize, font load and content change), the pager range announced by one live region that stays mounted through loading. |
 | Tabs | tabs.css | ✓ `Tabs` | Stable | no | Also `Tab`. |
 | TagInput | tag-input.css | ✓ `TagInput` | Beta | no | Type-to-add chips (Enter, comma, paste), suggestions in a top-layer list, refusals with a reason (duplicate, `validate`, `maxTags`), keyboard between the field and the chips, one hidden value per tag. Landed with HAR-1377. |
+| TaskChecklist | task-checklist.css | ✓ `TaskChecklist` | Beta | no | PERSOx HAR-4186: structured task list with consumer-owned state pills, overdue warning pill, assignee, due date, evidence, read-only system marker, 44 px action buttons, and polite live progress line; `UixLabelsProvider` `taskChecklist`. |
 | TaskTray | task-tray.css | ✓ `TaskTray` | Alpha | no | Background-task tray (phone-OS study, Tier 1 item 5; spec `archive/UIx/Docs/specs/2026-11-20-task-tray.md`): a pill counting running tasks that opens into a list with step, progress, Cancel and a result action. Also the imperative store `tasks` (`start`/`run`, `createTaskStore`, `createTaskApi`). Follow-ups: an inline placement for a top bar; the Toaster above the tray at phone width. |
 | Textarea | textarea.css | ✓ `Textarea` | Stable | no | Form primitive. |
 | Timeline | timeline.css | ✓ `Timeline` | Beta | no | Also `TimelineItem`. Recently landed. |
@@ -134,10 +138,7 @@ table — do not re-maintain a parallel "backlog" list elsewhere.
   `RelatedLinks`, `ToggleRow`, `CollapsibleSection`, dialog, table-control, and detail-page React exports have no
   dedicated CSS file of their own (they reuse `comments.css` / `form.css` / `sidebar.css` styling), so they are not
   rows above. They are, however, real exports in `@tensor_1/react` — see `packages/react/src/index.ts`.
-- The **9 currently-planned presentational wrappers** are stepper, reactions, attachment, audit-log,
-  notification-center, sla, heartbeat, media and lightbox (contact-card got its `ContactCard` with HAR-1379). In addition, calendar, file-upload
-  and slider remain Planned; those need real behaviour, not just a class wrapper (tag-input got its `TagInput` with HAR-1377). Kbd, Steps and
-  Menu gained wrappers in 2.27.0 (the UIx reuse remediation, HAR-1346).
+- The **5 remaining planned wrappers** are `calendar`, `media`, `reactions`, `slider`, and `stepper` (all previously planned wrappers — `attachment`, `audit-log`, `contact-card`, `file-upload`, `heartbeat`, `lightbox`, `notification-center`, `sla`, `tag-input`, `kbd`, `steps`, `menu` — now ship in `@tensor_1/react`).
 
 ## Motion and feedback kit
 

@@ -1173,4 +1173,30 @@ export const hr: UixLabelPack = {
     labelled: '{label}: {text}',
     states: { 'on-track': 'u roku', notice: 'uskoro ističe', warning: 'upozorenje', urgent: 'hitno', breached: 'prekoračeno', paused: 'pauzirano', met: 'ispunjeno' },
   },
+  asOf: {
+    prefix: 'Podaci zaključno s',
+    none: 'Još nema podataka',
+    stale: 'Podaci su zastarjeli',
+  },
+  saveStatus: {
+    saving: 'Spremanje…',
+    saved: 'Spremljeno',
+    failed: 'Nije moguće spremiti',
+    retry: 'Pokušaj ponovno',
+    queued: 'Spremljeno na ovom uređaju, nije poslano ({n})',
+  },
+  taskChecklist: {
+    overdue: 'kasni',
+    readOnly: 'ažurira sustav',
+    evidence: 'dokaz',
+  },
+  notificationCenter: {
+    bell: 'Obavijesti',
+    title: 'Obavijesti',
+    empty: 'Nema obavijesti',
+    error: 'Obavijesti se ne mogu učitati.',
+    retry: 'Pokušaj ponovno',
+    markAllRead: 'Označi sve kao pročitano',
+    unread: 'nepročitano',
+  },
 };

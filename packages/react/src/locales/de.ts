@@ -1050,4 +1050,30 @@ export const de: UixLabelPack = {
     labelled: '{label}: {text}',
     states: { 'on-track': 'im Plan', notice: 'bald fällig', warning: 'Warnung', urgent: 'dringend', breached: 'überschritten', paused: 'pausiert', met: 'eingehalten' },
   },
+  asOf: {
+    prefix: 'Stand vom',
+    none: 'Noch keine Daten',
+    stale: 'Veraltet',
+  },
+  saveStatus: {
+    saving: 'Wird gespeichert…',
+    saved: 'Gespeichert',
+    failed: 'Konnte nicht gespeichert werden',
+    retry: 'Erneut versuchen',
+    queued: 'Auf diesem Gerät gespeichert, nicht gesendet ({n})',
+  },
+  taskChecklist: {
+    overdue: 'Überfällig',
+    readOnly: 'Vom System aktualisiert',
+    evidence: 'Nachweis',
+  },
+  notificationCenter: {
+    bell: 'Benachrichtigungen',
+    title: 'Benachrichtigungen',
+    empty: 'Keine Benachrichtigungen',
+    error: 'Benachrichtigungen konnten nicht geladen werden.',
+    retry: 'Erneut versuchen',
+    markAllRead: 'Alle als gelesen markieren',
+    unread: 'ungelesen',
+  },
 };

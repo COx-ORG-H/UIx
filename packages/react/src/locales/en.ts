@@ -1032,4 +1032,30 @@ export const en: UixLabelPack = {
     labelled: '{label}: {text}',
     states: { 'on-track': 'on track', notice: 'approaching', warning: 'warning', urgent: 'urgent', breached: 'breached', paused: 'paused', met: 'met' },
   },
+  asOf: {
+    prefix: 'Data as of',
+    none: 'No data yet',
+    stale: 'Out of date',
+  },
+  saveStatus: {
+    saving: 'Saving…',
+    saved: 'Saved',
+    failed: 'Could not save',
+    retry: 'Try again',
+    queued: 'Saved on this device, not sent ({n})',
+  },
+  taskChecklist: {
+    overdue: 'Overdue',
+    readOnly: 'Updated by the system',
+    evidence: 'Evidence',
+  },
+  notificationCenter: {
+    bell: 'Notifications',
+    title: 'Notifications',
+    empty: 'No notifications',
+    error: 'Could not load notifications.',
+    retry: 'Try again',
+    markAllRead: 'Mark all as read',
+    unread: 'unread',
+  },
 };

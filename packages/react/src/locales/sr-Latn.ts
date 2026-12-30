@@ -1165,4 +1165,30 @@ export const srLatn: UixLabelPack = {
     labelled: '{label}: {text}',
     states: { 'on-track': 'u roku', notice: 'uskoro ističe', warning: 'upozorenje', urgent: 'hitno', breached: 'prekoračeno', paused: 'pauzirano', met: 'ispunjeno' },
   },
+  asOf: {
+    prefix: 'Podaci zaključno sa',
+    none: 'Još nema podataka',
+    stale: 'Podaci su zastareli',
+  },
+  saveStatus: {
+    saving: 'Čuvanje…',
+    saved: 'Sačuvano',
+    failed: 'Nije moguće sačuvati',
+    retry: 'Pokušaj ponovo',
+    queued: 'Sačuvano na ovom uređaju, nije poslato ({n})',
+  },
+  taskChecklist: {
+    overdue: 'kasni',
+    readOnly: 'ažurira sistem',
+    evidence: 'dokaz',
+  },
+  notificationCenter: {
+    bell: 'Obaveštenja',
+    title: 'Obaveštenja',
+    empty: 'Nema obaveštenja',
+    error: 'Obaveštenja se ne mogu učitati.',
+    retry: 'Pokušaj ponovo',
+    markAllRead: 'Označi sve kao pročitano',
+    unread: 'nepročitano',
+  },
 };

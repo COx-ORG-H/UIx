@@ -65,6 +65,8 @@
 @import "components/spinner.css";
 @import "components/detail-layout.css";
 @import "components/save-status.css";
+@import "components/as-of.css";
+@import "components/task-checklist.css";
 @import "components/task-tray.css";
 @import "components/shortcut-sheet.css";
 @import "components/busy-region.css";

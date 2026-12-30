@@ -380,6 +380,10 @@ export const COMPONENT_SPECIMENS = {
     "route": "examples-crm-itsm",
     "selector": ".uix-notifs"
   },
+  "task-checklist": {
+    "route": "examples-crm-itsm",
+    "selector": ".uix-task-checklist"
+  },
   "pipeline": {
     "route": "examples-workflows-pipelines",
     "selector": ".uix-pipeline"
@@ -524,6 +528,10 @@ export const COMPONENT_SPECIMENS = {
   "relative-time": {
     "route": "examples-utility",
     "selector": "[data-uix-relative-time]"
+  },
+  "as-of": {
+    "route": "examples-data-display",
+    "selector": ".uix-as-of"
   },
   "confirm-dialog": {
     "route": "examples-overlays",

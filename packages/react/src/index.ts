@@ -122,6 +122,10 @@ export type { SwitchProps } from './components/Switch.js';
 
 export { Field } from './components/Field.js';
 export type { FieldProps, FieldAi } from './components/Field.js';
+export { Fieldset } from './components/Fieldset.js';
+export type { FieldsetProps } from './components/Fieldset.js';
+export { FormGrid, FormGridItem } from './components/FormGrid.js';
+export type { FormGridProps, FormGridItemProps, FormGridComponent } from './components/FormGrid.js';
 export { ErrorSummary, DEFAULT_ERROR_SUMMARY_LABELS, errorTitle, useErrorTitle } from './components/ErrorSummary.js';
 export type { ErrorSummaryItem, ErrorSummaryLabels, ErrorSummaryProps } from './components/ErrorSummary.js';
 export { useFormErrors } from './hooks/useFormErrors.js';
@@ -316,6 +320,14 @@ export type { AiGeneration, AiGenerationOptions } from './ai-announcer.js';
 // Background-task tray: tasks.start(…) / tasks.run(…) and the pill that lists them
 export { TaskTray } from './components/TaskTray.js';
 export type { TaskTrayProps, TaskTrayLabels } from './components/TaskTray.js';
+export { TaskChecklist, DEFAULT_TASK_CHECKLIST_LABELS } from './components/TaskChecklist.js';
+export type {
+  TaskChecklistProps, TaskChecklistLabels, ChecklistTask, ChecklistTaskAction, ChecklistTaskActionId, ChecklistTaskTone,
+} from './components/TaskChecklist.js';
+export { NotificationCenter, DEFAULT_NOTIFICATION_CENTER_LABELS } from './components/NotificationCenter.js';
+export type {
+  NotificationCenterProps, NotificationCenterItem, NotificationCenterLabels,
+} from './components/NotificationCenter.js';
 export { tasks, createTaskStore, createTaskApi } from './task-store.js';
 export type {
   TaskApi, TaskStore, TaskRecord, TaskStatus, TaskHandle, TaskAction, TaskProgress, TaskStartOptions,
@@ -419,6 +431,8 @@ export type {
 
 export { RelativeTime } from './components/RelativeTime.js';
 export type { RelativeTimeProps, RelativeTimeFormatContext } from './components/RelativeTime.js';
+export { AsOf, DEFAULT_AS_OF_LABELS } from './components/AsOf.js';
+export type { AsOfProps, AsOfLabels } from './components/AsOf.js';
 // SLA clock: time left, thresholds, pause, breach (roadmap #17); the model sorts a queue column
 export { SlaTimer, DEFAULT_SLA_TIMER_LABELS } from './components/SlaTimer.js';
 export type { SlaTimerProps, SlaTimerLabels, SlaTimerLabelOverrides } from './components/SlaTimer.js';

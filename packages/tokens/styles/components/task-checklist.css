@@ -1,0 +1,115 @@
+/* uix task checklist — structured checklist with status pills, overdue warning, evidence and
+ * touch-sized row actions (PERSOx HAR-4186). Depends only on --uix-* tokens. */
+@layer uix.components {
+  .uix-task-checklist {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--uix-space-3);
+    min-inline-size: 0;
+  }
+  .uix-task-checklist__progress {
+    margin: 0;
+    font-size: var(--uix-text-meta);
+    line-height: var(--uix-leading-meta);
+    font-weight: 600;
+    color: var(--uix-text-hushed);
+  }
+  .uix-task-checklist__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-inline-size: 0;
+    background: var(--uix-surface);
+    border: 1px solid var(--uix-border);
+    border-radius: var(--uix-radius-lg);
+    overflow: hidden;
+  }
+  .uix-task-checklist__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--uix-space-3);
+    padding: var(--uix-space-3) var(--uix-space-4);
+    border-block-end: 1px solid var(--uix-border);
+    min-inline-size: 0;
+  }
+  .uix-task-checklist__row:last-child { border-block-end: 0; }
+  .uix-task-checklist__row[data-overdue] { border-inline-start: 3px solid var(--uix-warning); }
+  .uix-task-checklist__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--uix-space-1);
+    flex: 1 1 min(16rem, 100%);
+    min-inline-size: 0;
+  }
+  .uix-task-checklist__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--uix-space-2);
+    min-inline-size: 0;
+  }
+  .uix-task-checklist__title {
+    font-size: var(--uix-text-body);
+    line-height: var(--uix-leading-body);
+    font-weight: 500;
+    color: var(--uix-text);
+    overflow-wrap: anywhere;
+  }
+  .uix-task-checklist__badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--uix-space-1);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .uix-task-checklist__overdue { flex-shrink: 0; }
+  .uix-task-checklist__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--uix-space-1) var(--uix-space-3);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    font-size: var(--uix-text-meta);
+    line-height: var(--uix-leading-meta);
+    color: var(--uix-text-muted);
+  }
+  .uix-task-checklist__assignee { color: var(--uix-text-hushed); min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+  .uix-task-checklist__due { font-variant-numeric: tabular-nums; min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+  .uix-task-checklist__evidence { color: var(--uix-text-hushed); min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+  .uix-task-checklist__evidence-label { font-weight: 500; }
+  .uix-task-checklist__detail {
+    margin: 0;
+    font-size: var(--uix-text-meta);
+    line-height: var(--uix-leading-meta);
+    color: var(--uix-text-muted);
+    overflow-wrap: anywhere;
+  }
+  .uix-task-checklist__trail {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .uix-task-checklist__readonly {
+    font-size: var(--uix-text-meta);
+    line-height: var(--uix-leading-meta);
+    color: var(--uix-text-muted);
+    overflow-wrap: anywhere;
+  }
+  .uix-task-checklist__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--uix-space-2);
+  }
+  .uix-task-checklist__action {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

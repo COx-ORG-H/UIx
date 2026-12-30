@@ -2,9 +2,9 @@
   "_note": "Bundle budget for @tensor_1/react entries (roadmap #22 + bundle audit). Written by `npm run size:update -w @tensor_1/react` (scripts/entry-size.mjs --update). Bytes of an esbuild bundle of dist/, minified; gzip level 9, brotli quality 11. `npm run size` fails when a metric grows past max(2%, 512 B) of these numbers or when a lazy/zero-data subpath leaks heavy peer modules into its initial chunk.",
   "sizes": {
     "main (everything)": {
-      "min": 839127,
-      "gzip": 277311,
-      "brotli": 229966
+      "min": 856694,
+      "gzip": 282404,
+      "brotli": 234766
     },
     "main → Button only": {
       "min": 23285,

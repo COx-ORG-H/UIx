@@ -1172,4 +1172,30 @@ export const srCyrl: UixLabelPack = {
     labelled: '{label}: {text}',
     states: { 'on-track': 'у року', notice: 'ускоро истиче', warning: 'упозорење', urgent: 'хитно', breached: 'прекорачено', paused: 'паузирано', met: 'испуњено' },
   },
+  asOf: {
+    prefix: 'Подаци закључно са',
+    none: 'Још нема података',
+    stale: 'Подаци су застарели',
+  },
+  saveStatus: {
+    saving: 'Чување…',
+    saved: 'Сачувано',
+    failed: 'Није могуће сачувати',
+    retry: 'Покушај поново',
+    queued: 'Сачувано на овом уређају, није послато ({n})',
+  },
+  taskChecklist: {
+    overdue: 'касни',
+    readOnly: 'ажурира систем',
+    evidence: 'доказ',
+  },
+  notificationCenter: {
+    bell: 'Обавештења',
+    title: 'Обавештења',
+    empty: 'Нема обавештења',
+    error: 'Обавештења се не могу учитати.',
+    retry: 'Покушај поново',
+    markAllRead: 'Означи све као прочитано',
+    unread: 'непрочитано',
+  },
 };

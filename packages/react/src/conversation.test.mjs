@@ -191,3 +191,38 @@ test('SaveStatus retry calls back and the button is reachable by keyboard', () =
 
   act(() => root.unmount());
 });
+
+test('SaveStatus queued never renders the success tone and shows the count (HAR-3761)', () => {
+  const html = render(h(SaveStatus, {
+    state: 'queued',
+    queuedCount: 3,
+    labels: { queued: 'Na ovom uređaju, nije poslano ({n})' },
+    delay: 0,
+  }));
+  assert.match(html, /data-state="queued"/);
+  assert.match(html, /data-tone="attention"/);
+  assert.doesNotMatch(html, /data-tone="success"/);
+  assert.ok(html.includes('Na ovom uređaju, nije poslano (3)'), html);
+
+  const defaultHtml = render(h(SaveStatus, { state: 'queued', queuedCount: 2, delay: 0 }));
+  assert.ok(defaultHtml.includes('Saved on this device, not sent (2)'), defaultHtml);
+  assert.match(defaultHtml, /data-tone="attention"/);
+});
+
+test('SaveStatus reads localized labels from UixLabelsProvider and keeps legacy partial labels working', async () => {
+  const { de } = await import('../dist/locales/de.js');
+  const deHtml = render(
+    h(uix.UixLabelsProvider, { labels: de }, h(SaveStatus, { state: 'queued', queuedCount: 4, delay: 0 })),
+  );
+  assert.ok(deHtml.includes('Auf diesem Gerät gespeichert, nicht gesendet (4)'), deHtml);
+
+  const legacyHtml = render(
+    h(SaveStatus, {
+      state: 'queued',
+      queuedCount: 1,
+      labels: { saving: 'S…', saved: 'OK', failed: 'Err', retry: 'Again' },
+      delay: 0,
+    }),
+  );
+  assert.ok(legacyHtml.includes('Saved on this device, not sent (1)'), legacyHtml);
+});

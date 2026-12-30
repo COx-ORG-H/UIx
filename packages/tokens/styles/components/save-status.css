@@ -9,6 +9,9 @@
 
   .uix-save-status[data-state="saving"] .uix-save-status__icon { border: 1px solid var(--uix-border-strong); border-top-color: transparent; animation: uix-spin var(--uix-loop-spin) linear infinite; }
   .uix-save-status[data-state="saved"] .uix-save-status__icon { background: var(--uix-success); }
+  /* Stored on this device, not sent (HAR-3761): attention tone, never the success tone. */
+  .uix-save-status[data-state="queued"] { color: var(--uix-attention-text); flex-wrap: wrap; align-items: baseline; min-width: 0; max-width: 100%; white-space: normal; }
+  .uix-save-status[data-state="queued"] .uix-save-status__icon { background: var(--uix-attention); }
   .uix-save-status[data-state="failed"] { color: var(--uix-danger-text); }
   /* A refusal is a sentence (HAR-2749): it wraps inside its container, however narrow. The text
      starts from its longest word, so it stays beside the icon and a short one keeps its line, and
