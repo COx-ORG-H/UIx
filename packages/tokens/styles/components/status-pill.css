@@ -1,7 +1,12 @@
 /* uix status pill — tone API (status / priority / SLA). Depends only on --uix-* tokens. */
 @layer uix.components {
+  /* the corner is half a one-line pill's height (1.4 lines of text, its block padding, and any
+     outline border): one line is a full pill at every size, and a long label that wraps stays a
+     rounded box instead of becoming a circle */
   .uix-pill {
-    display: inline-flex; align-items: center; gap: var(--uix-space-2); padding: var(--uix-space-1) var(--uix-space-3); border-radius: var(--uix-radius-pill);
+    --_pill-py: var(--uix-space-1);
+    --_pill-bw: 0em;
+    display: inline-flex; align-items: center; gap: var(--uix-space-2); padding: var(--_pill-py) var(--uix-space-3); border-radius: min(var(--uix-radius-pill), calc(.7em + var(--_pill-py) + var(--_pill-bw)));
     font-size: var(--uix-text-meta); font-weight: 500; line-height: 1.4;
     background: var(--tone-bg, var(--uix-bg-active)); color: var(--tone-fg, var(--uix-text-hushed));
   }
@@ -53,7 +58,7 @@
 
   /* outline treatment (HAR-1563) — a neutral hairline, a hushed label and the tone's dot. Only
      critical keeps a toned border, so the one thing that needs action still stands out. */
-  .uix-pill--outline { background: transparent; border: 1px solid var(--uix-neutral-border); color: var(--uix-neutral-text); }
+  .uix-pill--outline { --_pill-bw: calc(var(--uix-space-1) / 4); background: transparent; border: 1px solid var(--uix-neutral-border); color: var(--uix-neutral-text); }
   .uix-pill--outline .uix-pill__dot { background: var(--tone-solid, var(--uix-neutral-solid)); }
   .uix-pill--outline.uix-pill--muted { border-color: var(--uix-border); }
   .uix-pill--outline.uix-pill--critical { border-color: var(--uix-danger-solid); color: var(--uix-danger-text); }
@@ -61,9 +66,9 @@
 
 /* Sizes (HAR-1614): sm for dense cells, lg for a page header. The default is unchanged. */
 @layer uix.components {
-  .uix-pill--sm { gap: var(--uix-space-1); padding: 0 var(--uix-space-2); font-size: var(--uix-text-eyebrow); }
+  .uix-pill--sm { --_pill-py: 0em; gap: var(--uix-space-1); padding: var(--_pill-py) var(--uix-space-2); font-size: var(--uix-text-eyebrow); }
   .uix-pill--sm .uix-pill__dot { width: 6px; height: 6px; }
-  .uix-pill--lg { padding: var(--uix-space-2) var(--uix-space-4); font-size: var(--uix-text-body); }
+  .uix-pill--lg { --_pill-py: var(--uix-space-2); padding: var(--_pill-py) var(--uix-space-4); font-size: var(--uix-text-body); }
   .uix-pill--lg .uix-pill__dot { width: 9px; height: 9px; }
   /* the dot treatment has no box at any size: its label lines up with the cell's other text */
   .uix-pill--dot:is(.uix-pill--sm, .uix-pill--lg) { padding-inline: 0; }

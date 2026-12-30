@@ -82,9 +82,14 @@ test('the wide tiers are 320 and 400 px; the title cell link is the link colour'
   const fit = await box(flushHeads.nth(3));
   expect(grow.width).toBeGreaterThan(fit.width * 2);
   const dates = page.locator('[data-report-kit="flush"] tbody td.uix-col--fit:last-child');
-  for (const height of await dates.evaluateAll((cells) => cells.map((c) => c.getBoundingClientRect().height))) {
-    expect(height).toBeLessThan(60); // one line in a row, never wrapped
-  }
+  // measured on the text itself: the cell is as tall as its row, which also holds the padding and a two-line title
+  const lines = await dates.evaluateAll((cells) => cells.map((c) => {
+    const range = document.createRange();
+    range.selectNodeContents(c);
+    return range.getBoundingClientRect().height / parseFloat(getComputedStyle(c).fontSize);
+  }));
+  expect(lines.length).toBeGreaterThan(0);
+  for (const line of lines) expect(line).toBeLessThan(2); // one line, never wrapped
 });
 
 test('the sort glyph: none at rest on an unsorted header, faint on hover and keyboard focus, full when active', async ({ page }, testInfo) => {
