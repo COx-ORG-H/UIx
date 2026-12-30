@@ -512,9 +512,9 @@
       "brotli": 1481
     },
     "styles/components/status-pill.css": {
-      "raw": 8764,
-      "gzip": 2414,
-      "brotli": 2039
+      "raw": 8986,
+      "gzip": 2469,
+      "brotli": 2090
     },
     "styles/components/stepper.css": {
       "raw": 1434,

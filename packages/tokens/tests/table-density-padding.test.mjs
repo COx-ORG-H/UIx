@@ -33,7 +33,13 @@ test("each step is roomier than the one before, and leaves a one-line row its he
   for (const d of ["compact", "standard", "comfortable"]) assert.ok(px(`row-h-${d}`) - 2 * px(`row-pad-${d}`) - 1 >= 32, d);
 });
 
-test("a pill of several lines keeps the corner of a one-line pill, not a circle", () => {
-  const pill = read("styles/components/status-pill.css").match(/\.uix-pill \{([^}]*)\}/)?.[1] ?? "";
-  assert.match(pill, /border-radius: min\(var\(--uix-radius-pill\), calc\(\.7em \+ var\(--uix-space-1\)\)\)/);
+test("a pill of several lines keeps the corner of a one-line pill at every size and treatment, not a circle", () => {
+  const css = read("styles/components/status-pill.css");
+  const pill = css.match(/\.uix-pill \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(pill, /--_pill-py: var\(--uix-space-1\)/);
+  assert.match(pill, /--_pill-bw: 0em/);
+  assert.match(pill, /border-radius: min\(var\(--uix-radius-pill\), calc\(\.7em \+ var\(--_pill-py\) \+ var\(--_pill-bw\)\)\)/);
+  assert.match(css, /\.uix-pill--sm \{[^}]*--_pill-py: 0em/);
+  assert.match(css, /\.uix-pill--lg \{[^}]*--_pill-py: var\(--uix-space-2\)/);
+  assert.match(css, /\.uix-pill--outline \{[^}]*--_pill-bw: calc\(var\(--uix-space-1\) \/ 4\)/);
 });
