@@ -72,6 +72,19 @@ test('desktop: zero serious axe violations closed and with NotificationCenter op
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(bell).toBeFocused();
+
+  // Error -> Retry unmounts the focused Retry button; focus returns to dialog so Escape still closes.
+  await outsideBtn.click();
+  await bell.click();
+  const retryBtn = page.locator('#notif-center .uix-notif-center__retry');
+  await expect(retryBtn).toBeVisible();
+  await retryBtn.focus();
+  await page.keyboard.press('Enter');
+  await expect(retryBtn).toHaveCount(0);
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(bell).toBeFocused();
 });
 
 test('360 x 640 and 200% zoom: FormGrid stacks in source order, no horizontal overflow or clipping, zero axe violations', async ({ page }, testInfo) => {

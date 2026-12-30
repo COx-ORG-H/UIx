@@ -92,6 +92,7 @@ export function NotificationCenter({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const wasFocusedInsideRef = useRef(false);
   const onOpenChangeRef = useRef(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
   const headingId = useId();
@@ -137,9 +138,27 @@ export function NotificationCenter({
   }, [open, isPhone]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasFocusedInsideRef.current = false;
+      return;
+    }
+    wasFocusedInsideRef.current = true;
     panelRef.current?.focus({ preventScroll: true });
   }, [open]);
+
+  // Keep keyboard focus inside the open panel when a state transition (e.g. clicking Retry in
+  // error state or clearing items) unmounts the currently focused control and drops focus to body.
+  const hasMarkAllRead = Boolean(onMarkAllRead);
+  useEffect(() => {
+    if (!open || !wasFocusedInsideRef.current) return;
+    const panel = panelRef.current;
+    const doc = panel?.ownerDocument;
+    if (!panel || !doc) return;
+    const active = doc.activeElement;
+    if (!active || active === doc.body || active === doc.documentElement) {
+      panel.focus({ preventScroll: true });
+    }
+  }, [open, status, items.length, hasMarkAllRead]);
 
   useEffect(() => {
     if (!open) return;
@@ -220,6 +239,13 @@ export function NotificationCenter({
           tabIndex={-1}
           className="uix-notifs uix-notif-center__panel"
           onKeyDown={onPanelKeyDown}
+          onFocus={() => { wasFocusedInsideRef.current = true; }}
+          onBlur={(event) => {
+            const next = event.relatedTarget as Node | null;
+            if (next && !panelRef.current?.contains(next)) {
+              wasFocusedInsideRef.current = false;
+            }
+          }}
         >
           <div className="uix-notifs__head uix-notif-center__head">
             <h2 id={headingId} className="uix-notif-center__title">{text.title}</h2>

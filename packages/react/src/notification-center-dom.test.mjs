@@ -197,3 +197,43 @@ test('NotificationCenter focuses dialog on open, uses latest onOpenChange, and i
   host.remove();
   outside.remove();
 });
+
+test('NotificationCenter restores focus to the panel when Retry unmounts the focused button so Escape still closes', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  let status = 'error';
+  let items = [];
+  const renderTree = () => {
+    root.render(h(NotificationCenter, {
+      count: items.length,
+      items,
+      status,
+      onRetry: () => {
+        status = 'idle';
+        items = ITEMS;
+        renderTree();
+      },
+    }));
+  };
+  act(renderTree);
+
+  const bell = host.querySelector('.uix-notif-center__trigger');
+  act(() => bell.click());
+  const retry = host.querySelector('.uix-notif-center__retry');
+  assert.ok(retry);
+  retry.focus();
+  assert.equal(document.activeElement, retry);
+
+  act(() => retry.click());
+  const dialog = host.querySelector('[role="dialog"]');
+  assert.ok(dialog);
+  assert.equal(document.activeElement, dialog, 'focus returns to dialog after Retry unmounts');
+
+  act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+  assert.equal(host.querySelector('[role="dialog"]'), null, 'Escape closes dialog after Retry');
+  assert.equal(document.activeElement, bell);
+
+  act(() => root.unmount());
+  host.remove();
+});
