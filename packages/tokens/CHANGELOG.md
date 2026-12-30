@@ -1,5 +1,24 @@
 # @tensor_1/tokens
 
+## 2.85.0
+
+### Minor Changes
+
+- 97d8fe5: Cross-portfolio 2.85.0 wave primitives (HAUSx HAR-3718, HAR-3719, HAR-3760, HAR-3761; PERSOx HAR-3898, HAR-4186, HAR-4196, HAR-4236):
+
+  - **`SaveStatus` `queued` state (HAR-3761):** adds `'queued'` to `SaveStatusState`, `queuedCount`, `labels.queued` (default `'Saved on this device, not sent ({n})'`), and `data-tone="attention"` styled with `--uix-attention` / `--uix-attention-text` (never the success tone).
+  - **`AsOf` (HAR-3718):** new inline freshness primitive (`packages/react/src/components/AsOf.tsx`, `styles/components/as-of.css`) showing formatted date, `RelativeTime`, and an attention-toned stale `StatusPill` past `staleAfterDays`, with `UixLabelsProvider` `asOf` across all 6 locale packs.
+  - **`Fieldset` & `FormGrid` / `FormGrid.Item` (HAR-4236):** semantic `<fieldset>`/`<legend>` + optional description and responsive 2/3-column form grid that collapses to 1 column under 640 px while preserving source and tab order.
+  - **`TaskChecklist` (HAR-4186):** accessible checklist with consumer-owned status pills, overdue warning indicator, assignee, due date, evidence, read-only system rows, 44 px action buttons, and a polite live progress line, with `UixLabelsProvider` `taskChecklist` across all 6 locale packs.
+  - **`NotificationCenter` (HAR-4196):** bell trigger with host-owned unread badge (`99+` cap), non-modal panel, Escape focus restoration, Arrow/Home/End keyboard navigation, error/loading/empty states, and full-width phone layout under 480 px, with `UixLabelsProvider` `notificationCenter` across all 6 locale packs.
+  - **Verification & docs (HAR-3719, HAR-3760, HAR-3898):** added Playwright tests for `AppShell` at 360 px / 200% zoom and `QrCode` 25 mm print decode at 300 dpi, and synced `Docs/component-roadmap.md` against `packages/react/src/index.ts`.
+
+- 10bb056: Tables: the density setting now also spaces rows taller than one line.
+
+  - **`--uix-row-pad`** (8 px) is the space above and below a cell's content, with `-compact` (4 px), `-standard` (8 px) and `-comfortable` (12 px) steps. The row height tokens stay a minimum, so a one-line text row keeps its 44 / 56 / 68 px (cells containing taller controls such as a 36 px button expand with `--uix-row-pad`). Before, cells had no block padding: a row of two or more lines looked the same at every density and its text sat on the row lines.
+  - **StatusPill / `.uix-pill`**: a label that wraps keeps the corner of a one-line pill instead of turning into a circle. A one-line pill is unchanged.
+  - **Tabs that are links**: `.uix-tab` with `aria-current="page"` (a `<nav>` of route links) now gets the same mark as a `role="tab"` tab with `aria-selected`, in every variant, and `DetailPage` draws its tabs as the line variant. Before, a link tab had no mark, so apps drew their own. A disabled tab is dimmed.
+
 ## 2.84.1
 
 ### Patch Changes
