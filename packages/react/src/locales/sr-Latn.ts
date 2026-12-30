@@ -1170,6 +1170,13 @@ export const srLatn: UixLabelPack = {
     none: 'Još nema podataka',
     stale: 'Podaci su zastareli',
   },
+  saveStatus: {
+    saving: 'Čuvanje…',
+    saved: 'Sačuvano',
+    failed: 'Nije moguće sačuvati',
+    retry: 'Pokušaj ponovo',
+    queued: 'Sačuvano na ovom uređaju, nije poslato ({n})',
+  },
   taskChecklist: {
     overdue: 'kasni',
     readOnly: 'ažurira sistem',

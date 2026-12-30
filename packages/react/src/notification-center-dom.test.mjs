@@ -19,13 +19,14 @@ before(async () => {
   expose('document', dom.window.document);
   expose('navigator', dom.window.navigator);
   expose('KeyboardEvent', dom.window.KeyboardEvent);
+  expose('getComputedStyle', dom.window.getComputedStyle.bind(dom.window));
   expose('IS_REACT_ACT_ENVIRONMENT', true);
   ({ createRoot } = await import('react-dom/client'));
 });
 
 after(() => {
   dom.window.close();
-  for (const name of ['window', 'document', 'navigator', 'KeyboardEvent', 'IS_REACT_ACT_ENVIRONMENT']) delete globalThis[name];
+  for (const name of ['window', 'document', 'navigator', 'KeyboardEvent', 'getComputedStyle', 'IS_REACT_ACT_ENVIRONMENT']) delete globalThis[name];
 });
 
 const ITEMS = [
@@ -134,4 +135,65 @@ test('NotificationCenter reads Bosnian labels from UixLabelsProvider', () => {
   assert.ok(host.textContent.includes('nepročitano: '), host.textContent);
   act(() => root.unmount());
   host.remove();
+});
+
+test('NotificationCenter focuses dialog on open, uses latest onOpenChange, and ignores unrelated or handled Escape', () => {
+  const host = document.createElement('div');
+  const outside = document.createElement('button');
+  outside.type = 'button';
+  outside.textContent = 'Outside action';
+  document.body.append(host, outside);
+  const root = createRoot(host);
+  const firstCalls = [];
+  const secondCalls = [];
+
+  act(() => {
+    root.render(h(NotificationCenter, {
+      count: 0,
+      items: [],
+      status: 'idle',
+      onOpenChange: (open) => firstCalls.push(open),
+    }));
+  });
+
+  const bell = host.querySelector('.uix-notif-center__trigger');
+  act(() => bell.click());
+  const dialog = host.querySelector('[role="dialog"]');
+  assert.ok(dialog);
+  assert.equal(document.activeElement, dialog, 'empty dialog receives initial focus');
+  assert.deepEqual(firstCalls, [true]);
+
+  // Rerender with a new onOpenChange handler while open.
+  act(() => {
+    root.render(h(NotificationCenter, {
+      count: 0,
+      items: [],
+      status: 'idle',
+      onOpenChange: (open) => secondCalls.push(open),
+    }));
+  });
+
+  // Escape while focus is on an unrelated outside control must not close or steal focus.
+  outside.focus();
+  act(() => { outside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+  assert.ok(host.querySelector('[role="dialog"]'), 'outside Escape leaves panel open');
+  assert.equal(document.activeElement, outside, 'outside Escape does not steal focus');
+
+  // An already-handled Escape inside the dialog must be respected.
+  dialog.focus();
+  const prevented = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+  prevented.preventDefault();
+  act(() => { dialog.dispatchEvent(prevented); });
+  assert.ok(host.querySelector('[role="dialog"]'), 'defaultPrevented Escape leaves panel open');
+
+  // Unhandled Escape inside the dialog closes using the latest callback and restores focus to bell.
+  act(() => { dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+  assert.equal(host.querySelector('[role="dialog"]'), null);
+  assert.deepEqual(firstCalls, [true], 'stale onOpenChange must not be invoked');
+  assert.deepEqual(secondCalls, [false], 'latest onOpenChange is invoked');
+  assert.equal(document.activeElement, bell);
+
+  act(() => root.unmount());
+  host.remove();
+  outside.remove();
 });

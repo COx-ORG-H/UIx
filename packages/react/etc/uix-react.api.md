@@ -3069,7 +3069,7 @@ export const DEFAULT_RULE_SUMMARY_WORDS: RuleSummaryWords;
 export const DEFAULT_RULE_VALIDATION_MESSAGES: Record<RuleCheck, string>;
 
 // @public (undocumented)
-export const DEFAULT_SAVE_STATUS_LABELS: SaveStatusLabels;
+export const DEFAULT_SAVE_STATUS_LABELS: Required<SaveStatusLabels>;
 
 // @public (undocumented)
 export const DEFAULT_SCHEDULING_CALENDAR_LABELS: SchedulingCalendarLabels;
@@ -7952,7 +7952,7 @@ export function SaveStatus(input: SaveStatusProps): react.JSX.Element;
 export interface SaveStatusLabels {
     // (undocumented)
     failed: string;
-    queued: string;
+    queued?: string;
     // (undocumented)
     retry: string;
     // (undocumented)
@@ -10868,6 +10868,7 @@ export interface UixLabels {
     qrScanner?: Partial<QrScannerLabels>;
     // (undocumented)
     ruleBuilder?: Partial<RuleBuilderLabels>;
+    saveStatus?: Partial<SaveStatusLabels>;
     // (undocumented)
     schedulingCalendar?: Partial<SchedulingCalendarLabels>;
     // (undocumented)

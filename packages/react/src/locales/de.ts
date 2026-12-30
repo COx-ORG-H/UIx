@@ -1055,6 +1055,13 @@ export const de: UixLabelPack = {
     none: 'Noch keine Daten',
     stale: 'Veraltet',
   },
+  saveStatus: {
+    saving: 'Wird gespeichert…',
+    saved: 'Gespeichert',
+    failed: 'Konnte nicht gespeichert werden',
+    retry: 'Erneut versuchen',
+    queued: 'Auf diesem Gerät gespeichert, nicht gesendet ({n})',
+  },
   taskChecklist: {
     overdue: 'Überfällig',
     readOnly: 'Vom System aktualisiert',

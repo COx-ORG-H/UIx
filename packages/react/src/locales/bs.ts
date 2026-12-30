@@ -1212,6 +1212,13 @@ export const bs: UixLabelPack = {
     none: 'Još nema podataka',
     stale: 'Podaci su stari',
   },
+  saveStatus: {
+    saving: 'Čuvanje…',
+    saved: 'Sačuvano',
+    failed: 'Nije moguće sačuvati',
+    retry: 'Pokušaj ponovo',
+    queued: 'Sačuvano na ovom uređaju, nije poslano ({n})',
+  },
   taskChecklist: {
     overdue: 'kasni',
     readOnly: 'ažurira sistem',

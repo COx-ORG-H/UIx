@@ -8,6 +8,8 @@
   .uix-form-grid__item--span-2 { grid-column: span 2; }
   .uix-form-grid__item--span-3 { grid-column: span 3; }
   .uix-form-grid__item--span-full { grid-column: 1 / -1; }
+  /* Clamp span-3 inside a 2-column grid so it fills the row instead of creating an implicit 3rd track. */
+  .uix-form-grid--cols-2 > .uix-form-grid__item--span-3 { grid-column: 1 / -1; }
   @media (max-width: 639px) {
     .uix-form-grid--cols-2,
     .uix-form-grid--cols-3 { grid-template-columns: minmax(0, 1fr); }

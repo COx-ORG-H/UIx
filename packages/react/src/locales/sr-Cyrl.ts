@@ -1177,6 +1177,13 @@ export const srCyrl: UixLabelPack = {
     none: 'Још нема података',
     stale: 'Подаци су застарели',
   },
+  saveStatus: {
+    saving: 'Чување…',
+    saved: 'Сачувано',
+    failed: 'Није могуће сачувати',
+    retry: 'Покушај поново',
+    queued: 'Сачувано на овом уређају, није послато ({n})',
+  },
   taskChecklist: {
     overdue: 'касни',
     readOnly: 'ажурира систем',

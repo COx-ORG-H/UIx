@@ -51,6 +51,9 @@ function WaveHarness() {
             <FormGrid.Item span="full">
               <Field label="Napomena"><Input id="f-3" defaultValue="Bez napomene" /></Field>
             </FormGrid.Item>
+            <FormGrid.Item span={3}>
+              <Field label="Komentar"><Input id="f-4" defaultValue="Clamped to 2 columns" /></Field>
+            </FormGrid.Item>
           </FormGrid>
         </Fieldset>
       </section>
@@ -71,7 +74,7 @@ function WaveHarness() {
               assignee: 'Amra Hodžić',
               dueLabel: '18.11.2026',
               overdue: true,
-              evidenceLabel: 'Contract PDF',
+              evidenceLabel: 'contract_signed_2026_11_18_archive_final_v2_unsigned_copy.pdf',
               actions: [
                 { id: 'complete', label: 'Complete' },
                 { id: 'skip', label: 'Skip' },

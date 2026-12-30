@@ -1178,6 +1178,13 @@ export const hr: UixLabelPack = {
     none: 'Još nema podataka',
     stale: 'Podaci su zastarjeli',
   },
+  saveStatus: {
+    saving: 'Spremanje…',
+    saved: 'Spremljeno',
+    failed: 'Nije moguće spremiti',
+    retry: 'Pokušaj ponovno',
+    queued: 'Spremljeno na ovom uređaju, nije poslano ({n})',
+  },
   taskChecklist: {
     overdue: 'kasni',
     readOnly: 'ažurira sustav',

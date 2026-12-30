@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { HTMLAttributes, KeyboardEvent, ReactNode } from 'react';
 import { cx } from '../cx.js';
+import { useAnchoredPosition } from '../hooks/useAnchoredPosition.js';
 import { BellIcon } from '../icons/components.js';
 import { useUixLabels } from '../labels-context.js';
 import { renderUixLink } from '../link.js';
 import type { UixRenderLink } from '../link.js';
 import { Button } from './Button.js';
 import { Skeleton } from './States.js';
+
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
+const PHONE_QUERY = '(max-width: 479px)';
 
 export interface NotificationCenterItem {
   id: string;
@@ -83,16 +87,59 @@ export function NotificationCenter({
     ...labelsProp,
   };
   const [open, setOpen] = useState(false);
+  const [isPhone, setIsPhone] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
   const headingId = useId();
   const panelId = useId();
 
-  const setOpenState = (next: boolean) => {
+  const setOpenState = useCallback((next: boolean) => {
     setOpen(next);
-    onOpenChange?.(next);
-  };
+    onOpenChangeRef.current?.(next);
+  }, []);
+
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(PHONE_QUERY);
+    const sync = () => setIsPhone(mq.matches);
+    sync();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    return undefined;
+  }, []);
+
+  useAnchoredPosition(triggerRef, panelRef, {
+    open: open && !isPhone,
+    placement: 'bottom-end',
+    offset: 8,
+    capHeight: true,
+  });
+
+  useIsomorphicLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !isPhone || !panel) return;
+    const s = panel.style;
+    s.removeProperty('position');
+    s.removeProperty('inset');
+    s.removeProperty('margin');
+    s.removeProperty('top');
+    s.removeProperty('left');
+    s.removeProperty('max-height');
+    s.removeProperty('overflow-y');
+    s.removeProperty('position-anchor');
+    s.removeProperty('--uix-anchor-origin');
+  }, [open, isPhone]);
+
+  useEffect(() => {
+    if (!open) return;
+    panelRef.current?.focus({ preventScroll: true });
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -104,7 +151,13 @@ export function NotificationCenter({
       }
     };
     const onKeyDown = (event: KeyboardEvent | globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if ('isComposing' in event && (event.isComposing || event.keyCode === 229)) return;
+      const root = rootRef.current;
+      const target = event.target as Node | null;
+      const active = doc.activeElement;
+      const inside = !!root && ((!!target && root.contains(target)) || (!!active && root.contains(active)));
+      if (!inside) return;
       event.preventDefault();
       event.stopPropagation();
       setOpenState(false);
@@ -116,18 +169,19 @@ export function NotificationCenter({
       doc.removeEventListener('pointerdown', onPointerDown);
       doc.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, setOpenState]);
 
   const badgeText = count > 99 ? '99+' : count > 0 ? String(count) : null;
   const triggerLabel = count > 0 ? `${text.bell}, ${count} ${text.unread}` : text.bell;
 
-  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+  const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const active = panelRef.current?.ownerDocument.activeElement as HTMLElement | null;
+    if (active !== panelRef.current && !listRef.current?.contains(active)) return;
     const controls = Array.from(
       listRef.current?.querySelectorAll<HTMLElement>('.uix-notif-center__item-control') ?? [],
     );
     if (controls.length === 0) return;
-    const active = listRef.current?.ownerDocument.activeElement as HTMLElement | null;
     const index = active ? controls.indexOf(active) : -1;
     let next = 0;
     if (event.key === 'ArrowDown') next = index < 0 ? 0 : (index + 1) % controls.length;
@@ -158,11 +212,14 @@ export function NotificationCenter({
 
       {open && (
         <div
+          ref={panelRef}
           id={panelId}
           role="dialog"
           aria-modal="false"
           aria-labelledby={headingId}
+          tabIndex={-1}
           className="uix-notifs uix-notif-center__panel"
+          onKeyDown={onPanelKeyDown}
         >
           <div className="uix-notifs__head uix-notif-center__head">
             <h2 id={headingId} className="uix-notif-center__title">{text.title}</h2>
@@ -201,7 +258,6 @@ export function NotificationCenter({
               <ul
                 ref={listRef}
                 className="uix-notif-center__list"
-                onKeyDown={onListKeyDown}
               >
                 {items.map((item) => {
                   const content = (

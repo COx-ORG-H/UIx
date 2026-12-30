@@ -1,8 +1,10 @@
 "use client";
 
+import { useCallback, useSyncExternalStore } from 'react';
 import type { HTMLAttributes } from 'react';
 import { cx } from '../cx.js';
 import { useUixLabels, useUixLocale } from '../labels-context.js';
+import { readRelativeClock, subscribeRelativeClock } from '../relative-time-clock.js';
 import { RelativeTime } from './RelativeTime.js';
 import { StatusPill } from './StatusPill.js';
 
@@ -34,6 +36,8 @@ export interface AsOfProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'childr
 }
 
 const MS_PER_DAY = 86_400_000;
+const REFRESH_INTERVAL_MS = 30_000;
+const ISO_DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function defaultFormatDate(isoDate: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
@@ -41,18 +45,20 @@ function defaultFormatDate(isoDate: string): string {
   return `${m[3]}.${m[2]}.${m[1]}.`;
 }
 
-function parseIsoDay(isoDate: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+function parseIsoDay(isoDate: string): { date: Date; dateOnly: boolean } | null {
+  const m = ISO_DATE_ONLY.exec(isoDate);
   if (m) {
     const year = Number(m[1]);
     const month = Number(m[2]) - 1;
     const day = Number(m[3]);
     const d = new Date(Date.UTC(year, month, day));
-    if (d.getUTCFullYear() === year && d.getUTCMonth() === month && d.getUTCDate() === day) return d;
+    if (d.getUTCFullYear() === year && d.getUTCMonth() === month && d.getUTCDate() === day) {
+      return { date: d, dateOnly: true };
+    }
     return null;
   }
   const d = new Date(isoDate);
-  return Number.isNaN(d.getTime()) ? null : d;
+  return Number.isNaN(d.getTime()) ? null : { date: d, dateOnly: false };
 }
 
 /**
@@ -72,18 +78,30 @@ export function AsOf({
   const locale = useUixLocale();
   const text: AsOfLabels = { ...DEFAULT_AS_OF_LABELS, ...kitLabels.asOf, ...labelsProp };
 
-  if (date == null) {
+  const fixedNow = now == null ? undefined : now.getTime();
+  const subscribe = useCallback(
+    (listener: () => void) => (fixedNow == null ? subscribeRelativeClock(REFRESH_INTERVAL_MS, listener) : () => {}),
+    [fixedNow],
+  );
+  const getSnapshot = useCallback(() => fixedNow ?? readRelativeClock(REFRESH_INTERVAL_MS), [fixedNow]);
+  const getServerSnapshot = useCallback(() => fixedNow ?? Date.now(), [fixedNow]);
+  const clock = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  const parsed = date == null ? null : parseIsoDay(date);
+  if (date == null || !parsed) {
     return (
-      <span className={cx('uix-as-of', 'uix-as-of--none', className)} {...props}>
+      <span
+        className={cx('uix-as-of', 'uix-as-of--none', className)}
+        data-invalid={date != null ? 'true' : undefined}
+        {...props}
+      >
         {text.none}
       </span>
     );
   }
 
-  const parsed = parseIsoDay(date);
-  const current = now ?? new Date();
-  const ageDays = parsed ? (current.getTime() - parsed.getTime()) / MS_PER_DAY : 0;
-  const isStale = parsed != null && ageDays > staleAfterDays;
+  const ageDays = (clock - parsed.date.getTime()) / MS_PER_DAY;
+  const isStale = ageDays > staleAfterDays;
   const printed = formatDate(date);
 
   return (
@@ -93,13 +111,13 @@ export function AsOf({
       {...props}
     >
       <span className="uix-as-of__text">
-        {`${text.prefix} ${printed}`}
-        {parsed && (
-          <>
-            {', '}
-            <RelativeTime value={parsed} now={current} locale={locale} />
-          </>
-        )}
+        {`${text.prefix} ${printed}, `}
+        <RelativeTime
+          value={parsed.date}
+          now={now}
+          locale={locale}
+          timeZone={parsed.dateOnly ? 'UTC' : undefined}
+        />
       </span>
       {isStale && (
         <StatusPill tone="attention" size="sm" className="uix-as-of__pill">

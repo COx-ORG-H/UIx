@@ -5,6 +5,7 @@ import type { HTMLAttributes } from 'react';
 import { cx } from '../cx.js';
 import { fillLabel } from '../fill-label.js';
 import { useDelayedPending } from '../hooks/useDelayedPending.js';
+import { useUixLabels } from '../labels-context.js';
 import { PENDING_DELAY_MS } from '../motion-timing.js';
 
 export type SaveStatusState = 'idle' | 'saving' | 'saved' | 'failed' | 'queued';
@@ -16,10 +17,10 @@ export interface SaveStatusLabels {
   failed: string;
   retry: string;
   /** Shown in `queued` (stored on this device, not sent); `{n}` is replaced by `queuedCount`. */
-  queued: string;
+  queued?: string;
 }
 
-export const DEFAULT_SAVE_STATUS_LABELS: SaveStatusLabels = {
+export const DEFAULT_SAVE_STATUS_LABELS: Required<SaveStatusLabels> = {
   saving: 'Saving…',
   saved: 'Saved',
   failed: 'Could not save',
@@ -54,7 +55,13 @@ export interface SaveStatusProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
  * outside the region so its label is not read out on every change.
  */
 export function SaveStatus({ state, queuedCount, labels, onRetry, delay = PENDING_DELAY_MS, className, ...props }: SaveStatusProps) {
-  const text = { ...DEFAULT_SAVE_STATUS_LABELS, ...labels };
+  const kitLabels = useUixLabels();
+  const text: Required<SaveStatusLabels> = {
+    ...DEFAULT_SAVE_STATUS_LABELS,
+    ...kitLabels.saveStatus,
+    ...labels,
+    queued: labels?.queued ?? kitLabels.saveStatus?.queued ?? DEFAULT_SAVE_STATUS_LABELS.queued,
+  };
   const savingShown = useDelayedPending(state === 'saving', { delay, minVisible: delay > 0 ? undefined : 0 });
   // Through a save's quiet first 300 ms, an earlier "Saved" stays (nothing flashes); an earlier
   // "Could not save" and its retry button go at once, so the retry is not pressed twice.

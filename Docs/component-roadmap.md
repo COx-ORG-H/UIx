@@ -1,9 +1,9 @@
 # UIx component roadmap — canonical coverage map
 
-Checked against packages/react/src/index.ts at 01d93ae on 2026-12-28.
+Checked against packages/react/src/index.ts at 88eb5a0 on 2026-12-30.
 
 This is the **canonical** source of truth for UIx component coverage: one row per CSS component file
-in `packages/tokens/styles/components/*.css` (80 files at HEAD), mapped to its `@tensor_1/react`
+in `packages/tokens/styles/components/*.css` (119 files at HEAD), mapped to its `@tensor_1/react`
 export (if any), maturity, and a11y-review status. When you add or promote a component, update this
 table — do not re-maintain a parallel "backlog" list elsewhere.
 
@@ -138,10 +138,7 @@ table — do not re-maintain a parallel "backlog" list elsewhere.
   `RelatedLinks`, `ToggleRow`, `CollapsibleSection`, dialog, table-control, and detail-page React exports have no
   dedicated CSS file of their own (they reuse `comments.css` / `form.css` / `sidebar.css` styling), so they are not
   rows above. They are, however, real exports in `@tensor_1/react` — see `packages/react/src/index.ts`.
-- The **9 currently-planned presentational wrappers** are stepper, reactions, attachment, audit-log,
-  notification-center, sla, heartbeat, media and lightbox (contact-card got its `ContactCard` with HAR-1379). In addition, calendar, file-upload
-  and slider remain Planned; those need real behaviour, not just a class wrapper (tag-input got its `TagInput` with HAR-1377). Kbd, Steps and
-  Menu gained wrappers in 2.27.0 (the UIx reuse remediation, HAR-1346).
+- The **5 remaining planned wrappers** are `calendar`, `media`, `reactions`, `slider`, and `stepper` (all previously planned wrappers — `attachment`, `audit-log`, `contact-card`, `file-upload`, `heartbeat`, `lightbox`, `notification-center`, `sla`, `tag-input`, `kbd`, `steps`, `menu` — now ship in `@tensor_1/react`).
 
 ## Motion and feedback kit
 

@@ -58,6 +58,7 @@ import type { CommentLabels } from './comment-labels.js';
 import type { AiLabels } from './ai-labels.js';
 import type { UseTableLabels } from './hooks/useTable.js';
 import type { AsOfLabels } from './components/AsOf.js';
+import type { SaveStatusLabels } from './components/SaveStatus.js';
 import type { TaskChecklistLabels } from './components/TaskChecklist.js';
 import type { NotificationCenterLabels } from './components/NotificationCenter.js';
 import { countLabel } from './plural.js';
@@ -234,6 +235,8 @@ export interface UixLabels {
   infoTip?: { about?: string; more?: string };
   /** `AsOf` (HAUSx HAR-3718): data-as-of prefix, empty date text, and stale pill text. */
   asOf?: Partial<AsOfLabels>;
+  /** `SaveStatus` (HAUSx HAR-3761): saving, saved, failed, retry, and queued offline text. */
+  saveStatus?: Partial<SaveStatusLabels>;
   /** `TaskChecklist` (PERSOx HAR-4186): overdue badge, read-only system text, and evidence prefix. */
   taskChecklist?: Partial<TaskChecklistLabels>;
   /** `NotificationCenter` (PERSOx HAR-4196): bell name, panel title, empty/error states, mark-all-read, unread text. */

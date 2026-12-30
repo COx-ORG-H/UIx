@@ -1037,6 +1037,13 @@ export const en: UixLabelPack = {
     none: 'No data yet',
     stale: 'Out of date',
   },
+  saveStatus: {
+    saving: 'Saving…',
+    saved: 'Saved',
+    failed: 'Could not save',
+    retry: 'Try again',
+    queued: 'Saved on this device, not sent ({n})',
+  },
   taskChecklist: {
     overdue: 'Overdue',
     readOnly: 'Updated by the system',

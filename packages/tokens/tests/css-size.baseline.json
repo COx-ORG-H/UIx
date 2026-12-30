@@ -232,9 +232,9 @@
       "brotli": 2874
     },
     "styles/components/form.css": {
-      "raw": 7027,
-      "gzip": 1930,
-      "brotli": 1613
+      "raw": 7215,
+      "gzip": 1990,
+      "brotli": 1651
     },
     "styles/components/heartbeat.css": {
       "raw": 1020,
@@ -352,9 +352,9 @@
       "brotli": 2328
     },
     "styles/components/notification-center.css": {
-      "raw": 4654,
-      "gzip": 1322,
-      "brotli": 1106
+      "raw": 4895,
+      "gzip": 1343,
+      "brotli": 1119
     },
     "styles/components/org-chart.css": {
       "raw": 13926,
@@ -552,9 +552,9 @@
       "brotli": 1406
     },
     "styles/components/task-checklist.css": {
-      "raw": 3040,
-      "gzip": 765,
-      "brotli": 618
+      "raw": 3538,
+      "gzip": 811,
+      "brotli": 663
     },
     "styles/components/task-tray.css": {
       "raw": 10192,

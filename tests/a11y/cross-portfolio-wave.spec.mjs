@@ -32,35 +32,75 @@ test('desktop: zero serious axe violations closed and with NotificationCenter op
   await open(page, testInfo, { width: 1280, height: 900 });
   await expectNoSeriousAxe(page);
 
-  // FormGrid puts fields 1 and 2 side-by-side at 1280 px while preserving DOM tab order.
+  // FormGrid puts fields 1 and 2 side-by-side at 1280 px while preserving DOM tab order,
+  // and clamps span={3} inside columns={2} to the 2-column track width (no implicit 3rd track).
   const b1 = await page.locator('#f-1').boundingBox();
   const b2 = await page.locator('#f-2').boundingBox();
+  const b3 = await page.locator('#f-3').boundingBox();
+  const b4 = await page.locator('#f-4').boundingBox();
   expect(Math.abs(b1.y - b2.y)).toBeLessThan(4);
   expect(b2.x).toBeGreaterThan(b1.x + b1.width);
+  expect(Math.abs(b4.width - b3.width)).toBeLessThan(2);
 
   // TaskChecklist action buttons meet 44 px touch target height.
   const actionBox = await page.locator('#task-checklist .uix-task-checklist__action').first().boundingBox();
   expect(actionBox.height).toBeGreaterThanOrEqual(44);
 
-  // NotificationCenter opens, navigates with ArrowDown, closes on Escape restoring focus.
+  // NotificationCenter opens inside the viewport, takes initial focus, navigates with ArrowDown,
+  // ignores Escape on an unrelated outside button, and closes on Escape restoring focus.
   const bell = page.locator('#notif-center .uix-notif-center__trigger');
   await bell.click();
-  await expect(page.locator('#notif-center [role="dialog"]')).toBeVisible();
+  const dialog = page.locator('#notif-center [role="dialog"]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toBeFocused();
+  const panelBox = await dialog.boundingBox();
+  expect(panelBox.x, 'panel must not open off the left edge').toBeGreaterThanOrEqual(0);
+  expect(panelBox.x + panelBox.width, 'panel must not open off the right edge').toBeLessThanOrEqual(1280);
+  expect(panelBox.y, 'panel must not open off the top edge').toBeGreaterThanOrEqual(0);
   await expectNoSeriousAxe(page);
+
+  const outsideBtn = page.locator('#notif-toggle-error');
+  await outsideBtn.focus();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await expect(outsideBtn).toBeFocused();
 
   const items = page.locator('#notif-center .uix-notif-center__item-control');
   await items.nth(0).focus();
   await page.keyboard.press('ArrowDown');
   await expect(items.nth(1)).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.locator('#notif-center [role="dialog"]')).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
   await expect(bell).toBeFocused();
 });
 
-test('360 x 640 and 200% zoom: FormGrid stacks in source order, no horizontal overflow, zero axe violations', async ({ page }, testInfo) => {
+test('360 x 640 and 200% zoom: FormGrid stacks in source order, no horizontal overflow or clipping, zero axe violations', async ({ page }, testInfo) => {
   await open(page, testInfo, { width: 360, height: 640 });
   const overflow360 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow360).toBeLessThanOrEqual(0);
+
+  // TaskChecklist must not clip long evidence metadata inside its overflow:hidden list at 360 px.
+  const checklistClip = await page.evaluate(() => {
+    const list = document.querySelector('#task-checklist .uix-task-checklist__list');
+    const rows = [...document.querySelectorAll('#task-checklist .uix-task-checklist__row')];
+    return {
+      listOverflow: list ? list.scrollWidth - list.clientWidth : 0,
+      maxRowOverflow: Math.max(0, ...rows.map((r) => r.scrollWidth - r.clientWidth)),
+    };
+  });
+  expect(checklistClip.listOverflow).toBeLessThanOrEqual(1);
+  expect(checklistClip.maxRowOverflow).toBeLessThanOrEqual(1);
+
+  // NotificationCenter uses full-width phone layout inside viewport at 360 px.
+  const bell = page.locator('#notif-center .uix-notif-center__trigger');
+  await bell.click();
+  const dialog = page.locator('#notif-center [role="dialog"]');
+  await expect(dialog).toBeVisible();
+  const phoneBox = await dialog.boundingBox();
+  expect(phoneBox.x).toBeGreaterThanOrEqual(0);
+  expect(phoneBox.x + phoneBox.width).toBeLessThanOrEqual(360.5);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 
   // FormGrid stacks to 1 column below 640 px and preserves tab order.
   const b1 = await page.locator('#f-1').boundingBox();
@@ -74,10 +114,16 @@ test('360 x 640 and 200% zoom: FormGrid stacks in source order, no horizontal ov
 
   await expectNoSeriousAxe(page);
 
-  // 200% zoom (WCAG 1.4.4: 1280 px viewport zoomed 200% = 640 px CSS width) has zero overflow and clean axe.
+  // 200% zoom (WCAG 1.4.4: 1280 px viewport zoomed 200% = 640 px CSS width) keeps panel inside viewport and zero overflow.
   await page.setViewportSize({ width: 640, height: 640 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   const overflowZoom = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflowZoom).toBeLessThanOrEqual(0);
+  await bell.click();
+  await expect(dialog).toBeVisible();
+  const zoomBox = await dialog.boundingBox();
+  expect(zoomBox.x, 'panel stays inside viewport at 200% zoom').toBeGreaterThanOrEqual(0);
+  expect(zoomBox.x + zoomBox.width, 'panel right edge stays inside viewport at 200% zoom').toBeLessThanOrEqual(640.5);
+  await page.keyboard.press('Escape');
   await expectNoSeriousAxe(page);
 });

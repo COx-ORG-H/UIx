@@ -51,3 +51,61 @@ test('AsOf: labels from UixLabelsProvider override the defaults', () => {
   const noneHtml = renderToStaticMarkup(h(UixLabelsProvider, { labels }, h(AsOf, { date: null, now: NOW })));
   assert.ok(noneHtml.includes('Još nema podataka banke za ovaj račun'), noneHtml);
 });
+
+test('AsOf: date-only ISO strings format RelativeTime in UTC (never shifted to previous day)', () => {
+  const html = renderToStaticMarkup(h(AsOf, { date: '2027-03-01', now: NOW }));
+  assert.ok(html.includes('Data as of 01.03.2027.'), html);
+  assert.doesNotMatch(html, /28\s+Feb|Feb\s+28|28\.02/i, `RelativeTime shifted date to previous day: ${html}`);
+  assert.match(html, /Mar\s+1,\s+2027|1\s+Mar\s+2027|01\.03\.2027/i, html);
+});
+
+test('AsOf: invalid calendar date falls back to none label with data-invalid and does not print bogus date', () => {
+  const html = renderToStaticMarkup(h(AsOf, { date: '2027-02-30', now: NOW }));
+  assert.match(html, /uix-as-of--none/);
+  assert.match(html, /data-invalid="true"/);
+  assert.ok(html.includes('No data yet'), html);
+  assert.ok(!html.includes('30.02.2027.'), html);
+});
+
+test('AsOf: omitting now refreshes relative age and staleness when the shared clock ticks', async () => {
+  const { JSDOM } = await import('jsdom');
+  const { act } = await import('react');
+  const { createRoot } = await import('react-dom/client');
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true });
+  const prev = {};
+  for (const [k, v] of [['window', dom.window], ['document', dom.window.document], ['navigator', dom.window.navigator], ['IS_REACT_ACT_ENVIRONMENT', true]]) {
+    prev[k] = Object.getOwnPropertyDescriptor(globalThis, k);
+    Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+  }
+  const origDateNow = Date.now;
+  const origSetInterval = dom.window.setInterval;
+  const origClearInterval = dom.window.clearInterval;
+  let fakeNow = Date.UTC(2027, 2, 10, 12, 0, 0); // 9.5 days after 2027-03-01 (fresh)
+  const ticks = new Set();
+  Date.now = () => fakeNow;
+  dom.window.setInterval = (fn) => { ticks.add(fn); return fn; };
+  dom.window.clearInterval = (id) => { ticks.delete(id); };
+  const host = dom.window.document.createElement('div');
+  dom.window.document.body.append(host);
+  const root = createRoot(host);
+  try {
+    act(() => { root.render(h(AsOf, { date: '2027-03-01', staleAfterDays: 10 })); });
+    assert.equal(host.querySelector('.uix-as-of__pill'), null, 'fresh at 9.5 days');
+    assert.ok(ticks.size > 0, 'subscribed to shared relative clock');
+
+    fakeNow = Date.UTC(2027, 2, 13, 12, 0, 0); // 12.5 days -> stale
+    act(() => { for (const fn of [...ticks]) fn(); });
+    assert.ok(host.querySelector('.uix-as-of__pill'), 'becomes stale after clock ticks');
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    Date.now = origDateNow;
+    dom.window.setInterval = origSetInterval;
+    dom.window.clearInterval = origClearInterval;
+    dom.window.close();
+    for (const [k, desc] of Object.entries(prev)) {
+      if (desc) Object.defineProperty(globalThis, k, desc);
+      else delete globalThis[k];
+    }
+  }
+});

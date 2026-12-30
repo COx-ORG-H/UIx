@@ -208,3 +208,21 @@ test('SaveStatus queued never renders the success tone and shows the count (HAR-
   assert.ok(defaultHtml.includes('Saved on this device, not sent (2)'), defaultHtml);
   assert.match(defaultHtml, /data-tone="attention"/);
 });
+
+test('SaveStatus reads localized labels from UixLabelsProvider and keeps legacy partial labels working', async () => {
+  const { de } = await import('../dist/locales/de.js');
+  const deHtml = render(
+    h(uix.UixLabelsProvider, { labels: de }, h(SaveStatus, { state: 'queued', queuedCount: 4, delay: 0 })),
+  );
+  assert.ok(deHtml.includes('Auf diesem Gerät gespeichert, nicht gesendet (4)'), deHtml);
+
+  const legacyHtml = render(
+    h(SaveStatus, {
+      state: 'queued',
+      queuedCount: 1,
+      labels: { saving: 'S…', saved: 'OK', failed: 'Err', retry: 'Again' },
+      delay: 0,
+    }),
+  );
+  assert.ok(legacyHtml.includes('Saved on this device, not sent (1)'), legacyHtml);
+});
