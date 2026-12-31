@@ -1,9 +1,10 @@
 "use client";
 
-import type { HTMLAttributes } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { cx } from '../cx.js';
 import { useUixLabels } from '../labels-context.js';
 import { Button } from './Button.js';
+import type { ButtonVariant } from './Button.js';
 import { StatusPill } from './StatusPill.js';
 
 export type ChecklistTaskTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
@@ -12,6 +13,14 @@ export type ChecklistTaskActionId = 'start' | 'complete' | 'skip' | 'block' | 'u
 export interface ChecklistTaskAction {
   id: ChecklistTaskActionId;
   label: string;
+  /** Default: `primary` for `complete`, `secondary` for the rest. Pass `secondary` where the page has its own primary action. */
+  variant?: ButtonVariant;
+  /** The action cannot be taken yet. Say why in the task's `detail` and point `describedBy` at it. */
+  disabled?: boolean;
+  /** The action is running: the button takes no press and is announced busy. */
+  loading?: boolean;
+  /** The id of the text that describes the action, such as the reason it is disabled. */
+  describedBy?: string;
 }
 
 export interface ChecklistTask {
@@ -23,7 +32,8 @@ export interface ChecklistTask {
   dueLabel?: string;
   overdue?: boolean;
   evidenceLabel?: string;
-  detail?: string;
+  /** One line of text, or your own nodes: instructions, a reason with an `id`, a link to what is missing. */
+  detail?: ReactNode;
   readOnly?: boolean;
   actions?: readonly ChecklistTaskAction[];
 }
@@ -42,8 +52,8 @@ export const DEFAULT_TASK_CHECKLIST_LABELS: TaskChecklistLabels = {
 
 export interface TaskChecklistProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   tasks: readonly ChecklistTask[];
-  /** Consumer-supplied progress summary, rendered in a polite live region. */
-  progress: string;
+  /** Consumer-supplied progress summary, rendered in a polite live region. Leave it out where the page already says it. */
+  progress?: string;
   onAction?: (taskId: string, action: string) => void;
   labels?: Partial<TaskChecklistLabels>;
 }
@@ -65,9 +75,11 @@ export function TaskChecklist({
 
   return (
     <div className={cx('uix-task-checklist', className)} {...props}>
-      <p className="uix-task-checklist__progress" role="status" aria-live="polite">
-        {progress}
-      </p>
+      {progress !== undefined && (
+        <p className="uix-task-checklist__progress" role="status" aria-live="polite">
+          {progress}
+        </p>
+      )}
       <ol className="uix-task-checklist__list">
         {tasks.map((task) => (
           <li
@@ -100,7 +112,9 @@ export function TaskChecklist({
                   )}
                 </div>
               )}
-              {task.detail && <p className="uix-task-checklist__detail">{task.detail}</p>}
+              {task.detail && (typeof task.detail === 'string'
+                ? <p className="uix-task-checklist__detail">{task.detail}</p>
+                : <div className="uix-task-checklist__detail">{task.detail}</div>)}
             </div>
             <div className="uix-task-checklist__trail">
               {task.readOnly ? (
@@ -112,7 +126,10 @@ export function TaskChecklist({
                       key={action.id}
                       type="button"
                       size="sm"
-                      variant={action.id === 'complete' ? 'primary' : 'secondary'}
+                      variant={action.variant ?? (action.id === 'complete' ? 'primary' : 'secondary')}
+                      disabled={action.disabled}
+                      loading={action.loading}
+                      aria-describedby={action.describedBy}
                       className="uix-task-checklist__action"
                       onClick={() => onAction?.(task.id, action.id)}
                     >

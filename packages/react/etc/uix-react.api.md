@@ -1327,8 +1327,7 @@ export interface ChecklistTask {
     actions?: readonly ChecklistTaskAction[];
     // (undocumented)
     assignee?: string;
-    // (undocumented)
-    detail?: string;
+    detail?: ReactNode;
     // (undocumented)
     dueLabel?: string;
     // (undocumented)
@@ -1349,10 +1348,14 @@ export interface ChecklistTask {
 
 // @public (undocumented)
 export interface ChecklistTaskAction {
+    describedBy?: string;
+    disabled?: boolean;
     // (undocumented)
     id: ChecklistTaskActionId;
     // (undocumented)
     label: string;
+    loading?: boolean;
+    variant?: ButtonVariant;
 }
 
 // @public (undocumented)
@@ -9847,7 +9850,7 @@ export interface TaskChecklistProps extends Omit<HTMLAttributes<HTMLDivElement>,
     labels?: Partial<TaskChecklistLabels>;
     // (undocumented)
     onAction?: (taskId: string, action: string) => void;
-    progress: string;
+    progress?: string;
     // (undocumented)
     tasks: readonly ChecklistTask[];
 }

@@ -89,6 +89,7 @@
     color: var(--uix-text-muted);
     overflow-wrap: anywhere;
   }
+  .uix-task-checklist__detail > p { margin: 0; }
   .uix-task-checklist__trail {
     display: flex;
     align-items: center;

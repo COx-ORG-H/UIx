@@ -103,3 +103,38 @@ test('TaskChecklist reads Bosnian labels from UixLabelsProvider', () => {
   assert.ok(html.includes('ažurira sistem'), html);
   assert.ok(html.includes('dokaz: '), html);
 });
+
+test('TaskChecklist shows a blocked action with its reason, and a running one as busy (TENSOR HAR-6425)', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const calls = [];
+  act(() => {
+    root.render(h(TaskChecklist, {
+      tasks: [
+        {
+          id: 'a', title: 'Verify', stateLabel: 'Open', tone: 'neutral',
+          detail: h('p', { id: 'why-a' }, 'Evidence is missing. ', h('a', { href: '#evidence' }, 'Add it')),
+          actions: [{ id: 'complete', label: 'Complete', variant: 'secondary', disabled: true, describedBy: 'why-a' }],
+        },
+        {
+          id: 'b', title: 'Back up', stateLabel: 'Open', tone: 'neutral',
+          actions: [{ id: 'complete', label: 'Complete', loading: true }],
+        },
+      ],
+      onAction: (taskId, action) => calls.push([taskId, action]),
+    }));
+  });
+  const [blocked, running] = host.querySelectorAll('button');
+  assert.equal(blocked.disabled, true);
+  assert.equal(blocked.getAttribute('aria-describedby'), 'why-a');
+  assert.ok(blocked.classList.contains('uix-btn--secondary'));
+  assert.equal(host.querySelector('#why-a a').getAttribute('href'), '#evidence');
+  assert.equal(host.querySelector('p p'), null, 'rich detail is not nested in a paragraph');
+  assert.equal(running.getAttribute('aria-busy'), 'true');
+  act(() => { blocked.click(); running.click(); });
+  assert.deepEqual(calls, []);
+  assert.equal(host.querySelector('[role="status"].uix-task-checklist__progress'), null, 'no progress, no empty live region');
+  act(() => root.unmount());
+  host.remove();
+});
