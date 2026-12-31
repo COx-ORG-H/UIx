@@ -15,7 +15,7 @@ import type {
   XAXisComponentOption,
   YAXisComponentOption,
 } from 'echarts';
-import { uixChartAreaGradient, uixChartBarGradient } from './chart-theme.js';
+import { chartBucketMedia, uixChartAreaGradient, uixChartBarGradient } from './chart-theme.js';
 import type { UixChartTokens } from './chart-theme.js';
 import {
   DEFAULT_ANALYTIC_LABELS,
@@ -288,7 +288,8 @@ export function chartPanelsModel(
           type: 'bar',
           ...axes,
           data: pairs(s.values),
-          barMaxWidth: 24,
+          barMaxWidth: 36,
+          barCategoryGap: '40%',
           itemStyle: { color: uixChartBarGradient(color, tokens), borderRadius: [4, 4, 0, 0], borderColor: tokens.surface, borderWidth: 1 },
           animation: false,
           z: 2,
@@ -344,6 +345,16 @@ export function chartPanelsModel(
   });
 
   const allX = xAxes.map((_, i) => i);
+  // Bars stay together on a wide card; every panel takes the same width, so the buckets stay aligned.
+  // A capped bucket has room for its own label, so the first and last centre under their bars there:
+  // aligned inward they would run into their neighbours, and ECharts would hide both.
+  const bucketMedia = chartBucketMedia(categories.length, grids.map(() => ({ left: L.left, right }))).map((step, i) => ({
+    ...step,
+    option: {
+      ...step.option,
+      xAxis: xAxes.map(() => ({ axisLabel: i === 0 ? { alignMinLabel: 'left', alignMaxLabel: 'right' } : { alignMinLabel: 'center', alignMaxLabel: 'center' } })),
+    },
+  })) as EChartsOption['media'];
   const option: EChartsOption = {
     animation: false,
     grid: grids,
@@ -357,6 +368,7 @@ export function chartPanelsModel(
       formatter: (params: unknown) => tooltipHtml(params, spec, categories, events, labels),
     },
     series: series as EChartsOption['series'],
+    ...(anyBar ? { media: bucketMedia } : {}),
     ...(spec.zoom ? { dataZoom: [{ type: 'inside', xAxisIndex: allX, filterMode: 'none' }] } : {}),
   };
 

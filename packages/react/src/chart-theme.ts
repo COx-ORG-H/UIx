@@ -214,3 +214,22 @@ export function mergeChartTheme(theme: EChartsOption, option: EChartsOption): EC
   }
   return merged as EChartsOption;
 }
+
+/** The widest one bucket (a day, a week) of a bar chart is drawn, in px. */
+export const CHART_BUCKET_MAX_WIDTH = 72;
+
+/**
+ * Keeps the bars of a wide chart together. An axis always fills its grid, so a week of bars on a
+ * full-width card stood 200 px apart and read as days without data. From the width where every
+ * bucket would pass {@link CHART_BUCKET_MAX_WIDTH}, the grid takes that width instead and the rest
+ * of the card stays empty; below it, the grid fills the card. ECharts re-evaluates `media` on every
+ * resize, so each step sets both edges and a card that shrinks again leaves no stale width.
+ */
+export function chartBucketMedia(buckets: number, grids: { left: number; right: number }[]) {
+  const width = Math.max(1, buckets) * CHART_BUCKET_MAX_WIDTH;
+  const minWidth = Math.max(...grids.map((grid) => grid.left + width + grid.right));
+  return [
+    { option: { grid: grids.map(({ left, right }) => ({ left, right })) } },
+    { query: { minWidth }, option: { grid: grids.map(({ left }) => ({ left, width })) } },
+  ];
+}

@@ -57,6 +57,15 @@ function uixChartTrendGradient(color, k) {
     colorStops: [{ offset: 0, color }, { offset: 1, color: tint }]
   };
 }
+var CHART_BUCKET_MAX_WIDTH = 72;
+function chartBucketMedia(buckets, grids) {
+  const width = Math.max(1, buckets) * CHART_BUCKET_MAX_WIDTH;
+  const minWidth = Math.max(...grids.map((grid) => grid.left + width + grid.right));
+  return [
+    { option: { grid: grids.map(({ left, right }) => ({ left, right })) } },
+    { query: { minWidth }, option: { grid: grids.map(({ left }) => ({ left, width })) } }
+  ];
+}
 
 // src/chart-analytic-model.ts
 var DEFAULT_ANALYTIC_LABELS = {
@@ -454,7 +463,8 @@ function chartPanelsModel(spec, tokens, labelOverrides, containerWidth) {
           type: "bar",
           ...axes,
           data: pairs(s.values),
-          barMaxWidth: 24,
+          barMaxWidth: 36,
+          barCategoryGap: "40%",
           itemStyle: { color: uixChartBarGradient(color, tokens), borderRadius: [4, 4, 0, 0], borderColor: tokens.surface, borderWidth: 1 },
           animation: false,
           z: 2,
@@ -504,6 +514,13 @@ function chartPanelsModel(spec, tokens, labelOverrides, containerWidth) {
     tables.push(panelTable(spec, panel, categories, events, labels));
   });
   const allX = xAxes.map((_, i) => i);
+  const bucketMedia = chartBucketMedia(categories.length, grids.map(() => ({ left: L.left, right }))).map((step, i) => ({
+    ...step,
+    option: {
+      ...step.option,
+      xAxis: xAxes.map(() => ({ axisLabel: i === 0 ? { alignMinLabel: "left", alignMaxLabel: "right" } : { alignMinLabel: "center", alignMaxLabel: "center" } }))
+    }
+  }));
   const option = {
     animation: false,
     grid: grids,
@@ -517,6 +534,7 @@ function chartPanelsModel(spec, tokens, labelOverrides, containerWidth) {
       formatter: (params) => tooltipHtml(params, spec, categories, events, labels)
     },
     series,
+    ...anyBar ? { media: bucketMedia } : {},
     ...spec.zoom ? { dataZoom: [{ type: "inside", xAxisIndex: allX, filterMode: "none" }] } : {}
   };
   return { option, height: cursor, legend, tables, categories, seriesPanel, laneSeriesId };
@@ -937,7 +955,7 @@ function pairedBarsOption(k, input, motion = GLANCE_AT_REST) {
     type: "bar",
     data: values,
     color: color2,
-    barMaxWidth: 16,
+    barMaxWidth: 20,
     barGap: "18%",
     barCategoryGap: "38%",
     itemStyle: { color: fill, borderRadius: [3, 3, 0, 0] },
@@ -965,7 +983,8 @@ function pairedBarsOption(k, input, motion = GLANCE_AT_REST) {
     series: [
       bar(input.series.name, input.series.values, color, 0, uixChartBarGradient(color, k)),
       bar(input.comparison.name, input.comparison.values, k.comparison, motion.stagger)
-    ]
+    ],
+    media: chartBucketMedia(input.categories.length, [base.grid])
   };
 }
 export {
