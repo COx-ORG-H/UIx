@@ -263,7 +263,8 @@ These calm rules (calm kit, 2.56) hold for **every app that uses UIx**, not only
   height, colour and inset; with neither title nor question there is no heading) and the question
   becomes the quiet line under it (HAR-5577); a glance card without `title` keeps the question as its heading. At most two series, the second a grey
   comparison. Direct labels, at most three gridlines, no axis titles. Red is never a series. An empty chart is one
-  sentence. Draw-in on the first load only. On home and overview surfaces only: a number, a number with a sparkline,
+  sentence. Bars stay together: a bucket is at most 72 px wide (`chartBucketMedia`), so a week on a wide card never
+  reads as days without data. Draw-in on the first load only. On home and overview surfaces only: a number, a number with a sparkline,
   an area or line, bars (at most 12), a bar list, progress to a target, service status.
 - **Motion grammar.** Arrive, respond and settle, with the timings in the motion tokens and the arrival helper
   (`Arrive`). A refresh never replays the arrival. Reduced motion is a fade of 200 ms or less. No pulsing, shaking,

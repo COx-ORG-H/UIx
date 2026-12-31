@@ -13,7 +13,7 @@
  * - it draws in once (a line traces, bars grow from the baseline) and never animates a refresh.
  */
 import type { EChartsOption } from 'echarts';
-import { uixChartAreaGradient, uixChartBarGradient, uixChartTrendGradient } from './chart-theme.js';
+import { chartBucketMedia, uixChartAreaGradient, uixChartBarGradient, uixChartTrendGradient } from './chart-theme.js';
 import type { UixChartTokens } from './chart-theme.js';
 
 /** How a glance chart draws in. `play: false` (the default) draws it at rest, with no animation. */
@@ -204,7 +204,7 @@ export interface PairedBarsInput {
 /** The most buckets a paired-bar glance chart should hold. */
 export const PAIRED_BARS_MAX_BUCKETS = 12;
 
-/** Two bars per bucket: the measure in blue beside its comparison in grey. */
+/** Two bars per bucket: the measure in blue beside its comparison in grey. On a wide card the buckets stay together. */
 export function pairedBarsOption(k: UixChartTokens, input: PairedBarsInput, motion: GlanceMotion = GLANCE_AT_REST): EChartsOption {
   const format = input.format ?? plain;
   const base = uixGlanceBase(k, motion) as Record<string, any>;
@@ -215,7 +215,7 @@ export function pairedBarsOption(k: UixChartTokens, input: PairedBarsInput, moti
     type: 'bar',
     data: values,
     color,
-    barMaxWidth: 16,
+    barMaxWidth: 20,
     barGap: '18%',
     barCategoryGap: '38%',
     itemStyle: { color: fill, borderRadius: [3, 3, 0, 0] },
@@ -244,5 +244,6 @@ export function pairedBarsOption(k: UixChartTokens, input: PairedBarsInput, moti
       bar(input.series.name, input.series.values, color, 0, uixChartBarGradient(color, k)),
       bar(input.comparison.name, input.comparison.values, k.comparison, motion.stagger),
     ],
+    media: chartBucketMedia(input.categories.length, [base.grid]),
   } as EChartsOption;
 }
