@@ -90,7 +90,6 @@
     overflow-wrap: anywhere;
   }
   .uix-task-checklist__detail > p { margin: 0; }
-  .uix-task-checklist__detail > p + p { margin-block-start: var(--uix-space-1); }
   .uix-task-checklist__trail {
     display: flex;
     align-items: center;

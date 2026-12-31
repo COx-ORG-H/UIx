@@ -1,5 +1,11 @@
 # @tensor_1/react
 
+## 2.86.0
+
+### Minor Changes
+
+- 2620447: `TaskChecklist` can show an action that is not possible yet (TENSOR HAR-6425). An action now takes `disabled`, `loading`, `describedBy` and `variant`; a task's `detail` takes nodes as well as text, so a row can say why it is blocked and link to what is missing; `progress` is optional. Existing uses render as before.
+
 ## 2.85.1
 
 ### Patch Changes
