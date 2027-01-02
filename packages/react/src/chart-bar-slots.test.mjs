@@ -90,3 +90,33 @@ test('every bucket of a capped chart keeps its label', () => {
     assert.deepEqual(labels.filter((label) => !svg.includes(`>${label}<`)), []);
   }
 });
+
+const MONTH = Array.from({ length: 30 }, (_, i) => `${String(i + 1).padStart(2, '0')}.12.`);
+const month = (format) => pairedBarsOption(tokens, {
+  categories: MONTH,
+  series: { name: 'Zugestellt', values: MONTH.map((_, i) => 1000 + i * 150) },
+  comparison: { name: 'Fehlgeschlagen', values: MONTH.map((_, i) => i * 20) },
+  format,
+});
+
+test('a month of days fills a wide card, and still reads as bars on a narrow one', () => {
+  const [wide, tile, phone] = layouts(month(), [960, 420, 290]);
+  assert.ok(Math.abs(wide.grids[0].x + wide.grids[0].width - 948) < 1, `the plot ends at ${wide.grids[0].x + wide.grids[0].width} of 960`);
+  for (const at of [wide, tile, phone]) {
+    assert.ok(at.bars[0] >= 2.5, `a bar is ${at.bars[0]} px wide at ${at.width}`);
+    const filled = (at.bars[0] + at.bars[1]) / at.slots[0];
+    assert.ok(filled >= 0.6 && filled < 0.9, `bars fill ${filled} of a day at ${at.width}`);
+  }
+});
+
+test('a month thins its labels instead of printing them over each other', () => {
+  for (const width of [960, 420, 290]) {
+    const chart = echarts.init(null, null, { renderer: 'svg', ssr: true, width, height: 140 });
+    chart.setOption({ ...month(), animation: false });
+    const svg = chart.renderToSVGString();
+    chart.dispose();
+    const xs = [...svg.matchAll(/translate\(([\d.]+) [\d.]+\)"[^>]*>\d\d\.12\.</g)].map((m) => Number(m[1]));
+    assert.ok(xs.length >= 3, `${xs.length} labels at ${width}`);
+    for (let i = 1; i < xs.length; i += 1) assert.ok(xs[i] - xs[i - 1] >= 34, `labels ${xs[i] - xs[i - 1]} px apart at ${width}`);
+  }
+});

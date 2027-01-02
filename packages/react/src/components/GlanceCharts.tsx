@@ -6,7 +6,7 @@ import type { ECharts, EChartsOption } from 'echarts';
 import { ChartCore } from './ChartCore.js';
 import type { ChartEngine, ChartEventHandler, ChartLabels, ChartTableRow } from './ChartCore.js';
 import { useArrive, useArriveIndex } from './Arrive.js';
-import { GLANCE_AT_REST, PAIRED_BARS_MAX_BUCKETS, glanceLineOption, pairedBarsOption } from '../chart-glance.js';
+import { GLANCE_AT_REST, PAIRED_BARS_MAX_BUCKETS, glanceLineOption, pairedBarsOption, pairedBarsStagger } from '../chart-glance.js';
 import type { GlanceLineInput, GlanceMotion, PairedBarsInput } from '../chart-glance.js';
 import { tokenMs } from '../motion.js';
 import { mergeChartTheme, uixChartTheme, uixChartTokens } from '../chart-theme.js';
@@ -54,7 +54,7 @@ function useGlanceMotion(): GlanceMotion {
   const motion = played.current;
   useEffect(() => {
     if (!motion || settled) return undefined;
-    const drawIn = motion.delay + Math.max(motion.trace, motion.grow + motion.stagger * (PAIRED_BARS_MAX_BUCKETS - 1));
+    const drawIn = motion.delay + Math.max(motion.trace, motion.grow + motion.stagger + pairedBarsStagger(motion, PAIRED_BARS_MAX_BUCKETS));
     const timer = setTimeout(() => setSettled(true), drawIn + 50);
     return () => clearTimeout(timer);
   }, [motion, settled]);

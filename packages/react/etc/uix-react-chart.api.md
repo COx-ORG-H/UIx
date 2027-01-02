@@ -198,7 +198,7 @@ export interface GlanceMotion {
 export function mergeChartTheme(theme: EChartsOption, option: EChartsOption): EChartsOption;
 
 // @public
-export const PAIRED_BARS_MAX_BUCKETS = 12;
+export const PAIRED_BARS_MAX_BUCKETS = 31;
 
 // @public
 export function PairedBarChart(props: PairedBarChartProps): ReactElement;
