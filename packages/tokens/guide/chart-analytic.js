@@ -866,6 +866,7 @@ function uixGlanceBase(k, motion = GLANCE_AT_REST) {
     }
   };
 }
+var glanceValueAxis = (axis, format) => format ? { ...axis, axisLabel: { ...axis.axisLabel, formatter: (value) => format(value) } } : axis;
 function glanceLineOption(k, input, motion = GLANCE_AT_REST) {
   const format = input.format ?? plain;
   const last = input.values.length - 1;
@@ -942,26 +943,32 @@ function glanceLineOption(k, input, motion = GLANCE_AT_REST) {
       }
     },
     xAxis: { ...base.xAxis, data: categories, boundaryGap: false },
+    yAxis: glanceValueAxis(base.yAxis, input.format),
     series
   };
 }
+var PAIRED_BARS_DENSE_FROM = 13;
+var PAIRED_BARS_STAGGER_STEPS = 11;
+var pairedBarsStagger = (motion, buckets) => motion.stagger * Math.min(Math.max(0, buckets - 1), PAIRED_BARS_STAGGER_STEPS);
 function pairedBarsOption(k, input, motion = GLANCE_AT_REST) {
   const format = input.format ?? plain;
   const base = uixGlanceBase(k, motion);
   const title = input.tooltipTitle ?? ((c) => c);
   const color = seriesColor(k);
+  const dense = input.categories.length >= PAIRED_BARS_DENSE_FROM;
+  const step = input.categories.length > 1 ? pairedBarsStagger(motion, input.categories.length) / (input.categories.length - 1) : 0;
   const bar = (name, values, color2, offset, fill = color2) => ({
     name,
     type: "bar",
     data: values,
     color: color2,
     barMaxWidth: 20,
-    barGap: "18%",
-    barCategoryGap: "38%",
+    barGap: dense ? "8%" : "18%",
+    barCategoryGap: dense ? "24%" : "38%",
     itemStyle: { color: fill, borderRadius: [3, 3, 0, 0] },
     emphasis: { disabled: true },
     animationDuration: motion.grow,
-    animationDelay: (index) => motion.delay + index * motion.stagger + offset,
+    animationDelay: (index) => motion.delay + index * step + offset,
     animationEasing: "cubicOut"
   });
   return {
@@ -980,6 +987,7 @@ function pairedBarsOption(k, input, motion = GLANCE_AT_REST) {
       }
     },
     xAxis: { ...base.xAxis, data: input.categories },
+    yAxis: glanceValueAxis(base.yAxis, input.format),
     series: [
       bar(input.series.name, input.series.values, color, 0, uixChartBarGradient(color, k)),
       bar(input.comparison.name, input.comparison.values, k.comparison, motion.stagger)

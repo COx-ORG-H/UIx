@@ -127,6 +127,21 @@ test('at rest nothing animates; playing, a line traces and bars grow bucket by b
   assert.equal(line.series[1].animationDuration, 350);
 });
 
+test('a month arrives as quickly as twelve buckets', () => {
+  const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
+  const of = (n) => glance.pairedBarsOption(light, { categories: days.slice(0, n), series: { name: 'a', values: days.slice(0, n).map(Number) }, comparison: { name: 'b', values: days.slice(0, n).map(Number) } }, PLAY).series[0].animationDelay(n - 1);
+  assert.equal(of(31), of(12));
+  assert.equal(glance.PAIRED_BARS_MAX_BUCKETS, 31);
+});
+
+test('the value axis writes numbers as the tooltip does', () => {
+  const format = (value) => value.toLocaleString('de-DE');
+  for (const option of [glance.pairedBarsOption(light, { ...BARS, format }), glance.glanceLineOption(light, { ...LINE, format })]) {
+    assert.equal(option.yAxis.axisLabel.formatter(6000), '6.000');
+  }
+  assert.equal(glance.pairedBarsOption(light, BARS).yAxis.axisLabel.formatter, undefined);
+});
+
 test('the styleguide port draws the same options', () => {
   for (const k of [light, dark]) {
     const strip = (o) => JSON.parse(JSON.stringify(o));

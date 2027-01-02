@@ -712,7 +712,7 @@ chart.setOption(mergeChartTheme(uixChartTheme(), {
         'At most two series, the second a grey comparison. Direct labels, at most three gridlines, no axis titles.',
         'Red is never a series. An empty chart is one sentence.',
         'It draws in on the first load only.',
-        'On home and overview surfaces only these forms: a number, a number with a sparkline, an area or line, bars (at most 12), a bar list, progress to a target, service status.',
+        'On home and overview surfaces only these forms: a number, a number with a sparkline, an area or line, bars (at most 12, or the days of one month), a bar list, progress to a target, service status.',
       ]],
       ['motion-grammar', 'Motion grammar', [
         'Arrive, respond and settle, with the timings in the motion tokens and the arrival helper (<a href="#motion">Motion</a>, <code>Arrive</code>).',

@@ -34,7 +34,7 @@ export const GLANCE_AT_REST: GlanceMotion = { play: false, delay: 0, trace: 0, g
 const escapeHtml = (value: unknown) =>
   String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
-/** Formats a value for the tooltip and the end label. */
+/** Formats a value for the tooltip, the end label and the value axis. */
 export type GlanceFormat = (value: number) => string;
 
 const plain: GlanceFormat = (value) => value.toLocaleString();
@@ -86,6 +86,10 @@ export function uixGlanceBase(k: UixChartTokens, motion: GlanceMotion = GLANCE_A
     },
   } as EChartsOption;
 }
+
+/** The value axis writes its numbers as the tooltip does when the app passes a `format` ("6.000", not "6,000"). */
+const glanceValueAxis = (axis: Record<string, any>, format?: GlanceFormat) =>
+  (format ? { ...axis, axisLabel: { ...axis.axisLabel, formatter: (value: number) => format(value) } } : axis);
 
 export interface GlanceLineInput {
   /** The x labels of the measured points (weeks, days). */
@@ -186,12 +190,13 @@ export function glanceLineOption(k: UixChartTokens, input: GlanceLineInput, moti
       },
     },
     xAxis: { ...base.xAxis, data: categories, boundaryGap: false },
+    yAxis: glanceValueAxis(base.yAxis, input.format),
     series,
   } as EChartsOption;
 }
 
 export interface PairedBarsInput {
-  /** The buckets (days, weeks); at most 12 read at a glance. */
+  /** The buckets: up to 12 weeks or months, or the days of a month (at most 31). */
   categories: string[];
   /** The measure, in the series blue ("eröffnet"). */
   series: { name: string; values: number[] };
@@ -201,8 +206,18 @@ export interface PairedBarsInput {
   tooltipTitle?: (category: string) => string;
 }
 
-/** The most buckets a paired-bar glance chart should hold. */
-export const PAIRED_BARS_MAX_BUCKETS = 12;
+/** The most buckets a paired-bar glance chart should hold: the days of one month. */
+export const PAIRED_BARS_MAX_BUCKETS = 31;
+
+/** Above this many buckets the pairs close up, so a month of days still reads as bars on a narrow card. */
+const PAIRED_BARS_DENSE_FROM = 13;
+
+/** The draw-in staggers over at most this many buckets; a month arrives as quickly as 12 weeks. */
+const PAIRED_BARS_STAGGER_STEPS = 11;
+
+/** When the last bucket starts to grow, after the first (ms). */
+export const pairedBarsStagger = (motion: GlanceMotion, buckets: number): number =>
+  motion.stagger * Math.min(Math.max(0, buckets - 1), PAIRED_BARS_STAGGER_STEPS);
 
 /** Two bars per bucket: the measure in blue beside its comparison in grey. On a wide card the buckets stay together. */
 export function pairedBarsOption(k: UixChartTokens, input: PairedBarsInput, motion: GlanceMotion = GLANCE_AT_REST): EChartsOption {
@@ -210,18 +225,20 @@ export function pairedBarsOption(k: UixChartTokens, input: PairedBarsInput, moti
   const base = uixGlanceBase(k, motion) as Record<string, any>;
   const title = input.tooltipTitle ?? ((c: string) => c);
   const color = seriesColor(k);
+  const dense = input.categories.length >= PAIRED_BARS_DENSE_FROM;
+  const step = input.categories.length > 1 ? pairedBarsStagger(motion, input.categories.length) / (input.categories.length - 1) : 0;
   const bar = (name: string, values: number[], color: string, offset: number, fill: ReturnType<typeof uixChartBarGradient> = color) => ({
     name,
     type: 'bar',
     data: values,
     color,
     barMaxWidth: 20,
-    barGap: '18%',
-    barCategoryGap: '38%',
+    barGap: dense ? '8%' : '18%',
+    barCategoryGap: dense ? '24%' : '38%',
     itemStyle: { color: fill, borderRadius: [3, 3, 0, 0] },
     emphasis: { disabled: true },
     animationDuration: motion.grow,
-    animationDelay: (index: number) => motion.delay + index * motion.stagger + offset,
+    animationDelay: (index: number) => motion.delay + index * step + offset,
     animationEasing: 'cubicOut',
   });
   return {
@@ -240,6 +257,7 @@ export function pairedBarsOption(k: UixChartTokens, input: PairedBarsInput, moti
       },
     },
     xAxis: { ...base.xAxis, data: input.categories },
+    yAxis: glanceValueAxis(base.yAxis, input.format),
     series: [
       bar(input.series.name, input.series.values, color, 0, uixChartBarGradient(color, k)),
       bar(input.comparison.name, input.comparison.values, k.comparison, motion.stagger),

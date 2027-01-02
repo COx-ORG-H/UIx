@@ -1,5 +1,11 @@
 # @tensor_1/tokens
 
+## 2.87.0
+
+### Minor Changes
+
+- PairedBarChart holds the days of a month (31 buckets, was 12): the pairs close up above 12 buckets, so a month still reads as bars on a narrow card, and the draw-in takes no longer than before. Glance charts write their value axis with the app's `format`, like the tooltip ("6.000" in German, not "6,000").
+
 ## 2.86.0
 
 ### Minor Changes
